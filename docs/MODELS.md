@@ -8,19 +8,27 @@ Chosen for the reference laptop (i7-1255U, 16 GB RAM, Iris Xe, CPU inference):
 - Reliable JSON under Ollama's schema-constrained decoding; good instruction following; 32K+ context (we use 8K).
 - Permissive Apache-2.0 license (verified on the model card).
 
-### Measured performance (this build's test container: 4 vCPU, no GPU)
+### Measured performance (test container: 4 vCPU Xeon, no GPU)
 | Model | Task | Time |
 |---|---|---|
-| qwen3:4b | Comprehensive review, 190-word essay, ~2.1K output tokens | ~7.7 min |
-| qwen3:1.7b | Grammar review, ~110-word essay (via the UI) | ~70–90 s |
+| qwen3:4b | Comprehensive review, 8 fictional essays of 100–518 words | mean 395 s (232–506 s) |
+| qwen3:4b | Grammar review, 3 essays | 151–466 s |
+| qwen3:1.7b | Comprehensive review, same 8 essays | mean 208 s (133–317 s) |
+| qwen3:1.7b | Grammar review, 3 essays | 135–184 s |
 
-An i7-1255U should be in the same range. **Expect several minutes for comprehensive reviews of full 650-word essays on CPU.** Focused modes are faster. Keep concurrency at 1 on a laptop.
+**Expect about 8–9 minutes for a comprehensive review of a full 650-word essay on qwen3:4b.** The i7-1255U reference laptop has not been measured; it should be in the same range or faster. Keep concurrency at 1 on a laptop. Details: [PERFORMANCE.md](PERFORMANCE.md) and [MODEL_COMPARISON.md](MODEL_COMPARISON.md).
+
+### Tiers
+- **Full** (qwen3:4b): every review mode.
+- **Light** (qwen3:1.7b): about twice as fast, but in our evaluation its editorial feedback was generic, it praised weak drafts, and it sometimes contradicted itself. Use it only for grammar and proofreading. When a light model is active, the mode picker warns students before they run an editorial mode.
+
+In every mode, unambiguous mechanical errors (would of, their are, missing apostrophes, compound numbers, alot) are also fixed by fixed rules, independent of the model, and marked "Rule check".
 
 ## Catalog (Admin → Local AI & models)
 | Model | License | Notes |
 |---|---|---|
 | qwen3:4b | Apache-2.0 | Default |
-| qwen3:1.7b | Apache-2.0 | Fast fallback; noticeably shallower. In our tests it sometimes gave style comments in Grammar mode |
+| qwen3:1.7b | Apache-2.0 | Light tier: grammar and proofreading only (see [MODEL_COMPARISON.md](MODEL_COMPARISON.md)) |
 | qwen3:8b | Apache-2.0 | Better quality; slow on CPU |
 | gemma3:4b | Gemma Terms of Use | Custom license with use restrictions; review before commercial use |
 | mistral:7b | Apache-2.0 | Older; weaker structured output |

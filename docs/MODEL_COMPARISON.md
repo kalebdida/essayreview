@@ -47,7 +47,18 @@ qwen3:4b is not perfect (see [evals/README.md](evals/README.md#what-a-manual-rea
 
 ## Grammar mode (3 essays: 1 clean, 1 with 9 planted errors, 1 with deliberate fragments)
 
-GRAMMAR_TBD
+Grammar mode asks only for objective spelling, grammar and punctuation fixes. The rule-based fixes (`Rule check` in the UI) run for both models.
+
+| | qwen3:4b | qwen3:1.7b |
+|---|---|---|
+| Clean essay (strong_ps): false corrections | 0 | 0 |
+| 9 planted errors (grammar_weak_ideas): caught | **5/9** (8 corrections shown: 6 from the model, 2 from rules) | 4/9 (6 shown: 2 from the model, 4 from rules) |
+| Errors only the model caught | "cities has" → "cities have" (agreement), "Its got" → "It has" | none beyond what rules catch |
+| Deliberate fragments (unconventional_structure) "corrected" | none | none |
+| "its choreography" (should be "it's") caught | no | no |
+| Time: clean / errors / fragments | 290 s / 466 s / 151 s | 184 s / 135 s / 149 s |
+
+Neither model caught "everyone call it", "the tools to fix them was", or the comma splice. In grammar mode qwen3:1.7b added only rule-detectable fixes; the rest of its output was style praise ("a powerful and evocative statement"). qwen3:4b catches agreement errors that no rule can.
 
 ## phi4-mini and granite3.3:2b (4 essays: strong_ps, generic_ps, grammar_weak_ideas, ambiguous_sparse)
 

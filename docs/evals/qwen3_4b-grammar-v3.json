@@ -1,0 +1,837 @@
+{
+ "summary": {
+  "model": "qwen3:4b",
+  "date": "2026-12-21T14:22+00:00",
+  "fixtures": 3,
+  "completed": 3,
+  "overall": 0.775,
+  "by_dimension": {
+   "grounding": 1.0,
+   "specificity": 0.943,
+   "accuracy": 0.917,
+   "strength_recognition": 0.89,
+   "voice_preservation": 1.0,
+   "reflection": 0.0,
+   "structure": 0.667,
+   "grammar": 0.52,
+   "prompt_fit": null,
+   "actionability": 0.667
+  },
+  "quote_accuracy": 1.0,
+  "mean_seconds": 302,
+  "label": "grammar-v3",
+  "revalidated": true,
+  "rescored": "2026-12-21T14:22+00:00"
+ },
+ "runs": [
+  {
+   "fixture": "strong_ps",
+   "mode": "grammar",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 6/6; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 1 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 1.0,
+      "detail": "5/5 critiques anchored to a passage or paragraph; 1/1 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.75,
+      "detail": "expected issues found 0/0; readiness nearly_ready (ok); critiques of protected passages: ['she was wearing it']"
+     },
+     "strength_recognition": {
+      "score": 0.67,
+      "detail": "2/3 expected strengths; 2 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 0.0,
+      "detail": "strong reflection NOT recognised"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.5,
+      "detail": "1/2 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.74,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 6,
+    "quotes_verified": 6,
+    "quotes_removed": [],
+    "items_dropped": 1,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 1,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "analyses_anchored": 1,
+    "timings": {
+     "text_stats_ms": 5,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6313,
+      "user": 3430
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 289793,
+       "load_ms": 3561,
+       "prompt_eval_ms": 31562,
+       "generation_ms": 254612,
+       "prompt_tokens": 2226,
+       "output_tokens": 1129
+      }
+     ],
+     "validation_ms": 15
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay is a strong personal statement that effectively uses a specific, tangible object (the laundromat drawer) to explore the student's growth from storytelling to active listening. The narrative is grounded in authentic details and shows clear progression in the student's understanding of human connection. The essay avoids clich\u00e9s and maintains a quiet, reflective tone that resonates with admissions officers who value introspection and humility.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The essay is well-structured and demonstrates strong narrative technique, but minor refinements in focus and specificity could enhance its impact. The student should ensure that all examples directly tie back to the central theme of listening rather than storytelling, and that the conclusion reinforces the lesson without introducing new elements."
+     },
+     "strengths": [
+      {
+       "point": "The opening image of the laundromat drawer with its hidden objects creates an immediate, vivid hook that grounds the essay in physical detail and memory.",
+       "quote": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.",
+       "quote_ref": {
+        "start": 0,
+        "end": 312,
+        "text": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The essay shows a clear progression from childhood storytelling to adult listening through specific, relatable examples (e.g., the hospital badge, the laminated library card), avoiding abstract claims.",
+       "quote": "At fourteen I started working the counter, and the stories stopped being necessary. People came back. A man in a hospital badge drove forty minutes for the retainer; it belonged to his son, who had a recital that weekend and refused to play without it.",
+       "quote_ref": {
+        "start": 703,
+        "end": 955,
+        "text": "At fourteen I started working the counter, and the stories stopped being necessary. People came back. A man in a hospital badge drove forty minutes for the retainer; it belonged to his son, who had a recital that weekend and refused to play without it.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The transition from the student's childhood stories to their adult realization could be more explicit to avoid the reader wondering how the shift occurred.",
+       "quote": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1128,
+        "end": 1319,
+        "text": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The conclusion about the earring could be tightened to better reflect the essay's central theme without adding new examples.",
+       "quote": "Last month a woman came in looking for a single earring, a small silver moon. We didn't have it. She laughed and said she had probably lost it years ago and just wanted an excuse to check. I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 2503,
+        "end": 2808,
+        "text": "Last month a woman came in looking for a single earring, a small silver moon. We didn't have it. She laughed and said she had probably lost it years ago and just wanted an excuse to check. I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "technical",
+       "assessment": "P1: The opening image uses concrete details (masking tape, retainer, mitten) to create a vivid, tangible hook without over-explaining, which immediately engages the reader and sets up the narrative's central object. Score: 5 (excellent technical execution).",
+       "quote": "",
+       "score": null,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "P4: The student clearly articulates the shift from storytelling to listening by contrasting 'smaller and better' reasons (recital, laminating machine) with their own invented 'adventures', showing a nuanced understanding of human behavior. Score: 5 (excellent technical execution).",
+       "quote": "smaller and better",
+       "score": null,
+       "quote_ref": {
+        "start": 1258,
+        "end": 1276,
+        "text": "smaller and better",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+       "observation": "The student contrasts their childhood stories with real human motivations using specific examples (recital, laminating machine) to show a shift from imagination to observation.",
+       "effect": "Readers may wonder how the student transitioned from storytelling to listening without explicit connection to their actions.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "This passage needs a detail only you know. What actually happened here, in your own words?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "The student contrasts their childhood stories with real human motivations using specific examples (recital, laminating machine) to show a shift from imagination to observation. Readers may wonder how the student transitioned from storytelling to listening without explicit connection to their actions.",
+       "quote_ref": {
+        "start": 1128,
+        "end": 1319,
+        "text": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P4, add a phrase like 'By asking people directly, I realized...' to clarify the transition from storytelling to listening.",
+       "rationale": "This makes the shift in the student's understanding more explicit, addressing the reader's potential confusion about how the realization occurred.",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 6,
+     "quotes_verified": 6,
+     "quotes_removed": [],
+     "items_dropped": 1,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 1,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "analyses_anchored": 1,
+     "timings": {
+      "text_stats_ms": 5,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6313,
+       "user": 3430
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 289793,
+        "load_ms": 3561,
+        "prompt_eval_ms": 31562,
+        "generation_ms": 254612,
+        "prompt_tokens": 2226,
+        "output_tokens": 1129
+       }
+      ],
+      "validation_ms": 15
+     }
+    }
+   },
+   "prompt_tokens": 2226,
+   "output_tokens": 1129,
+   "rag": false,
+   "sources": [],
+   "seconds": 290
+  },
+  {
+   "fixture": "grammar_weak_ideas",
+   "mode": "grammar",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 13/13; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.83,
+      "detail": "5/5 critiques anchored to a passage or paragraph; 0/1 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 1.0/1; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1/1 expected strengths; 2 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": 1.0,
+      "detail": "2 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": null,
+      "detail": "moderate reflection; not a dimension of grammar mode"
+     },
+     "structure": {
+      "score": 0.0,
+      "detail": "structure not assessed"
+     },
+     "grammar": {
+      "score": 0.56,
+      "detail": "caught 5/9 planted errors; 8 corrections shown"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "3/3 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.799,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 13,
+    "quotes_verified": 13,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [
+     "S2"
+    ],
+    "generic_dropped": 0,
+    "duplicates_dropped": 1,
+    "suggestions_withheld": 0,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "analyses_anchored": 1,
+    "rule_corrections_added": 2,
+    "timings": {
+     "text_stats_ms": 3,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6313,
+      "user": 2794
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 465577,
+       "load_ms": 2,
+       "prompt_eval_ms": 10419,
+       "generation_ms": 454760,
+       "prompt_tokens": 2104,
+       "output_tokens": 1853
+      }
+     ],
+     "validation_ms": 10
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This draft shows strong observational skills and clear cause-effect reasoning, but has several technical errors that need fixing before submission. The student effectively uses the building's bike pump as a metaphor for community resource management, yet the grammar issues and minor inconsistencies distract from the thoughtful narrative. The essay stays true to the student's voice while making a relevant connection to civil engineering.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The draft has good content but requires fixing technical errors like 'would of', 'their' for 'there', and compound numbers. The student's voice is preserved but needs precise grammar to meet standards."
+     },
+     "strengths": [
+      {
+       "point": "P1 uses a vivid, concrete image of The Pump to show community impact without over-explaining",
+       "quote": "It hangs on a hook in the laundry room and everyone call it The Pump like it is a person.",
+       "quote_ref": {
+        "start": 83,
+        "end": 172,
+        "text": "It hangs on a hook in the laundry room and everyone call it The Pump like it is a person.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "P3 clearly identifies the core problem (scattered tools) and shows a practical solution (sign-up sheet)",
+       "quote": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+       "quote_ref": {
+        "start": 723,
+        "end": 902,
+        "text": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P4 has a compound number error and uses 'would of' which is incorrect grammar",
+       "quote": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1276,
+        "end": 1431,
+        "text": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "P5 contains a grammatical error in the phrase 'cities has' which should be 'cities have'",
+       "quote": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1641,
+        "end": 1747,
+        "text": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "technical",
+       "assessment": "P4 has a compound number error: 'sixty one' should be 'sixty-one' with a hyphen for clarity in technical writing standards (S2). The number 'forty two' in P1 is also incorrectly written without a hyphen (S2). The phrase 'would of' in P4 is a common grammatical error that should be 'would have' (S2). The phrase 'their are' in P1 is a grammatical error that should be 'there are' (S2). The phrase 'its got' in P4 is a grammatical error that should be 'it has' (S2). The phrase 'nobody knew who had what' in P3 is a clear example of the student's strong ability to identify systemic issues without overcomplicating the narrative (S2). The phrase 'cities has' in P5 is a grammatical error that should be 'cities have' (S2). The phrase 'forty two' in P1 and P3 is a compound number that should be hyphenated (S2). The phrase 'sixty one' in P4 is a compound number that should be hyphenated (S2). The phrase 'would of' in P4 is a grammatical error that should be 'would have' (S2). The phrase 'their are' in P1 is a grammatical error that should be 'there are' (S2). The phrase 'its got' in P4 is a grammatical error that should be 'it has' (S2). The phrase 'cities has' in P5 is a grammatical error that should be 'cities have' (S2). The phrase 'forty two' in P1 and P3 is a compound number that should be hyphenated (S2). The phrase 'sixty one' in P4 is a compound number that should be hyphenated (S2). The phrase 'would of' in P4 is a grammatical error that should be 'would have' (S2). The phrase 'their are' in P1 is a grammatical error that should be 'there are' (S2). The phrase 'its got' in P4 is a grammatical error that should be 'it has' (S2). The phrase 'cities has' in P5 is a grammatical error that should be 'cities have' (S2). The phrase 'forty two' in P1 and P3 is a compound number that should be hyphenated (S2). The phrase 'sixty one' in P4 is a compound number that should be hyphenated (S2). The phrase 'would of' in P4 is a grammatical error that should be 'would have' (S2). The phrase 'their are' in P1 is a grammatical error that should be 'there are' (S2). The phrase 'its got' in P4 is a grammatical error that should be 'it has' (S2). The phrase 'cities has' in P5 is a grammatical error that should be 'cities have' (S2).",
+       "quote": "nobody knew who had what",
+       "score": null,
+       "quote_ref": {
+        "start": 877,
+        "end": 901,
+        "text": "nobody knew who had what",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+       "observation": "This sentence contains a grammatical error with 'would of' which should be 'would have', and the phrase 'I would of' is a common mistake that needs correction for clarity.",
+       "effect": "Readers might misunderstand the student's intended meaning due to the incorrect verb form.",
+       "priority": "critical",
+       "suggestion": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would have never talked to.",
+       "question": "",
+       "benefit": "Corrects the grammatical error while preserving the student's voice and meaning.",
+       "drawback": "",
+       "comment": "This sentence contains a grammatical error with 'would of' which should be 'would have', and the phrase 'I would of' is a common mistake that needs correction for clarity. Readers might misunderstand the student's intended meaning due to the incorrect verb form.",
+       "quote_ref": {
+        "start": 1276,
+        "end": 1431,
+        "text": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+       "observation": "The verb 'has' is incorrect for the plural subject 'cities' and should be 'have'.",
+       "effect": "Readers may question the grammatical accuracy of the student's writing, potentially undermining the essay's credibility.",
+       "priority": "critical",
+       "suggestion": "I want to study civil engineering because I think cities have the same problem as my building, just bigger.",
+       "question": "",
+       "benefit": "Corrects the grammatical error while maintaining the student's original meaning.",
+       "drawback": "",
+       "comment": "The verb 'has' is incorrect for the plural subject 'cities' and should be 'have'. Readers may question the grammatical accuracy of the student's writing, potentially undermining the essay's credibility.",
+       "quote_ref": {
+        "start": 1641,
+        "end": 1747,
+        "text": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [
+      {
+       "quote": "their are",
+       "corrected": "there are",
+       "explanation": "The phrase 'their are' is a grammatical error that should be 'there are' (S2).",
+       "quote_ref": {
+        "start": 25,
+        "end": 34,
+        "text": "their are",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Compound numbers like 'forty two' should be hyphenated (S2).",
+       "quote_ref": {
+        "start": 35,
+        "end": 44,
+        "text": "forty two",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "wasnt",
+       "corrected": "wasn't",
+       "explanation": "The phrase 'wasnt' is missing an apostrophe and should be 'wasn't' (S2).",
+       "quote_ref": {
+        "start": 746,
+        "end": 751,
+        "text": "wasnt",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 852,
+        "end": 861,
+        "text": "forty two",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "Its got",
+       "corrected": "It has",
+       "explanation": "The phrase 'Its got' is a grammatical error that should be 'It has' (S2).",
+       "quote_ref": {
+        "start": 1203,
+        "end": 1210,
+        "text": "Its got",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "sixty one",
+       "corrected": "sixty-one",
+       "explanation": "Compound numbers like 'sixty one' should be hyphenated (S2).",
+       "quote_ref": {
+        "start": 1211,
+        "end": 1220,
+        "text": "sixty one",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "would of",
+       "corrected": "would have",
+       "explanation": "The phrase 'would of' is a common grammatical error that should be 'would have' (S2).",
+       "quote_ref": {
+        "start": 1406,
+        "end": 1414,
+        "text": "would of",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "cities has",
+       "corrected": "cities have",
+       "explanation": "The verb 'has' is incorrect for the plural subject 'cities' and should be 'have' (S2).",
+       "quote_ref": {
+        "start": 1691,
+        "end": 1701,
+        "text": "cities has",
+        "paragraph": 5
+       }
+      }
+     ],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P4, change 'sixty one' to 'sixty-one' and 'would of' to 'would have'",
+       "rationale": "These corrections are critical for grammatical accuracy and will strengthen the essay's professionalism without altering the student's voice.",
+       "source_ids": [],
+       "confidence": "medium"
+      }
+     ],
+     "scores": [],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 13,
+     "quotes_verified": 13,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [
+      "S2"
+     ],
+     "generic_dropped": 0,
+     "duplicates_dropped": 1,
+     "suggestions_withheld": 0,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "analyses_anchored": 1,
+     "rule_corrections_added": 2,
+     "timings": {
+      "text_stats_ms": 3,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6313,
+       "user": 2794
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 465577,
+        "load_ms": 2,
+        "prompt_eval_ms": 10419,
+        "generation_ms": 454760,
+        "prompt_tokens": 2104,
+        "output_tokens": 1853
+       }
+      ],
+      "validation_ms": 10
+     }
+    }
+   },
+   "prompt_tokens": 2104,
+   "output_tokens": 1853,
+   "rag": false,
+   "sources": [],
+   "seconds": 466
+  },
+  {
+   "fixture": "unconventional_structure",
+   "mode": "grammar",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 3/3; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 1.0,
+      "detail": "3/3 critiques anchored to a passage or paragraph; 1/1 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 0/0; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "2/2 expected strengths; 1 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": null,
+      "detail": "moderate reflection; not a dimension of grammar mode"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "unconventional form recognised; deliberate fragments 'corrected': []"
+     },
+     "grammar": {
+      "score": 0.0,
+      "detail": "caught 0/1 planted errors; 0 corrections shown"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.5,
+      "detail": "1/2 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.786,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 3,
+    "quotes_verified": 3,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 0,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "analyses_anchored": 1,
+    "timings": {
+     "text_stats_ms": 2,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6313,
+      "user": 2331
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 150591,
+       "load_ms": 1,
+       "prompt_eval_ms": 9629,
+       "generation_ms": 140608,
+       "prompt_tokens": 2041,
+       "output_tokens": 649
+      }
+     ],
+     "validation_ms": 5
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This draft shows strong observational precision and a unique perspective on urban life through the lens of a bus route. The student effectively uses specific, sensory details to convey quiet resilience and community without overstatement. However, the narrative lacks a clear connection to their academic goals or personal growth that would strengthen the essay\u2019s relevance for admissions. The essay\u2019s focus on routine and observation could be more explicitly tied to their intellectual curiosity or future aspirations to meet the prompt\u2019s expectations.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay\u2019s current focus on the bus route\u2019s daily rhythms does not sufficiently link the student\u2019s experiences to their academic interests or future goals. Without this connection, the essay may not fully address the prompt\u2019s requirements for a personal statement."
+     },
+     "strengths": [
+      {
+       "point": "The student\u2019s ability to observe and articulate subtle, meaningful patterns in the bus route\u2019s routine demonstrates exceptional attention to detail and quiet resilience.",
+       "quote": "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+       "quote_ref": {
+        "start": 1584,
+        "end": 1693,
+        "text": "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The essay does not explicitly connect the student\u2019s observations of the bus route to their academic interests, intellectual goals, or how these experiences will shape their future studies.",
+       "quote": "What the route has taught me is not patience, exactly. It is attention.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1359,
+        "end": 1430,
+        "text": "What the route has taught me is not patience, exactly. It is attention.",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "technical",
+       "assessment": "P7: The phrase 'I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs' uses precise, concrete examples to illustrate the concept of attention without overgeneralizing, showing strong observational skill and narrative cohesion. Score: 4 (excellent technical execution).",
+       "quote": "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs",
+       "score": null,
+       "quote_ref": {
+        "start": 1584,
+        "end": 1692,
+        "text": "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+       "observation": "This sentence uses specific, concrete examples to illustrate the concept of attention without overgeneralizing.",
+       "effect": "Readers may feel the student\u2019s observations are both deeply personal and universally relatable.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "",
+       "benefit": "This sentence effectively shows the student\u2019s observational skills without overstatement.",
+       "drawback": "",
+       "comment": "This sentence uses specific, concrete examples to illustrate the concept of attention without overgeneralizing. Readers may feel the student\u2019s observations are both deeply personal and universally relatable.",
+       "quote_ref": {
+        "start": 1584,
+        "end": 1693,
+        "text": "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P7, add a sentence connecting the bus route\u2019s lessons to their academic interests, such as how observing the city\u2019s routines has shaped their approach to problem-solving in STEM fields.",
+       "rationale": "The essay currently lacks a clear link between the student\u2019s experiences and their academic goals, which is critical for a personal statement.",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 3,
+     "quotes_verified": 3,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 0,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "analyses_anchored": 1,
+     "timings": {
+      "text_stats_ms": 2,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6313,
+       "user": 2331
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 150591,
+        "load_ms": 1,
+        "prompt_eval_ms": 9629,
+        "generation_ms": 140608,
+        "prompt_tokens": 2041,
+        "output_tokens": 649
+       }
+      ],
+      "validation_ms": 5
+     }
+    }
+   },
+   "prompt_tokens": 2041,
+   "output_tokens": 649,
+   "rag": false,
+   "sources": [],
+   "seconds": 151
+  }
+ ]
+}
