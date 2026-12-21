@@ -81,11 +81,31 @@ qwen3:4b stays the default ("full" tier). Measured comparisons with qwen3:1.7b, 
 
 ## Test results (2026-12-21)
 
-TESTS_TBD
+| Suite | Result | Notes |
+|---|---|---|
+| Backend, full (`pytest`, includes the slow real-model test) | **109 passed, 0 failed** | The slow test runs a real qwen3:1.7b review with a prompt-injection attempt |
+| Backend, fast (`pytest -m "not slow"`) | **108 passed** | Re-run after the last code change |
+| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **6 passed, 0 failed** (10.9 min) | Landing page; admin setup, model switch and knowledge upload; a real local review and accepting a suggestion; data isolation; mobile layouts |
+| TypeScript (`tsc --noEmit`) | clean | |
+| Production frontend build | passes | Built by `./start.sh` for the E2E run |
+| `./start.sh` from a fresh clone | passes | Healthy in ~75 s; Ctrl+C leaves no processes |
+| Eval suite, qwen3:4b, 8 essays × 3 engine versions | completed | [evals/README.md](evals/README.md) |
+| Eval suite, qwen3:1.7b (8), phi4-mini (4), granite3.3:2b (4), grammar mode (3 × 2 models) | completed | [MODEL_COMPARISON.md](MODEL_COMPARISON.md) |
+| `run_eval --rag` against a knowledge base | passes (smoke test, 2 essays) | Retrieved excerpts were cited in recommendations |
+
+**Not run:**
+- The backend suite on PostgreSQL in this phase. It passed on PostgreSQL 16 in phase 1, and no schema change was made since.
+- The reference i7-1255U laptop.
+- Safari.
+- An eval with a real knowledge library; that's waiting for your resources.
+
+The E2E run first failed twice, for reasons outside the app:
+1. The project's Playwright version expected a browser build this container doesn't have. Fixed by pointing `PW_CHROMIUM` at the installed Chromium.
+2. A new catalog note mentioned "qwen3:1.7b", so the test's row lookup clicked the wrong model. Fixed in the test and the note.
 
 ## Next step: your resources
 
-The knowledge base is ready to receive your material (Admin → Knowledge base). [KNOWLEDGE_GUIDE.md](KNOWLEDGE_GUIDE.md) explains how to add sources, set rights and approve Principle Cards. It also explains how to **measure whether they help**: run the eval suite once without the knowledge base and once with `--rag`, then compare with `eval.report`. Retrieval adds roughly 1,000–1,500 prompt tokens (5–15 s) per review.
+The knowledge base is ready to receive your material (Admin → Knowledge base). [KNOWLEDGE_GUIDE.md](KNOWLEDGE_GUIDE.md) explains how to add sources, set rights and approve Principle Cards. It also explains how to **measure whether they help**: run the eval suite once without the knowledge base and once with `--rag`, then compare with `eval.report`. With one small guide, retrieval added about 250 prompt tokens and under 1 s per review, and its excerpts were cited in the advice. A full library will add more.
 
 ## Known limitations
 

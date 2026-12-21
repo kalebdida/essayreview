@@ -85,6 +85,6 @@ Quality went up while time went down. Full results and a manual read of the outp
 ## Honest assessment
 
 - A comprehensive review on qwen3:4b took **4–8.5 minutes** across the suite (mean 6.6 min). The suite's essays are shorter than most real personal statements (100–518 words). The longest, strong_ps at 518 words, took 7.7 min, so **expect roughly 8–9 minutes for a full 650-word essay** on this hardware. That is faster than before, but still not fast.
-- Going meaningfully faster on CPU requires a smaller model. qwen3:1.7b writes about 2.3× faster, but its feedback is shallower (see [MODEL_COMPARISON.md](MODEL_COMPARISON.md)). Analysis quality was not traded for speed, so qwen3:4b stays the default.
+- Going meaningfully faster on CPU requires a smaller model. qwen3:1.7b decodes about 2× faster and finished reviews 1.9× faster across the suite (208 s vs 395 s), but its feedback was generic and sometimes wrong (see [MODEL_COMPARISON.md](MODEL_COMPARISON.md)). Analysis quality was not traded for speed, so qwen3:4b stays the default.
 - Focused modes (grammar, proofread, a single dimension) write far fewer tokens and finish in a fraction of the time.
 - A GPU, or a machine with more fast cores, is the real speed fix. Nothing in the code assumes CPU.

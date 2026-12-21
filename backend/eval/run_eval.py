@@ -321,7 +321,7 @@ async def main():
         retrieve = make_review_retriever(SessionLocal())
 
     def save():  # written after every essay so an interruption loses at most one run
-        path.write_text(json.dumps({"summary": summarise(runs, a.model) | {"label": a.label}, "runs": runs}, indent=1))
+        path.write_text(json.dumps({"summary": summarise(runs, a.model) | {"label": a.label, "rag": a.rag}, "runs": runs}, indent=1))
     for fid, fx in fixtures.items():
         if (only and fid not in only) or fid in done:
             continue

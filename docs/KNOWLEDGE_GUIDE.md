@@ -53,6 +53,6 @@ python -m eval.report data/evals/*-no-kb.json data/evals/*-with-kb.json
 
 Each run stores which sources were retrieved for every essay, so you can see whether the right material was found. A full run takes about an hour on a 4-core CPU.
 
-**What to expect.** Retrieved excerpts add up to roughly 1,000–1,500 prompt tokens per review. That adds about 5–15 seconds of prompt reading on CPU, plus slightly slower writing because the context is longer. Generation still dominates, so a review should take seconds, not minutes, longer (see [PERFORMANCE.md](PERFORMANCE.md)).
+**What to expect.** Measured on 2026-12-21 with one small two-section guide plus the 12 seeded Principle Cards: retrieval took 0.2–0.6 s, added about 250 prompt tokens per review (2 excerpts and 4 cards), and the recommendations cited them (`S2`, `C8`). A full library with longer excerpts will add more; we expect up to roughly 1,000–1,500 tokens, which is about 5–15 s of extra prompt reading on CPU. Generation still dominates, so a review should take seconds, not minutes, longer. Measure your own library with the `--rag` run below (see [PERFORMANCE.md](PERFORMANCE.md)).
 
 **What helps most.** Short, well-sectioned guidance with clear headings (one idea per section) retrieves better than long narrative chapters. Approved Principle Cards are the most reliable way to steer reviews, because they're short, structured, and you've checked them.
