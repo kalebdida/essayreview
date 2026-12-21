@@ -121,7 +121,21 @@ def correction_is_minimal(quote: str, corrected: str) -> bool:
     qv = vocab(quote)
     added = [w for w in content_words(corrected) if _stem(w) not in qv]
     removed = [w for w in content_words(quote) if _stem(w) not in vocab(corrected)]
-    return len(added) <= 2 and len(removed) <= 3 and len(corrected) <= len(quote) * 1.5 + 12
+    # Count every added word, not just content words: "a door" -> "like Mr. Oyelaran unlocking the library door" is a rewrite
+    # even though each added word appears elsewhere in the essay.
+    from collections import Counter
+    qt, ct = Counter(re.findall(r"[a-z']+", quote.lower())), Counter(re.findall(r"[a-z']+", corrected.lower()))
+    added_tokens = sum((ct - qt).values())
+    return len(added) <= 2 and len(removed) <= 3 and added_tokens <= 3 and len(corrected) <= len(quote) * 1.5 + 12
+
+
+# Explanations that justify a "correction" on style grounds: those belong in line comments, not corrections.
+STYLE_EXPLANATION_RE = re.compile(r"\b(vague|specific|specificity|concrete|vivid|impact|impactful|engaging|compelling|flow|stronger|"
+                                  r"more powerful|clarity of (?:the )?(?:idea|point)|show(?:s|ing)? rather)\b", re.I)
+
+
+def is_style_explanation(explanation: str) -> bool:
+    return bool(STYLE_EXPLANATION_RE.search(explanation or ""))
 
 
 def inner_quotes(text: str) -> list[tuple[str, bool]]:

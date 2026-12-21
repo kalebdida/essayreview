@@ -268,3 +268,18 @@ def test_score_inherits_low_confidence_of_its_analysis():
     by = {s["dimension"]: s for s in out["scores"]}
     assert by["reflection"]["confidence"] == "low" and by["reflection"]["confidence_reasons"]
     assert by["voice"]["confidence"] != "low"
+
+
+def test_correction_that_rewrites_with_words_from_elsewhere_is_not_minimal():
+    q = "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs."
+    c = "I know that small, unannounced kindnesses, like Mr. Oyelaran unlocking the library door at 6:45, are how a lot of the world actually runs."
+    assert not correction_is_minimal(q, c)
+    assert correction_is_minimal("We would of won the game.", "We would have won the game.")
+    assert correction_is_minimal("I think their are three reasons.", "I think there are three reasons.")
+
+
+def test_style_explanations_are_not_corrections():
+    from app.analysis.grounding import is_style_explanation
+    assert is_style_explanation("The original sentence is too vague and lacks specificity.")
+    assert not is_style_explanation("'would of' should be 'would have'.")
+    assert not is_style_explanation("Subject-verb agreement: 'data' here takes 'were'.")

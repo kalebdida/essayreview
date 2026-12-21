@@ -143,7 +143,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     context: other student-written text (prompt, institution, notes) whose names are not invented.
     Items that survive get confidence "high" or "medium". Items with low confidence are moved to
     result["uncertain"] so they are never presented as authoritative."""
-    from .grounding import (adds_unsupported_detail, correction_is_minimal, fix_paragraph_ref, inner_quotes, invented_names, invented_referents,
+    from .grounding import (adds_unsupported_detail, correction_is_minimal, is_style_explanation, fix_paragraph_ref, inner_quotes, invented_names, invented_referents,
                             misquotes, strip_invented_examples)
     from .prompts import strip_labels
     stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": [], "generic_dropped": 0,
@@ -328,7 +328,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         if not r or item["corrected"].strip() == r["text"].strip():
             stats["items_dropped"] += 1
             continue
-        if not correction_is_minimal(r["text"], item["corrected"]) or adds_unsupported_detail(item["corrected"], r["text"], text, context)[1].get("names"):
+        if not correction_is_minimal(r["text"], item["corrected"]) or is_style_explanation(item.get("explanation", "")) or adds_unsupported_detail(item["corrected"], r["text"], text, context)[1].get("names"):
             stats["corrections_rejected"] += 1
             continue
         span = (r["start"], r["end"])
