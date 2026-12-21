@@ -31,7 +31,7 @@ def embed_sync(texts: list[str], kind: str = "document") -> list[list[float]]:
         with httpx.Client(timeout=300) as c:
             for i in range(0, len(texts), 32):
                 batch = _prefix(texts[i:i + 32], kind)
-                r = c.post(f"{s.ollama_url}/api/embed", json={"model": s.embedding_model, "input": batch, "truncate": True})
+                r = c.post(f"{s.ollama_url}/api/embed", json={"model": s.embedding_model, "input": batch, "truncate": True, "keep_alive": s.llm_keep_alive})
                 if r.status_code == 404:
                     raise LLMUnavailable(f"Embedding model '{s.embedding_model}' is not installed. Run: ollama pull {s.embedding_model}")
                 r.raise_for_status()

@@ -1,6 +1,7 @@
 """In-process review queue with configurable concurrency and cancellation.
 Single-process by design (one laptop / one server). For multi-worker deployments see docs/DEPLOYMENT.md."""
 import asyncio
+import time
 import traceback
 from datetime import datetime, timezone
 
@@ -14,6 +15,23 @@ from ..models import AppSetting, Essay, ErrorLog, EssayVersion, Review, Suggesti
 _cancel: dict[int, asyncio.Event] = {}
 _sem: asyncio.Semaphore | None = None
 _sem_size = 0
+
+
+def _redact(msg: str, essay: str) -> str:
+    """Remove any run of essay text (8+ words, or any whole sentence of 40+ characters) from a log message."""
+    if not essay:
+        return msg
+    import re
+    for sent in re.split(r"(?<=[.!?])\s+|\n+", essay):
+        sent = sent.strip()
+        if len(sent) >= 40 and sent in msg:
+            msg = msg.replace(sent, "[essay text removed]")
+    words = essay.split()
+    for i in range(0, max(0, len(words) - 7)):
+        chunk = " ".join(words[i:i + 8])
+        if chunk in msg:
+            msg = msg.replace(chunk, "[essay text removed]")
+    return msg
 
 
 def _concurrency(db) -> int:
@@ -66,7 +84,10 @@ async def execute(review_id: int):
                 db.commit()
             from ..services.flags import flag_enabled
             retr = make_review_retriever(db) if flag_enabled(db, "rag") else None
+            t_run = time.perf_counter()
             out = await run_review(essay=essay, text=text, mode=rv.mode, model=rv.model, retrieve=retr, cancel_event=ev, progress=progress)
+            engine_ms = int((time.perf_counter() - t_run) * 1000)
+            t_db = time.perf_counter()
             rv.result, rv.metrics, rv.validation, rv.sources = out["result"], out["stats"], out["validation"], out["sources"]
             rv.prompt_tokens, rv.output_tokens, rv.duration_ms = out["prompt_tokens"], out["output_tokens"], out["duration_ms"]
             for lc in out["result"]["line_comments"]:
@@ -79,6 +100,9 @@ async def execute(review_id: int):
             rv.status, rv.progress = "completed", "Done"
             rv.finished_at = datetime.now(timezone.utc)
             db.commit()
+            timings = dict(out["validation"].get("timings", {}), engine_total_ms=engine_ms, db_save_ms=int((time.perf_counter() - t_db) * 1000))
+            rv.validation = dict(out["validation"], timings=timings)
+            db.commit()
             from .profile import update_profile
             update_profile(db, rv.user_id)
         except asyncio.CancelledError:
@@ -90,8 +114,12 @@ async def execute(review_id: int):
         except Exception as e:  # noqa: BLE001
             db.rollback()
             rv = db.get(Review, review_id)
-            rv.status, rv.error, rv.finished_at = "failed", f"Unexpected error: {e}", datetime.now(timezone.utc)
-            db.add(ErrorLog(where=f"review:{review_id}", message=str(e)[:1000], detail=traceback.format_exc()[-4000:]))
+            rv.status, rv.finished_at = "failed", datetime.now(timezone.utc)
+            rv.error = ("Something went wrong on the server while running this review. It isn't counted against your quota and your essay "
+                        "is unchanged; please try again. If it keeps happening, tell the administrator.")
+            # Admin-visible log: exception type and location only. Messages can contain essay text, so they are redacted.
+            db.add(ErrorLog(where=f"review:{review_id}", message=_redact(f"{type(e).__name__}: {e}", locals().get("text", ""))[:1000],
+                            detail=_redact(traceback.format_exc(), locals().get("text", ""))[-4000:]))
             db.commit()
         finally:
             db.close()

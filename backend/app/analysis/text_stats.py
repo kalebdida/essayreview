@@ -46,8 +46,11 @@ def html_to_text(content_html: str) -> str:
 
 
 def paragraphs(text: str) -> list[dict]:
+    """Paragraphs are separated by blank lines; text pasted with single line breaks and no blank lines
+    treats each line as a paragraph (otherwise a whole essay would count as one paragraph)."""
     out = []
-    for m in re.finditer(r"[^\n]+(?:\n(?!\s*\n)[^\n]+)*", text):
+    pattern = r"[^\n]+" if not re.search(r"\n\s*\n", text) else r"[^\n]+(?:\n(?!\s*\n)[^\n]+)*"
+    for m in re.finditer(pattern, text):
         if m.group().strip():
             out.append({"start": m.start(), "end": m.end(), "text": m.group(), "words": word_count(m.group())})
     return out

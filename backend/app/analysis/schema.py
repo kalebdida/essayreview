@@ -1,7 +1,7 @@
 """JSON schema passed to Ollama's constrained decoding, plus Pydantic validation of the result."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 Priority = Literal["critical", "important", "optional"]
 
@@ -20,15 +20,26 @@ class DimensionAnalysis(BaseModel):
     dimension: str
     assessment: str
     quote: str = ""
+    score: int | None = Field(default=None, ge=1, le=5)
 
 
 class LineComment(BaseModel):
     quote: str
-    comment: str
+    observation: str = ""  # what the passage says or does: checkable against the text
+    effect: str = ""  # interpretation: the likely effect on a reader
     priority: Priority = "important"
-    suggestion: str = ""
+    suggestion: str = ""  # replacement text built only from what the student already wrote
+    question: str = ""  # asks the student for a real detail instead of inventing one
     benefit: str = ""
     drawback: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _legacy_comment(cls, v):
+        # Older reports (and models that ignore the schema) use a single "comment" field.
+        if isinstance(v, dict) and not v.get("observation") and v.get("comment"):
+            v = dict(v, observation=v["comment"])
+        return v
 
 
 class Correction(BaseModel):
@@ -82,12 +93,22 @@ class ReviewReport(BaseModel):
 
 
 def ollama_schema(include_scores: bool, include_prompt: bool) -> dict:
+    """Schema for constrained decoding. Scores live inside each analysis entry (one pass, no duplicated rationale)."""
     s = ReviewReport.model_json_schema()
     props = s["properties"]
-    if not include_scores:
-        props.pop("scores", None)
+    props.pop("scores", None)
+    defs = s.get("$defs", {})
+    da = defs["DimensionAnalysis"]
+    if include_scores:
+        da["properties"]["score"] = {"type": "integer", "minimum": 1, "maximum": 5}
+        da["required"] = ["dimension", "assessment", "quote", "score"]
+    else:
+        da["properties"].pop("score", None)
+        da["required"] = ["dimension", "assessment", "quote"]
+    lc = defs["LineComment"]
+    lc["required"] = ["quote", "observation", "effect", "priority", "suggestion", "question"]
     if not include_prompt:
         props.pop("prompt_analysis", None)
     s["required"] = ["verdict", "readiness", "strengths", "weaknesses", "analyses", "line_comments", "corrections", "recommendations"] + \
-        (["scores"] if include_scores else []) + (["prompt_analysis"] if include_prompt else [])
+        (["prompt_analysis"] if include_prompt else [])
     return s

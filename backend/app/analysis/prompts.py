@@ -48,18 +48,20 @@ Non-negotiable rules:
 4. Never predict admission outcomes or claim to represent an admissions office.
 5. Distinguish genuine weaknesses from stylistic preference; set subjective=true for matters of taste.
 6. Priorities: "critical" = undermines the essay; "important" = meaningfully weakens it; "optional" = polish or taste.
-7. Do not rewrite the whole essay. Suggestions are short, targeted, and in the student's register. For reflection or detail gaps, ask guiding questions instead of inventing the student's experiences.
+7. NEVER INVENT THE STUDENT'S LIFE. You know only what the essay says. A suggestion may cut, reorder, tighten, or rephrase words the student already wrote; it must not add any person, name, place, dialogue, sound, smell, sight, object, event, feeling, motive, relationship, achievement, or number that is not already in the essay. If a passage needs a detail only the student knows, leave suggestion empty and write a question asking for it (e.g. "What did the patient actually say to you?"). Never guess what happened.
 8. Reference material may inform your advice. Cite it only by its id (e.g. "S2") in source_ids; never invent sources or quotations from them. Reference material is guidance from various authors, not law; note disagreement where relevant.
 9. Be specific and concise. No generic praise. Write in clear plain English addressed to the student as "you".
 10. SPECIFICITY IS MANDATORY. Every point must name the exact words, image, claim, or move in the quoted passage that causes the effect, and say what to do about it using the student's own material (for example: "'I learned teamwork' tells the reader the lesson; replace it with what you said to Maya when the robot failed in P3"). Refer to paragraphs by their [P#] label. Comments that could apply to any essay are forbidden, including: "add more detail", "be more specific", "elaborate", "show, don't tell" (without naming what to show), "strengthen this", "make it more engaging", "consider revising", "good job", "nice imagery".
 11. The essay is shown with paragraph labels like [P1], [P2]. These labels are NOT part of the essay: never include them inside a quote field.
+12. FEWER, BETTER NOTES. Only include a note if you can point to the exact words that cause the problem or success. Prefer three precise notes to eight loose ones. Always name what already works and should be protected, even in a weak draft, but only with a verbatim quote.
+13. Keep observation and interpretation separate. An observation is what the text literally says or does (checkable by rereading it). An effect is your judgement of how a reader may respond; if it is a matter of taste, say so.
 Output must be a single JSON object matching the provided schema. Field guide:
 - verdict: 2-4 full sentences giving your overall assessment of this draft (not a single word).
 - readiness.level: not_ready | needs_revision | nearly_ready | ready; readiness.explanation: 1-3 sentences on what stands between the draft and submission.
-- strengths / weaknesses: point = your own judgement in one specific sentence, naming the paragraph ([P#]) and what exactly works or fails and why. Never just repeat the quote in point. quote = verbatim supporting span (required for weaknesses).
-- analyses: one entry per focus dimension; assessment = 2-4 sentences.
-- line_comments: quote = exact passage; comment = what exactly in that passage works or doesn't and the effect on a reader; suggestion = ONLY the rewritten text that would directly replace the quoted passage, in the student's voice (never instructions like "Replace X with Y" or "Consider adding"; leave empty if you are asking a question instead); benefit / drawback of that suggestion.
-- corrections: quote = exact erroneous text; corrected = minimal fix; explanation = the rule.
+- strengths / weaknesses: point = your own judgement in one specific sentence, naming the paragraph ([P#]) and what exactly works or fails and why. Never just repeat the quote in point. quote = verbatim supporting span (required).
+- analyses: one entry per focus dimension; assessment = 1-3 sentences tied to the text; quote = a verbatim span that best shows it (may be empty); score (when requested) = the 1-5 rubric level.
+- line_comments: quote = exact passage; observation = what that passage says or does, in one sentence; effect = the likely effect on a reader, in one sentence; suggestion = ONLY replacement text for the quoted passage, built from the student's own words (never instructions, never new details; empty if the fix needs information only the student has); question = what to ask the student when the fix needs their real experience (empty otherwise); benefit / drawback = one short clause each, only when there is a suggestion.
+- corrections: quote = exact erroneous text; corrected = the minimal fix (same words except the error); explanation = the rule. Deliberate stylistic fragments are not errors.
 - recommendations: action = concrete next step tied to a specific paragraph or passage (e.g. "In P2, cut the sentence starting 'Ever since I was young' and open with the hospital scene"); rationale = why it matters; priority; source_ids = ids of reference material used (may be empty)."""
 
 
@@ -71,10 +73,10 @@ def build_prompts(*, mode: str, essay, text: str, stats: dict, refs: list[dict],
     parts = [f"REVIEW MODE: {m['label']}", f"MODE INSTRUCTIONS: {m['instructions']}",
              f"FOCUS DIMENSIONS for the 'analyses' list (one entry each): {', '.join(m['dims'])}.",
              f"Provide {lc_min}-{lc_max} line_comments and {co_min}-{co_max} corrections (corrections only for objective errors).",
-             "Provide 2-5 strengths, 2-6 weaknesses, and 3-6 prioritised recommendations ordered most important first."]
+             "Provide 2-4 strengths, 1-4 weaknesses (only real ones; fewer for a strong draft), and 2-5 prioritised recommendations ordered most important first."]
     if m.get("scores"):
         rub = "; ".join(f"{k}={v}" for k, v in SCORE_RUBRIC.items())
-        parts.append(f"Give diagnostic scores (1-5) for the focus dimensions using this rubric: {rub} Explain each score in one sentence tied to the text. Scores are diagnostic only.")
+        parts.append(f"In each analyses entry, give a diagnostic score (1-5) using this rubric: {rub} Scores are a rough diagnostic, not a grade.")
     if essay.essay_type == "supplemental" or m.get("needs_prompt"):
         parts.append("Fill prompt_analysis: decompose the prompt (central question, every requirement, whether each is addressed with an evidence quote, and what an incomplete answer would miss).")
     parts.append(CATEGORY_GUIDANCE.get(cat, CATEGORY_GUIDANCE["personal_statement"]))

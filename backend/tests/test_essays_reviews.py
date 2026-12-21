@@ -58,7 +58,8 @@ def test_validation_drops_fabricated_quotes():
         "recommendations": [{"action": "a", "source_ids": ["S1", "S9"]}], "scores": [{"dimension": "specificity", "score": 4, "rationale": "r"}]})
     out, stats = validate_report(rep, text, {"S1"})
     assert out["strengths"][0]["quote_ref"]["start"] == text.index("forty-two")
-    assert out["strengths"][1]["quote"] == "" and out["strengths"][1]["quote_unverified"]
+    # praise for something the essay never says is not shown as a strength: it goes to the uncertain list
+    assert len(out["strengths"]) == 1 and out["uncertain"][0]["kind"] == "strength"
     assert len(out["line_comments"]) == 1 and len(out["corrections"]) == 0
     assert out["recommendations"][0]["source_ids"] == ["S1"] and stats["source_ids_removed"] == ["S9"]
     assert out["scores"][0]["rubric"].startswith("Strong")

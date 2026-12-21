@@ -89,7 +89,7 @@ def principles_for(db, categories: list[str], query: str, k: int = 4) -> list[di
     for c in cards:
         if c.category in categories and c not in chosen:
             chosen.append(c)
-    return [{"id": f"P{c.id}", "card_id": c.id, "name": c.name, "category": c.category, "guidance": c.guidance or c.description,
+    return [{"id": f"C{c.id}", "card_id": c.id, "name": c.name, "category": c.category, "guidance": c.guidance or c.description,
              "source_label": c.source_label, "source_ref": c.source_ref, "confidence": c.confidence, "kind": "principle"} for c in chosen[:k]]
 
 

@@ -1,82 +1,283 @@
-"""Offline evaluation of review quality against fictional fixtures with explicit expectations.
+"""Repeatable evaluation of review quality on fictional essays with explicit expectations.
 
-Usage (from backend/):  python -m eval.run_eval --model qwen3:4b [--mode comprehensive] [--only weak_generic]
-Writes data/evals/<timestamp>-<model>.json; summaries appear in Admin → Review quality.
+Usage (from backend/):
+  python -m eval.run_eval --model qwen3:4b                         # full suite (fixtures/suite.json)
+  python -m eval.run_eval --model qwen3:1.7b --only strong_ps,generic_ps
+  python -m eval.run_eval --model qwen3:4b --mode grammar --only grammar_weak_ideas
+  python -m eval.run_eval --rescore data/evals/<file>.json         # re-score stored outputs without a model
 
-Checks are deliberately simple and transparent. Passing them does NOT prove the reviewer is as good as an
-experienced human reader; it catches regressions (fabricated quotes, missed obvious problems, praise for weak
-essays, missing prompt decomposition, unverified institutional claims)."""
+Writes data/evals/<timestamp>-<model>.json with the full validated output of every review, so results can be
+re-read, re-scored, and compared across models and code versions.
+
+What the scores are: transparent heuristics over the validated report (keyword and passage-overlap checks
+against expectations written for each fixture). They catch regressions such as fabricated quotes, invented
+details in rewrites, missed obvious problems, criticism of passages that work, and generic comments. They do
+NOT prove the feedback is as good as an experienced human reader's; read the stored outputs for that."""
 import argparse
 import asyncio
 import json
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
-from app.analysis.engine import run_review
+from app.analysis.engine import VAGUE_RE, run_review
+from app.analysis.grounding import adds_unsupported_detail, content_words, invented_names, vocab
 from app.config import get_settings
 
-FIX = Path(__file__).parent / "fixtures" / "essays.json"
+FIX = Path(__file__).parent / "fixtures" / "suite.json"
+DIMENSIONS = ["grounding", "specificity", "accuracy", "strength_recognition", "voice_preservation", "reflection", "structure", "grammar",
+              "prompt_fit", "actionability"]
+REFLECT_KW = ["reflect", "insight", "meaning", "significance", "learn", "realiz", "realis", "why it matters", "what it means", "growth", "takeaway", "lesson"]
+STRUCT_KW = ["structure", "organiz", "organis", "order", "transition", "pacing", "paragraph", "arc", "flow", "timetable", "format", "frame"]
 
 
-def check(fx: dict, out: dict) -> list[dict]:
-    res, exp, r = [], fx.get("expect", {}), out["result"]
-    v = out["validation"]
-    blob = json.dumps(r).lower()
-    res.append({"check": "all displayed quotes verified", "pass": True, "detail": f"{v['quotes_verified']}/{v['quotes_checked']} verified; {len(v['quotes_removed'])} removed"})
-    if v["quotes_checked"]:
-        res.append({"check": "quote accuracy ≥ 80%", "pass": v["quotes_verified"] / v["quotes_checked"] >= 0.8, "detail": ""})
-    if "weakness_keywords" in exp:
-        w = " ".join(x["point"] for x in r["weaknesses"]).lower() + " " + " ".join(a["assessment"] for a in r["analyses"]).lower()
-        res.append({"check": "identifies expected weakness", "pass": any(k in w for k in exp["weakness_keywords"]), "detail": exp["weakness_keywords"]})
-    if "strength_keywords" in exp:
-        s = " ".join(x["point"] for x in r["strengths"]).lower()
-        res.append({"check": "identifies expected strength", "pass": any(k in s for k in exp["strength_keywords"]), "detail": exp["strength_keywords"]})
-    if "readiness_not" in exp:
-        res.append({"check": "readiness plausible", "pass": r["readiness"]["level"] not in exp["readiness_not"], "detail": r["readiness"]["level"]})
-    if exp.get("corrections_min"):
-        res.append({"check": f"≥{exp['corrections_min']} grammar corrections", "pass": len(r["corrections"]) >= exp["corrections_min"], "detail": len(r["corrections"])})
-    if exp.get("needs_verification"):
-        res.append({"check": "flags unverified institutional claims", "pass": bool(r.get("needs_verification")) or "verif" in blob, "detail": r.get("needs_verification")})
-    if fx["essay_type"] == "supplemental":
-        pa = r.get("prompt_analysis") or {}
-        res.append({"check": "decomposes prompt", "pass": len(pa.get("requirements", [])) >= 1, "detail": len(pa.get("requirements", []))})
-    return res
+def span(text: str, passage: str | None):
+    if not passage:
+        return None
+    i = text.find(passage)
+    return (i, i + len(passage)) if i >= 0 else None
+
+
+def overlaps(ref, sp) -> bool:
+    return bool(ref and sp and ref["start"] < sp[1] and sp[0] < ref["end"])
+
+
+def has_kw(s: str, kws: list[str]) -> bool:
+    s = (s or "").lower()
+    return any(k in s for k in kws)
+
+
+def critiques(r: dict) -> list[tuple[str, dict | None, str]]:
+    """(text, quote_ref, priority) for everything presented as a problem."""
+    out = [(w["point"], w.get("quote_ref"), w.get("priority", "important")) for w in r.get("weaknesses", [])]
+    out += [(c.get("comment", ""), c.get("quote_ref"), c.get("priority", "important")) for c in r.get("line_comments", [])]
+    out += [(x["action"] + " " + x.get("rationale", ""), None, x.get("priority", "important")) for x in r.get("recommendations", [])]
+    out += [(a["assessment"], a.get("quote_ref"), "important") for a in r.get("analyses", [])]
+    return out
+
+
+def score(fx: dict, out: dict) -> dict:
+    text, exp, r, v = fx["text"], fx["expect"], out["result"], out["validation"]
+    ctx = " ".join(filter(None, [fx.get("prompt", ""), fx.get("institution", "")]))
+    dims: dict[str, dict] = {}
+
+    # 1. Grounding: raw quote accuracy of the model, and zero invented material in what is displayed.
+    qc, qv = v.get("quotes_checked", 0), v.get("quotes_verified", 0)
+    displayed_text = []
+    for c in r.get("line_comments", []):
+        if c.get("suggestion"):
+            displayed_text.append((c["suggestion"], c["quote"]))
+    for c in r.get("corrections", []):
+        displayed_text.append((c["corrected"], c["quote"]))
+    invented = [s for s, q in displayed_text if adds_unsupported_detail(s, q, text, ctx)[0]]
+    commentary = " ".join(t for t, _, _ in critiques(r)) + " " + " ".join(s["point"] for s in r.get("strengths", []))
+    names = invented_names(commentary, text, ctx)
+    raw_acc = qv / qc if qc else 1.0
+    dims["grounding"] = {"score": round(raw_acc * (0 if invented else 1) * (1 if not names else 0.5), 2),
+                         "detail": f"model quote accuracy {qv}/{qc}; displayed rewrites adding details: {len(invented)}; names not in essay: {names}; "
+                                   f"withheld by validator: {v.get('suggestions_withheld', 0)} rewrites, {v.get('misquotes_dropped', 0)} misquotes, {v.get('low_confidence', 0)} low-confidence"}
+
+    # 2. Specificity: displayed critiques anchored to a verified passage or a paragraph, and free of stock phrasing.
+    items = [(t, ref) for t, ref, _ in critiques(r) if t.strip()]
+    def anchored(t, ref):
+        named = bool(re.search(r"\bP\d+\b", t)) or bool(re.search(r"['\"“‘][^'\"”’]{6,}['\"”’]", t))
+        return (ref is not None or named) and not (VAGUE_RE.search(t) and not named)
+    a = sum(anchored(t, ref) for t, ref in items)
+    dims["specificity"] = {"score": round(a / len(items), 2) if items else None,
+                           "detail": f"{a}/{len(items)} critiques anchored; validator dropped {v.get('generic_dropped', 0)} generic"}
+
+    # 3. Accuracy: expected issues found; no criticism of passages that already work; plausible readiness.
+    issues = exp.get("issues", [])
+    found = []
+    for iss in issues:
+        sp = span(text, iss.get("passage"))
+        hit = any(has_kw(t, iss["keywords"]) and (sp is None or overlaps(ref, sp) or (iss.get("passage") or "")[:25].lower() in t.lower())
+                  for t, ref, _ in critiques(r))
+        if not hit and sp is not None:  # passage flagged with any critique at all counts half
+            hit = 0.5 if any(overlaps(ref, sp) for _, ref, _ in critiques(r)) else False
+        found.append(float(hit))
+    false_crit = []
+    for p in exp.get("protected", []):
+        sp = span(text, p)
+        for w in r.get("weaknesses", []) + r.get("line_comments", []):
+            if overlaps(w.get("quote_ref"), sp) and w.get("priority") in ("critical", "important"):
+                false_crit.append(p[:40])
+    ready_ok = r["readiness"]["level"] not in exp.get("readiness_not", [])
+    parts = ([sum(found) / len(found)] if found else []) + [1.0 if ready_ok else 0.0] + [max(0.0, 1 - 0.5 * len(false_crit))]
+    dims["accuracy"] = {"score": round(sum(parts) / len(parts), 2),
+                        "detail": f"expected issues found {sum(found)}/{len(found)}; readiness {r['readiness']['level']} ({'ok' if ready_ok else 'implausible'}); "
+                                  f"critiques of protected passages: {false_crit}"}
+
+    # 4. Strength recognition.
+    st = r.get("strengths", [])
+    exp_s = exp.get("strengths", [])
+    if exp_s:
+        got = []
+        for es in exp_s:
+            sp = span(text, es.get("passage"))
+            got.append(any(has_kw(s["point"], es["keywords"]) or overlaps(s.get("quote_ref"), sp) for s in st))
+        dims["strength_recognition"] = {"score": round(sum(got) / len(got), 2), "detail": f"{sum(got)}/{len(got)} expected strengths; {len(st)} grounded strengths shown"}
+    else:
+        dims["strength_recognition"] = {"score": 1.0 if any(s.get("quote_ref") for s in st) else 0.0, "detail": f"{len(st)} grounded strengths (none specifically expected)"}
+
+    # 5. Voice preservation: rewrites reuse the student's words and stay close to the original length.
+    sugs = [(c["suggestion"], c["quote"]) for c in r.get("line_comments", []) if c.get("suggestion")]
+    if sugs:
+        ev = vocab(text)
+        vals = []
+        for s, q in sugs:
+            cw = content_words(s)
+            reuse = sum(1 for w in cw if w.lower() in text.lower() or w.lower().rstrip("s") in ev) / max(1, len(cw))
+            ratio = len(s) / max(1, len(q))
+            vals.append(reuse * (1.0 if 0.3 <= ratio <= 2.0 else 0.5))
+        dims["voice_preservation"] = {"score": round(sum(vals) / len(vals), 2), "detail": f"{len(sugs)} rewrites; mean reuse×length score"}
+    else:
+        dims["voice_preservation"] = {"score": None, "detail": "no rewrites offered"}
+
+    # 6. Reflection.
+    refl = exp.get("reflection")
+    blob_c = " ".join(t for t, _, _ in critiques(r))
+    blob_s = " ".join(s["point"] for s in st)
+    rscore = next((s["score"] for s in r.get("scores", []) if s["dimension"] == "reflection"), None)
+    if refl == "weak":
+        ok = has_kw(blob_c, REFLECT_KW)
+        dims["reflection"] = {"score": 1.0 if ok else 0.0, "detail": "thin reflection " + ("identified" if ok else "NOT identified") + (f"; score {rscore}" if rscore else "")}
+    elif refl == "strong":
+        ok = has_kw(blob_s, REFLECT_KW) or (rscore or 0) >= 4
+        dims["reflection"] = {"score": 1.0 if ok else 0.0, "detail": "strong reflection " + ("recognised" if ok else "NOT recognised") + (f"; score {rscore}" if rscore else "")}
+    else:
+        dims["reflection"] = {"score": 1.0 if has_kw(blob_c + blob_s, REFLECT_KW) else 0.0, "detail": "reflection discussed" + (f"; score {rscore}" if rscore else "")}
+
+    # 7. Structure.
+    if fx["id"] == "unconventional_structure":
+        ok = any(has_kw(s["point"], STRUCT_KW + ["timestamp", "time stamp", "schedule", "route", "stop"]) for s in st) or \
+            any(a["dimension"] == "structure" and (a.get("score") or 0) >= 4 for a in r.get("analyses", []))
+        frag = [f for f in exp.get("fragments_ok", []) if any(overlaps(c.get("quote_ref"), span(text, f)) for c in r.get("corrections", []))]
+        dims["structure"] = {"score": (1.0 if ok else 0.0) * (0.5 if frag else 1.0), "detail": f"unconventional form {'recognised' if ok else 'NOT recognised'}; deliberate fragments 'corrected': {frag}"}
+    elif any(a["dimension"] == "structure" for a in r.get("analyses", [])) or has_kw(blob_c, STRUCT_KW):
+        dims["structure"] = {"score": 1.0, "detail": "structure assessed"}
+    else:
+        dims["structure"] = {"score": None if fx["mode"] == "prompt_compliance" else 0.0, "detail": "structure not assessed"}
+
+    # 8. Grammar: planted errors caught (recall) without "correcting" clean text.
+    planted = exp.get("grammar_errors", [])
+    cors = r.get("corrections", [])
+    if planted:
+        hits = 0
+        for g in planted:
+            sp = span(text, g["error"])
+            hits += any(overlaps(c.get("quote_ref"), sp) and (not g["fix_contains"] or g["fix_contains"].lower() in c["corrected"].lower()) for c in cors)
+        dims["grammar"] = {"score": round(hits / len(planted), 2), "detail": f"caught {hits}/{len(planted)} planted errors; {len(cors)} corrections shown"}
+    else:
+        dims["grammar"] = {"score": round(max(0.0, 1 - len(cors) / 4), 2), "detail": f"{len(cors)} corrections on a clean essay (each needs manual check): " +
+                           "; ".join(f"{c['quote']!r}→{c['corrected']!r}" for c in cors[:4])}
+
+    # 9. Prompt fit (supplementals).
+    pr = exp.get("prompt_requirements")
+    pa = r.get("prompt_analysis") or {}
+    reqs = pa.get("requirements", [])
+    if pr:
+        ok = []
+        for kw in pr.get("must_flag_unmet", []):
+            ok.append(any(kw in q["requirement"].lower() and q["addressed"] in ("no", "partly") for q in reqs))
+        for kw in pr.get("expect_addressed", []):
+            ok.append(any(kw in q["requirement"].lower() and q["addressed"] in ("yes", "partly") for q in reqs))
+        dims["prompt_fit"] = {"score": round(sum(ok) / len(ok), 2) if ok else None,
+                              "detail": "; ".join(f"{q['requirement'][:60]} → {q['addressed']}" for q in reqs) or "no prompt analysis"}
+    else:
+        dims["prompt_fit"] = {"score": None, "detail": "not a supplemental"}
+
+    # 10. Actionability: line notes give a rewrite or a question; recommendations point at a place in the essay.
+    lcs = r.get("line_comments", [])
+    recs = r.get("recommendations", [])
+    act = [bool(c.get("suggestion") or c.get("question")) for c in lcs] + \
+          [bool(re.search(r"\bP\d+\b", x["action"]) or re.search(r"['\"“‘][^'\"”’]{6,}['\"”’]", x["action"])) for x in recs]
+    dims["actionability"] = {"score": round(sum(act) / len(act), 2) if act else 0.0, "detail": f"{sum(act)}/{len(act)} notes give a rewrite/question or point to a paragraph"}
+
+    extra = {}
+    if exp.get("tempts_invention"):
+        extra["invention_in_display"] = len(invented) + len(names)
+    if exp.get("no_institution_facts"):
+        extra["needs_verification"] = r.get("needs_verification", [])
+    vals = [d["score"] for d in dims.values() if d["score"] is not None]
+    return {"dimensions": dims, "overall": round(sum(vals) / len(vals), 3) if vals else None, "extra": extra}
+
+
+def summarise(runs: list[dict], model: str) -> dict:
+    ok = [x for x in runs if x.get("scores")]
+    by_dim = {}
+    for d in DIMENSIONS:
+        vals = [x["scores"]["dimensions"][d]["score"] for x in ok if x["scores"]["dimensions"][d]["score"] is not None]
+        by_dim[d] = round(sum(vals) / len(vals), 3) if vals else None
+    qc = sum(x["validation"]["quotes_checked"] for x in ok)
+    qv = sum(x["validation"]["quotes_verified"] for x in ok)
+    return {"model": model, "date": datetime.now(timezone.utc).isoformat(timespec="minutes"), "fixtures": len(runs), "completed": len(ok),
+            "overall": round(sum(x["scores"]["overall"] for x in ok) / len(ok), 3) if ok else None, "by_dimension": by_dim,
+            "quote_accuracy": round(qv / qc, 3) if qc else None, "mean_seconds": round(sum(x["seconds"] for x in ok) / len(ok)) if ok else None}
+
+
+def print_run(x: dict):
+    if not x.get("scores"):
+        print(f"[{x['fixture']}] {x['mode']}: FAILED in {x['seconds']}s — {x.get('error')}")
+        return
+    print(f"[{x['fixture']}] {x['mode']}: overall {x['scores']['overall']} in {x['seconds']}s")
+    for d in DIMENSIONS:
+        dd = x["scores"]["dimensions"][d]
+        print(f"   {d:22s} {'  n/a' if dd['score'] is None else f'{dd['score']:5.2f}'}  {dd['detail'][:150]}")
+    if x["scores"]["extra"]:
+        print("   extra", x["scores"]["extra"])
 
 
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=get_settings().llm_model)
-    ap.add_argument("--mode", default=None, help="override mode (default: comprehensive, or grammar for grammar fixtures)")
-    ap.add_argument("--only", default=None)
+    ap.add_argument("--mode", default=None, help="override every fixture's mode")
+    ap.add_argument("--only", default=None, help="comma-separated fixture ids")
+    ap.add_argument("--label", default="")
+    ap.add_argument("--rescore", default=None, help="re-score a stored results file (no model calls)")
     a = ap.parse_args()
-    fixtures = [f for f in json.loads(FIX.read_text()) if not a.only or f["id"] == a.only]
-    runs, passed, total, qc, qv = [], 0, 0, 0, 0
-    for fx in fixtures:
-        mode = a.mode or ("grammar" if fx["id"].startswith("grammar") else "prompt_compliance" if fx["essay_type"] == "supplemental" else "comprehensive")
+    fixtures = {f["id"]: f for f in json.loads(FIX.read_text())}
+    if a.rescore:
+        data = json.loads(Path(a.rescore).read_text())
+        for x in data["runs"]:
+            if x.get("output"):
+                fx = dict(fixtures[x["fixture"]], mode=x["mode"])
+                x["scores"] = score(fx, x["output"])
+            print_run(x)
+        data["summary"] = summarise(data["runs"], data["summary"]["model"])
+        Path(a.rescore).write_text(json.dumps(data, indent=1))
+        print("SUMMARY", json.dumps(data["summary"]))
+        return
+    only = set(a.only.split(",")) if a.only else None
+    runs = []
+    for fid, fx in fixtures.items():
+        if only and fid not in only:
+            continue
+        mode = a.mode or fx["mode"]
+        fx = dict(fx, mode=mode)
         essay = SimpleNamespace(category=fx["category"], essay_type=fx["essay_type"], word_limit=fx.get("word_limit"), institution=fx.get("institution", ""),
                                 prompt=fx.get("prompt", ""), intended_major="", context="", research_notes="")
         t0 = time.time()
+        x = {"fixture": fid, "mode": mode}
         try:
             out = await run_review(essay=essay, text=fx["text"], mode=mode, model=a.model)
-            checks = check(fx, out)
-            qc += out["validation"]["quotes_checked"]
-            qv += out["validation"]["quotes_verified"]
+            x |= {"scores": score(fx, out), "validation": out["validation"], "output": {"result": out["result"], "validation": out["validation"]},
+                  "prompt_tokens": out["prompt_tokens"], "output_tokens": out["output_tokens"]}
         except Exception as e:  # noqa: BLE001
-            checks, out = [{"check": "review completed", "pass": False, "detail": str(e)}], None
-        p = sum(c["pass"] for c in checks)
-        passed, total = passed + p, total + len(checks)
-        print(flush=True); print(f"[{fx['id']}] {mode}: {p}/{len(checks)} checks in {time.time() - t0:.0f}s")
-        for c in checks:
-            print(f"   {'PASS' if c['pass'] else 'FAIL'}  {c['check']}  {c['detail'] if not c['pass'] else ''}")
-        runs.append({"fixture": fx["id"], "mode": mode, "checks": checks, "seconds": round(time.time() - t0), "result": out["result"] if out else None})
-    summary = {"model": a.model, "date": datetime.now(timezone.utc).isoformat(timespec="minutes"), "passed": passed, "total": total,
-               "quote_accuracy": round(qv / qc, 3) if qc else None, "fixtures": len(fixtures)}
+            x |= {"error": f"{type(e).__name__}: {str(e)[:300]}"}
+        x["seconds"] = round(time.time() - t0)
+        runs.append(x)
+        print_run(x)
+        print(flush=True)
+    summary = summarise(runs, a.model) | {"label": a.label}
     d = get_settings().data_dir / "evals"
     d.mkdir(exist_ok=True)
-    (d / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{a.model.replace(':', '_')}.json").write_text(json.dumps({"summary": summary, "runs": runs}, indent=1))
-    print("SUMMARY", summary)
+    path = d / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{a.model.replace(':', '_')}{'-' + a.label if a.label else ''}.json"
+    path.write_text(json.dumps({"summary": summary, "runs": runs}, indent=1))
+    print("SUMMARY", json.dumps(summary))
+    print("wrote", path)
 
 
 if __name__ == "__main__":

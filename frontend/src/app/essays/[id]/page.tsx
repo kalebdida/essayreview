@@ -129,7 +129,7 @@ export default function Workspace() {
           </div>
           <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>
-          {tab === "review" && <ReviewPanel essayId={id} essay={essay} modes={modes.modes} beforeRun={flush} onDone={refreshUser} />}
+          {tab === "review" && <ReviewPanel essayId={id} essay={essay} modes={modes.modes} model={modes.model} beforeRun={flush} onDone={refreshUser} />}
           {tab === "suggestions" && <SuggestionsPanel essayId={id} locate={locate} beforeAct={flush} onApplied={(html) => { replaceContent(html); }} />}
           {tab === "history" && <HistoryPanel essayId={id} onRestore={(e) => { replaceContent(e.content_html); setEssay(e); }} beforeRestore={flush} />}
           {tab === "details" && <DetailsPanel essay={essay} onSaved={setEssay} onDeleted={() => router.push("/essays")} />}
@@ -142,7 +142,7 @@ export default function Workspace() {
   );
 }
 
-function ReviewPanel({ essayId, essay, modes, beforeRun, onDone }: { essayId: string; essay: any; modes: any[]; beforeRun: () => Promise<void>; onDone: () => void }) {
+function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essayId: string; essay: any; modes: any[]; model?: any; beforeRun: () => Promise<void>; onDone: () => void }) {
   const [mode, setMode] = React.useState("comprehensive");
   const [review, setReview] = React.useState<any>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -184,6 +184,12 @@ function ReviewPanel({ essayId, essay, modes, beforeRun, onDone }: { essayId: st
           </div>
         </div>
         <AnimatePresence mode="wait">{m && <motion.p key={m.key} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-sm leading-relaxed text-ink-2">{m.description}</motion.p>}</AnimatePresence>
+        {model?.tier === "light" && !model.light_modes?.includes(mode) && (
+          <p className="rounded-xl border border-ochre/40 bg-ochre-soft p-3 text-[13px] leading-relaxed text-ink">
+            <span className="font-semibold text-ochre">Small model active ({model.name}). </span>
+            It is suited to grammar and proofreading. For this lens its feedback is shallower and less reliable, so treat it as a rough first pass.
+          </p>)}
+        {model?.tier === "light" && model.light_modes?.includes(mode) && <p className="text-[12px] text-ink-3">Running on the small model ({model.name}), which suits this lens.</p>}
         <ErrorNote error={error} />
         {running ? (
           <div className="overflow-hidden rounded-xl bg-paper-2/70 p-4 text-sm">

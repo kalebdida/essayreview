@@ -15,15 +15,15 @@ SCORE_RUBRIC = {
 MODES = {
     "comprehensive": {
         "label": "Comprehensive Review", "dims": ["opening", "narrative", "specificity", "reflection", "authenticity", "character", "voice", "structure", "ending", "technical"],
-        "instructions": "Give a complete editorial review covering every listed dimension. Balance big-picture issues with a handful of line-level comments (5–8). Prioritise the few changes that would matter most.",
+        "instructions": "Give a complete editorial review covering every listed dimension. Balance big-picture issues with a few precise line-level comments. Prioritise the few changes that would matter most and name what must be protected.",
         "query": "personal essay opening narrative specificity reflection voice structure ending revision",
-        "scores": True, "line_comments": (4, 8), "corrections": (0, 6),
+        "scores": True, "line_comments": (3, 6), "corrections": (0, 6),
     },
     "line_by_line": {
         "label": "Line-by-Line Review", "dims": ["specificity", "voice", "technical", "concision"],
-        "instructions": "Comment on exact sentences and passages in reading order. Every comment must quote the passage it is about. Aim for 8–14 comments covering the whole essay, not just the opening. Offer a revision only when it clearly helps and keep the student's voice.",
+        "instructions": "Comment on exact sentences and passages in reading order. Every comment must quote the passage it is about. Aim for 6–10 comments spread across the whole essay, not just the opening. Offer a revision only when it clearly helps and keep the student's voice.",
         "query": "sentence level revision specificity word choice clarity",
-        "scores": False, "line_comments": (8, 14), "corrections": (0, 6),
+        "scores": False, "line_comments": (6, 10), "corrections": (0, 6),
     },
     "grammar": {
         "label": "Grammar Review", "dims": ["technical"],
@@ -47,7 +47,7 @@ MODES = {
         "label": "Authenticity Review", "dims": ["authenticity", "voice", "character"],
         "instructions": "Evaluate voice and believability: generic or borrowed language, clichés, inflated vocabulary, disproportionate emotion, manufactured vulnerability, and passages written for an imagined admissions officer rather than from genuine perspective. Identify where the writer sounds most like themself and protect those passages.",
         "query": "authentic voice cliches generic language sincerity",
-        "scores": True, "line_comments": (3, 8), "corrections": (0, 0),
+        "scores": True, "line_comments": (3, 6), "corrections": (0, 0),
     },
     "reflection": {
         "label": "Reflection Review", "dims": ["reflection", "character", "ending"],
@@ -77,7 +77,7 @@ MODES = {
         "label": "Conciseness Review", "dims": ["concision", "structure"],
         "instructions": "Find redundancy, throat-clearing, filler, stacked modifiers, and sentences that repeat earlier ideas. For each, quote the passage and offer a tighter version that preserves meaning and voice. Estimate total words that could be saved.",
         "query": "concision cutting words redundancy wordiness",
-        "scores": False, "line_comments": (5, 12), "corrections": (0, 0),
+        "scores": False, "line_comments": (4, 8), "corrections": (0, 0),
     },
     "opening_ending": {
         "label": "Opening and Ending Review", "dims": ["opening", "ending"],

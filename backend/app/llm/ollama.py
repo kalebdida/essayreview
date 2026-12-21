@@ -48,7 +48,7 @@ class OllamaProvider:
         model = model or s.llm_model
         opts = {"temperature": s.llm_temperature, "num_ctx": s.llm_num_ctx, "num_predict": s.llm_max_output_tokens}
         opts.update(options or {})
-        body = {"model": model, "stream": True, "options": opts, "think": s.llm_think,
+        body = {"model": model, "stream": True, "options": opts, "think": s.llm_think, "keep_alive": s.llm_keep_alive,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
         if json_schema:
             body["format"] = json_schema
@@ -85,7 +85,7 @@ class OllamaProvider:
         model = model or get_settings().embedding_model
         try:
             async with httpx.AsyncClient(timeout=300) as c:
-                r = await c.post(f"{self.base_url}/api/embed", json={"model": model, "input": texts})
+                r = await c.post(f"{self.base_url}/api/embed", json={"model": model, "input": texts, "keep_alive": get_settings().llm_keep_alive})
                 if r.status_code == 404:
                     raise LLMUnavailable(f"Embedding model '{model}' is not installed. Run: ollama pull {model}")
                 r.raise_for_status()

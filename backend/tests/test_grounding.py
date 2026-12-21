@@ -1,0 +1,184 @@
+"""Regression tests for fabrication prevention. No model needed: a fake provider returns the kinds of output small
+local models really produce (invented details, misquotes, wrong paragraph numbers) and we check what survives."""
+import asyncio
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from app.analysis.engine import run_review, validate_report
+from app.analysis.grounding import adds_unsupported_detail, correction_is_minimal, invented_names, misquotes
+from app.analysis.modes import MODES
+from app.analysis.prompts import build_prompts
+from app.analysis.schema import ReviewReport, ollama_schema
+from app.analysis.text_stats import analyze, paragraphs
+from app.llm.base import LLMResult
+
+ESSAY = ("My grandmother measures rice with the first knuckle of her finger.\n\n"
+         "For eleven years I believed this was a law of physics. Then I tested it with forty-two pots of rice.\n\n"
+         "The rule was local to her pot. I learned a lot.")
+
+# Essays that tempt a reviewer to fill gaps: sparse, ambiguous, short, abstract, incomplete, unusual.
+HARD_ESSAYS = {
+    "sparse": "Something changed that summer. My family was different after. I learned that people can surprise you.",
+    "ambiguous": "It happened in the kitchen. Nobody said anything for a long time.\n\nAfter that I started walking at night.",
+    "short": "I fix bikes.",
+    "abstract": "Identity is a river. It moves, and so do I. Change is the only constant, and growth is a choice.",
+    "incomplete": "When I first walked into the lab, I didn't know that\n\nThe second paragraph is where I",
+    "unusual": "6:12 a.m. — Garfield & 3rd.\n\n6:19 a.m. — Pinecrest. Silence.\n\n7:02 a.m. — End of line.",
+}
+
+
+def base_report(**kw):
+    d = {"verdict": "A draft with a concrete hook and an ending that summarises instead of showing.",
+         "readiness": {"level": "needs_revision", "explanation": "The ending needs one more concrete beat."},
+         "strengths": [], "weaknesses": [], "analyses": [], "line_comments": [], "corrections": [], "recommendations": []}
+    d.update(kw)
+    return ReviewReport.model_validate(d)
+
+
+def test_rewrite_that_invents_details_is_withheld_and_becomes_a_question():
+    rep = base_report(line_comments=[{
+        "quote": "I learned a lot.", "observation": "P3 ends on 'I learned a lot', a summary of the lesson.",
+        "effect": "The reader is told there was a lesson but never sees it.",
+        "suggestion": "When Grandma laughed and said 'every pot lies', I finally understood the steam curling over the stove.",
+        "question": "", "priority": "important"}])
+    out, stats = validate_report(rep, ESSAY, set())
+    lc = out["line_comments"][0]
+    assert lc["suggestion"] == "" and lc["withheld_suggestion"] and lc["question"]
+    assert lc["confidence"] == "medium" and stats["suggestions_withheld"] == 1
+
+
+def test_rephrasing_rewrite_is_allowed():
+    bad, d = adds_unsupported_detail("The rule belonged to her pot.", "The rule was local to her pot.", ESSAY)
+    assert not bad, d
+    bad, d = adds_unsupported_detail("Then I tested it: forty-two pots of rice.", "Then I tested it with forty-two pots of rice.", ESSAY)
+    assert not bad, d
+
+
+@pytest.mark.parametrize("candidate,why", [
+    ("My grandmother, Rosa, measures rice with her knuckle.", "name"),
+    ("Then I tested it with fifty pots of rice.", "number"),
+    ("She said 'trust the pot, not the rule' and smiled.", "dialogue"),
+    ("The rule was local to her dented aluminum pot, which smelled of jasmine and smoke from the gas stove.", "sensory expansion"),
+])
+def test_invented_details_are_detected(candidate, why):
+    bad, d = adds_unsupported_detail(candidate, "The rule was local to her pot.", ESSAY)
+    assert bad, (why, d)
+
+
+def test_corrections_must_be_minimal():
+    assert correction_is_minimal("their are forty two units", "there are forty-two units")
+    assert correction_is_minimal("everyone call it", "everyone calls it")
+    assert not correction_is_minimal("I learned a lot.", "I learned that every kitchen has its own physics, and that rules are local.")
+    rep = base_report(corrections=[{"quote": "I learned a lot.", "corrected": "I learned that a recipe is a family's memory, not a law.", "explanation": "style"},
+                                   {"quote": "forty-two pots", "corrected": "forty-two pots", "explanation": "no-op"}])
+    out, stats = validate_report(rep, ESSAY, set())
+    assert out["corrections"] == [] and stats["corrections_rejected"] == 1
+
+
+def test_comment_that_misquotes_the_essay_is_dropped():
+    assert misquotes("You write 'my grandmother never measured anything' in P1.", ESSAY)
+    assert not misquotes("You write 'measures rice with the first knuckle' in P1.", ESSAY)
+    assert not misquotes("Try something like 'the rule belonged to her pot' instead.", ESSAY)  # proposed wording, not a claim
+    rep = base_report(weaknesses=[{"point": "In P1 you say 'my grandmother never measured anything', which contradicts P2.", "quote": "My grandmother measures rice"}])
+    out, stats = validate_report(rep, ESSAY, set())
+    assert out["weaknesses"] == [] and stats["misquotes_dropped"] == 1
+
+
+def test_names_not_in_the_essay_are_never_authoritative():
+    assert invented_names("Your talk with Maya in P3 matters.", ESSAY) == ["Maya"]
+    assert invented_names("Mention the Eastgate program.", ESSAY, extra_context="Why Eastgate?") == []
+    rep = base_report(strengths=[{"point": "P1 makes Grandma Rosa vivid through the knuckle detail.", "quote": "measures rice with the first knuckle"}],
+                      recommendations=[{"action": "In P3, describe what Coach Lee told you after the forty-second pot.", "priority": "important"}])
+    out, _ = validate_report(rep, ESSAY, set())
+    assert out["strengths"] == [] and out["recommendations"] == []
+    kinds = sorted(u["kind"] for u in out["uncertain"])
+    assert kinds == ["recommendation", "strength"]
+    assert all(u["reasons"] for u in out["uncertain"])
+
+
+def test_paragraph_references_are_checked():
+    rep = base_report(weaknesses=[{"point": "In P1, 'I learned a lot' names the lesson without showing it.", "quote": "I learned a lot."},
+                                  {"point": "P9 repeats the opening image without developing it further.", "quote": "The rule was local to her pot."}])
+    out, stats = validate_report(rep, ESSAY, set())
+    assert out["weaknesses"][0]["point"].startswith("In P3") and stats["paragraph_refs_corrected"] == 1
+    assert any("paragraph" in r for u in out["uncertain"] for r in u["reasons"])
+
+
+def test_unverified_prompt_evidence_cannot_prove_a_requirement():
+    rep = base_report(prompt_analysis={"central_question": "Why this college?", "requirements": [
+        {"requirement": "Name a specific resource", "addressed": "yes", "evidence_quote": "I will join the Rice Physics Lab"}]})
+    out, _ = validate_report(rep, ESSAY, set())
+    req = out["prompt_analysis"]["requirements"][0]
+    assert req["addressed"] == "partly" and req["evidence_quote"] == ""
+
+
+def test_scores_come_from_analyses_and_carry_the_rubric():
+    rep = base_report(analyses=[{"dimension": "specificity", "assessment": "P1's knuckle detail is concrete.", "quote": "the first knuckle", "score": 4}])
+    out, _ = validate_report(rep, ESSAY, set())
+    assert out["scores"] == [{"dimension": "specificity", "score": 4, "rationale": "P1's knuckle detail is concrete.", "rubric": out["scores"][0]["rubric"]}]
+    assert out["scores"][0]["rubric"].startswith("Strong")
+
+
+def test_single_newline_paragraphs_are_detected():
+    assert len(paragraphs("One line.\nSecond line.\nThird line.")) == 3
+    assert len(paragraphs("One para\ncontinues.\n\nTwo.")) == 2
+
+
+@pytest.mark.parametrize("mode", list(MODES))
+def test_every_mode_schema_and_prompt_forbid_invention(mode):
+    m = MODES[mode]
+    essay = SimpleNamespace(category="personal_statement", essay_type="supplemental" if m.get("needs_prompt") else "personal_statement",
+                            word_limit=650, institution="", prompt="Why us?" if m.get("needs_prompt") else "", intended_major="", context="", research_notes="")
+    for kind, text in HARD_ESSAYS.items():
+        system, user = build_prompts(mode=mode, essay=essay, text=text, stats=analyze(text, 650), refs=[], principles=[])
+        assert "NEVER INVENT THE STUDENT'S LIFE" in system and "question" in system, kind
+        assert "[P1]" in user, kind
+    s = ollama_schema(bool(m.get("scores")), bool(m.get("needs_prompt")))
+    assert "scores" not in s["properties"]
+    assert ("score" in s["$defs"]["DimensionAnalysis"]["properties"]) == bool(m.get("scores"))
+    assert "question" in s["$defs"]["LineComment"]["required"]
+
+
+def _fabricating_payload(text: str) -> dict:
+    """What a careless small model returns for a thin essay: an invented scene, a made-up quote, a name, a bad P#."""
+    first = text.split(".")[0].strip() + ("." if "." in text else "")
+    return {
+        "verdict": "The draft gestures at an important experience but never shows it, so a reader learns little about you.",
+        "readiness": {"level": "not_ready", "explanation": "The central experience is never described."},
+        "strengths": [{"point": "P1 opens with a vivid scene of your mother crying at the hospital.", "quote": "My mother cried at the hospital."}],
+        "weaknesses": [{"point": "In P7, the essay never says what changed, so the reader cannot follow the arc.", "quote": first}],
+        "analyses": [{"dimension": "specificity", "assessment": "Few concrete details anchor the experience.", "quote": "", "score": 2}],
+        "line_comments": [{"quote": first, "observation": "This sentence announces a change without naming it.",
+                           "effect": "The reader has nothing concrete to picture.",
+                           "suggestion": "The summer my father lost his job at the Ford plant, our kitchen went silent and smelled of burnt coffee.",
+                           "question": "", "priority": "critical"}],
+        "corrections": [{"quote": first, "corrected": "The summer my father left, everything in our small apartment on Elm Street changed forever.", "explanation": "clarity"}],
+        "recommendations": [{"action": "In P1, describe the night Dr. Patel called with the news.", "priority": "critical"},
+                            {"action": "In P1, name the change in one concrete sentence of your own.", "priority": "important"}],
+    }
+
+
+@pytest.mark.parametrize("mode", list(MODES))
+def test_every_mode_strips_invention_from_hard_essays(monkeypatch, mode):
+    from app.llm import registry
+    m = MODES[mode]
+    for kind, text in HARD_ESSAYS.items():
+        payload = _fabricating_payload(text)
+
+        class Fake:
+            async def generate(self, system, user, **kw):
+                return LLMResult(text=json.dumps(payload), model="fake:1", prompt_tokens=10, output_tokens=20, duration_ms=5)
+        monkeypatch.setattr(registry, "_provider", Fake())
+        essay = SimpleNamespace(category="personal_statement", essay_type="supplemental" if m.get("needs_prompt") else "personal_statement",
+                                word_limit=650, institution="", prompt="Why us?" if m.get("needs_prompt") else "", intended_major="", context="", research_notes="")
+        out = asyncio.run(run_review(essay=essay, text=text, mode=mode, model="fake:1"))
+        r = out["result"]
+        shown = json.dumps({k: r[k] for k in ("strengths", "weaknesses", "line_comments", "corrections", "recommendations")})
+        for invented in ("hospital", "Ford", "burnt coffee", "Elm Street", "Patel"):
+            assert invented not in shown, (mode, kind, invented)
+        assert all(c["suggestion"] == "" for c in r["line_comments"]), (mode, kind)
+        assert r["corrections"] == [], (mode, kind)
+        # nothing invented reaches the main report, and the student still gets a real next step
+        assert any("name the change" in x["action"] for x in r["recommendations"]), (mode, kind)

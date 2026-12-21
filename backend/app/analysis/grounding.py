@@ -1,0 +1,165 @@
+"""Grounding checks that stop the reviewer from putting words, facts, or experiences into the student's essay.
+
+The model is asked not to invent details, but a request is not a guarantee. Everything here runs after generation
+and is deterministic, so its behaviour can be tested without a model:
+
+- new_details(): what a proposed rewrite adds that the essay never said (names, numbers, dialogue, content words).
+- correction_is_minimal(): a "correction" must fix an error, not rewrite the sentence.
+- inner_quotes(): passages a comment claims to quote from the essay.
+- invented_names(): capitalised names in commentary that appear nowhere in the essay, prompt, or metadata.
+- paragraph_refs(): [P#] references, so out-of-range or mismatched paragraph numbers can be corrected or flagged.
+
+These are heuristics. They are tuned to be conservative: when a rewrite looks like it adds the student's
+experiences for them, the rewrite is withheld and the student is asked for the real detail instead."""
+import re
+
+from .text_stats import locate_quote
+
+WORD_RE = re.compile(r"[A-Za-z][A-Za-z'’-]*")
+STOP = set("""a about above after again against all also am an and any are as at be because been before being below between both but by
+can could did do does doing down during each even ever every few for from further had has have having he her here hers herself him himself his how
+i if in into is it its itself just let like made make many may me might more most much must my myself no nor not now of off often on once only or
+other our ours ourselves out over own really same she should so some still such than that the their theirs them themselves then there these they
+this those through to too under until up upon us very was we were what when where which while who whom why will with would yet you your yours
+yourself yourselves one ones thing things way get got go going went come came say said see saw know knew think thought feel felt want wanted
+something someone anything everything nothing time times day days""".split())
+NUM_WORDS = set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen "
+                "twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million first second third".split())
+DIGIT_RE = re.compile(r"\d+(?:[.,:]\d+)*")
+QUOTED_RE = re.compile(r"[\"“”]([^\"“”]{3,})[\"“”]|(?<![A-Za-z])['‘]([^'‘’]{3,}?)['’](?![A-Za-z])")
+PARA_REF_RE = re.compile(r"\[?\bP(\d{1,2})\b\]?")
+# Words that introduce text the reviewer is proposing rather than quoting.
+PROPOSAL_RE = re.compile(r"(\bwith|\bto|\bas|\btry|\btrying|\binstead|\blike|such as|e\.g\.|for example|\bperhaps|\bmaybe|\bcould|\bmight|"
+                         r"(could|might|should|would|try|instead|then)\s+(write|say|end|open|start)( with| on)?|something like|\bversion|\brewrite|\breplace|\bsuch)\W*$", re.I)
+COMMON_CAPS = set("""I I'm I've I'd I'll The A An In On At For But And Or If When While After Before Then This That These Those It Its My Your
+Our Their His Her We You They He She Consider Try Instead Also Even Still So Yet Because Although Though However Here There What Why How Where
+Who Which Paragraph Opening Ending Conclusion Introduction Essay Readers Reader Admissions Officer Officers Common App Application English
+Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December
+Mr Mrs Ms Dr P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 Note Notes Show Tell Replace Rewrite Cut Add Remove Move Keep Use Let Make Start End Open Close""".split())
+
+
+def _stem(w: str) -> str:
+    w = w.lower().replace("’", "'")
+    w = re.sub(r"'s$", "", w)
+    for suf in ("ingly", "edly", "ing", "ed", "es", "ly", "s"):
+        if len(w) > len(suf) + 3 and w.endswith(suf):
+            return w[: -len(suf)]
+    return w
+
+
+def vocab(text: str) -> set[str]:
+    return {_stem(w) for w in WORD_RE.findall(text or "")}
+
+
+def content_words(text: str) -> list[str]:
+    return [w for w in WORD_RE.findall(text or "") if len(w) >= 3 and w.lower() not in STOP]
+
+
+def _numbers(text: str) -> set[str]:
+    s = {n.strip(".,:") for n in DIGIT_RE.findall(text or "")}
+    s |= {w.lower() for w in WORD_RE.findall(text or "") if w.lower() in NUM_WORDS}
+    return s
+
+
+def _names(text: str) -> set[str]:
+    """Capitalised words that are not sentence-initial (likely names or places)."""
+    out = set()
+    t = text or ""
+    for m in re.finditer(r"[A-Za-z][A-Za-z'’-]*", t):
+        w = m.group().replace("’", "'").strip("'-")
+        if not w or not w[0].isupper() or len(w) < 3 or not w[1:2].islower():
+            continue
+        prev = t[:m.start()].rstrip(" \t\"'“‘(*[")
+        titled = re.search(r"\b(Mr|Mrs|Ms|Dr|St|Prof)\.$", prev)
+        if not titled and (not prev or prev[-1] in ".!?:;\n—–-" or prev.endswith("…")):
+            continue  # sentence-initial or after a heading/label: capitalisation says nothing
+        w = re.sub(r"'s$", "", w)
+        if w not in COMMON_CAPS:
+            out.add(w)
+    return out
+
+
+def new_details(candidate: str, essay: str, extra_context: str = "") -> dict:
+    """What `candidate` (a proposed rewrite) asserts that the essay does not contain.
+
+    extra_context: other text the student wrote (prompt, metadata) whose words are not invented."""
+    ref = (essay or "") + "\n" + (extra_context or "")
+    ev = vocab(ref)
+    cw = content_words(candidate)
+    new_words = sorted({w for w in cw if _stem(w) not in ev})
+    ref_lower = ref.lower()
+    names = sorted(n for n in _names(candidate) if n.lower() not in ref_lower)
+    nums = sorted(n for n in _numbers(candidate) - _numbers(ref))
+    dialogue = []
+    for m in QUOTED_RE.finditer(candidate or ""):
+        q = (m.group(1) or m.group(2) or "").strip()
+        if len(q.split()) >= 2 and not locate_quote(ref, q):
+            dialogue.append(q)
+    ratio = len(new_words) / max(1, len(set(w.lower() for w in cw)))
+    return {"new_words": new_words, "names": names, "numbers": nums, "dialogue": dialogue, "new_ratio": round(ratio, 2)}
+
+
+def adds_unsupported_detail(candidate: str, quote: str, essay: str, extra_context: str = "") -> tuple[bool, dict]:
+    """True when a rewrite introduces facts the student never wrote: new names, numbers, dialogue, or mostly-new content.
+
+    A rewrite may rephrase (a few new verbs or connectives are fine) but may not supply experiences."""
+    if not (candidate or "").strip():
+        return False, {}
+    d = new_details(candidate, essay, extra_context)
+    # Content words new relative to the quoted passage AND the essay: these carry the invented material.
+    heavy = len(d["new_words"]) >= 3 and d["new_ratio"] > 0.35
+    # Expansion: a rewrite much longer than the original is almost always adding material.
+    longer = len(content_words(candidate)) > max(6, 2.2 * len(content_words(quote))) and len(d["new_words"]) >= 2
+    bad = bool(d["names"] or d["numbers"] or d["dialogue"] or heavy or longer)
+    return bad, d
+
+
+def correction_is_minimal(quote: str, corrected: str) -> bool:
+    """A grammar correction may change spelling, punctuation, agreement, or a word or two, but not add content."""
+    qv = vocab(quote)
+    added = [w for w in content_words(corrected) if _stem(w) not in qv]
+    removed = [w for w in content_words(quote) if _stem(w) not in vocab(corrected)]
+    return len(added) <= 2 and len(removed) <= 3 and len(corrected) <= len(quote) * 1.5 + 12
+
+
+def inner_quotes(text: str) -> list[tuple[str, bool]]:
+    """Quoted snippets inside commentary, each with whether it is presented as proposed wording (not a claim about the essay)."""
+    out = []
+    for m in QUOTED_RE.finditer(text or ""):
+        q = (m.group(1) or m.group(2) or "").strip()
+        if len(q.split()) < 3:
+            continue
+        before = (text or "")[max(0, m.start() - 30):m.start()]
+        out.append((q, bool(PROPOSAL_RE.search(before))))
+    return out
+
+
+def misquotes(text: str, essay: str) -> list[str]:
+    """Snippets a comment presents as the student's words that are not in the essay."""
+    from .prompts import strip_labels
+    return [q for q, proposed in inner_quotes(text) if not proposed and not locate_quote(essay, strip_labels(q))]
+
+
+def invented_names(text: str, essay: str, extra_context: str = "") -> list[str]:
+    ref = ((essay or "") + "\n" + (extra_context or "")).lower()
+    return sorted(n for n in _names(text) if n.lower() not in ref)
+
+
+def paragraph_refs(text: str) -> list[int]:
+    return [int(m.group(1)) for m in PARA_REF_RE.finditer(text or "")]
+
+
+def fix_paragraph_ref(text: str, correct: int | None, n_paragraphs: int) -> tuple[str, str]:
+    """If commentary names exactly one paragraph and it disagrees with where the quote actually is, correct it.
+    Returns (text, status) where status is ok | corrected | out_of_range."""
+    refs = paragraph_refs(text)
+    if not refs:
+        return text, "ok"
+    if any(r < 1 or r > n_paragraphs for r in refs):
+        return text, "out_of_range"  # the model has lost track of the essay's layout: don't trust the claim
+    if correct and len(set(refs)) == 1 and refs[0] != correct:
+        lead = PARA_REF_RE.search(text)
+        if lead and lead.start() <= 20:  # "In P3, ..." / "P3: ..." describes where the quoted passage is
+            return PARA_REF_RE.sub(f"P{correct}", text), "corrected"
+        return text, "mismatch"  # may legitimately point elsewhere ("this repeats P1"); lowers confidence only
+    return text, "ok"

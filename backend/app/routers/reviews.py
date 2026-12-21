@@ -19,9 +19,11 @@ router = APIRouter(prefix="/api", tags=["reviews"])
 
 
 @router.get("/review-modes")
-def modes():
+def modes(db: Session = Depends(get_db)):
+    from ..llm.registry import model_info
     return {"modes": [{"key": k, "label": v["label"], "description": v["instructions"], "dimensions": v["dims"], "scores": v.get("scores", False),
-                       "needs_prompt": v.get("needs_prompt", False)} for k, v in MODES.items()], "score_rubric": SCORE_RUBRIC}
+                       "needs_prompt": v.get("needs_prompt", False)} for k, v in MODES.items()], "score_rubric": SCORE_RUBRIC,
+            "model": model_info(active_model(db))}
 
 
 class ReviewIn(BaseModel):

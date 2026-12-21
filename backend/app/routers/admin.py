@@ -12,7 +12,7 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import require_admin
 from ..llm.base import LLMUnavailable
-from ..llm.registry import EMBEDDING_CATALOG, MODEL_CATALOG, active_model, get_provider
+from ..llm.registry import inference_is_local, EMBEDDING_CATALOG, MODEL_CATALOG, active_model, get_provider
 from ..models import (Annotation, AppSetting, DatasetItem, ErrorLog, Essay, FeatureFlag, InviteCode, KnowledgeSource, Review, ReviewFeedback,
                       UsageEvent, User)
 from ..services.quota import default_quota, usage
@@ -42,6 +42,7 @@ async def overview(admin: User = Depends(require_admin), db: Session = Depends(g
         "errors_last_7_days": db.scalar(select(func.count(ErrorLog.id)).where(ErrorLog.created_at >= since)),
         "system": {"memory_total_gb": round(vm.total / 2**30, 1), "memory_used_pct": vm.percent, "cpu_count": psutil.cpu_count(), "cpu_pct": psutil.cpu_percent(interval=0.1)},
         "ai": await get_provider().health(), "active_model": active_model(db),
+        "inference_is_local": inference_is_local(),
     }
 
 

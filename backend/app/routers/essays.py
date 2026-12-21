@@ -126,8 +126,14 @@ async def upload_text(file: UploadFile = File(...), user: User = Depends(get_cur
     with tempfile.NamedTemporaryFile(suffix=ext, delete=True) as tmp:
         tmp.write(data)
         tmp.flush()
-        ex = extract(tmp.name, ext)
-    paras = [b.text for b in ex.blocks]
+        try:
+            ex = extract(tmp.name, ext)
+        except Exception:  # noqa: BLE001  corrupt or mislabelled files must not surface as a server error
+            raise HTTPException(422, "MARGIN couldn't read this file. It may be damaged, password-protected, or not really a "
+                                     f"{ext} file. Try saving it again, or paste the text instead.")
+    paras = [b.text for b in ex.blocks if b.text.strip()]
+    if not paras:
+        raise HTTPException(422, "No text was found in this file. If it's a scanned PDF, paste the text instead (MARGIN can't read images of text here).")
     html = "".join(f"<p>{__import__('html').escape(p)}</p>" for p in paras)
     return {"content_html": html, "word_count": word_count(" ".join(paras)), "warnings": ex.warnings}
 

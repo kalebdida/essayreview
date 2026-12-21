@@ -21,6 +21,7 @@ type Ref = { start: number; end: number; text: string; paragraph?: number | null
 type Note = {
   id: string; kind: Kind; priority: string; title: string; quote: string; ref: Ref | null; para: number | null;
   suggestion?: string; benefit?: string; drawback?: string; subjective?: boolean; sug?: any;
+  observation?: string; effect?: string; question?: string; withheld?: boolean; confidence?: string;
 };
 
 const KIND: Record<Kind, { label: string; plural: string; color: string; soft: string }> = {
@@ -32,10 +33,13 @@ const KIND: Record<Kind, { label: string; plural: string; color: string; soft: s
 const PORDER: Record<string, number> = { critical: 0, important: 1, optional: 2 };
 const DIM_LABEL = (d: string) => d.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 const PARA_RE = /[^\n]+(?:\n(?!\s*\n)[^\n]+)*/g;
+const LINE_RE = /[^\n]+/g;
 
+// Mirrors the backend: blank lines separate paragraphs; text with only single line breaks treats each line as one.
 function paragraphSpans(text: string) {
   const out: { start: number; end: number }[] = [];
-  for (const m of text.matchAll(PARA_RE)) if (m[0].trim()) out.push({ start: m.index!, end: m.index! + m[0].length });
+  const re = /\n\s*\n/.test(text) ? PARA_RE : LINE_RE;
+  for (const m of text.matchAll(re)) if (m[0].trim()) out.push({ start: m.index!, end: m.index! + m[0].length });
   return out;
 }
 
@@ -52,12 +56,13 @@ function buildNotes(r: any): Note[] {
   const sugs: any[] = r.suggestions || [];
   const findSug = (ref: Ref | null, kind: string) => ref ? sugs.find((s) => s.start === ref.start && s.end === ref.end && (kind === "fix" ? s.kind === "correction" : s.kind !== "correction")) : undefined;
   const out: Note[] = [];
-  res.weaknesses.forEach((w: any, i: number) => out.push({ id: `w${i}`, kind: "issue", priority: w.priority, title: w.point, quote: w.quote, ref: w.quote_ref, para: paraOf(w.quote_ref), subjective: w.subjective }));
+  res.weaknesses.forEach((w: any, i: number) => out.push({ id: `w${i}`, kind: "issue", priority: w.priority, title: w.point, quote: w.quote, ref: w.quote_ref, para: paraOf(w.quote_ref), subjective: w.subjective, confidence: w.confidence }));
   res.line_comments.forEach((c: any, i: number) => out.push({ id: `c${i}`, kind: "line", priority: c.priority, title: c.comment, quote: c.quote, ref: c.quote_ref, para: paraOf(c.quote_ref),
-    suggestion: c.suggestion, benefit: c.benefit, drawback: c.drawback, sug: findSug(c.quote_ref, "line") }));
+    suggestion: c.suggestion, benefit: c.benefit, drawback: c.drawback, sug: findSug(c.quote_ref, "line"),
+    observation: c.observation, effect: c.effect, question: c.question, withheld: c.withheld_suggestion, confidence: c.confidence }));
   res.corrections.forEach((c: any, i: number) => out.push({ id: `x${i}`, kind: "fix", priority: "important", title: c.explanation || "", quote: c.quote, ref: c.quote_ref, para: paraOf(c.quote_ref),
     suggestion: c.corrected, sug: findSug(c.quote_ref, "fix") }));
-  res.strengths.forEach((s: any, i: number) => out.push({ id: `s${i}`, kind: "strength", priority: "optional", title: s.point, quote: s.quote, ref: s.quote_ref, para: paraOf(s.quote_ref) }));
+  res.strengths.forEach((s: any, i: number) => out.push({ id: `s${i}`, kind: "strength", priority: "optional", title: s.point, quote: s.quote, ref: s.quote_ref, para: paraOf(s.quote_ref), confidence: s.confidence }));
   return out;
 }
 
@@ -128,6 +133,7 @@ function NoteCard({ n, active, onLocate, onAct, busy }: { n: Note; active: boole
         {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
         {n.para && <button onClick={onLocate} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{n.para}</button>}
         {n.subjective && <Badge>Matter of taste</Badge>}
+        {n.confidence === "medium" && <span title="MARGIN is less sure about this note: check it against your own reading before acting on it."><Badge tone="ochre">Tentative</Badge></span>}
         {done && <Badge tone="green"><Check size={11} /> Applied</Badge>}
         {status === "rejected" && <Badge>Dismissed</Badge>}
         {status === "stale" && <Badge tone="ochre">Passage changed</Badge>}
@@ -139,12 +145,24 @@ function NoteCard({ n, active, onLocate, onAct, busy }: { n: Note; active: boole
         </>
       ) : (
         <>
-          <p className="text-[15px] leading-relaxed text-ink">{n.title}</p>
+          {n.kind === "line" && n.observation ? (
+            <div className="space-y-1.5">
+              <p className="text-[15px] leading-relaxed text-ink"><span className="mr-1.5 text-[11.5px] font-bold text-ink-3">What the text does</span>{n.observation}</p>
+              {n.effect && <p className="text-[15px] leading-relaxed text-ink-2"><span className="mr-1.5 text-[11.5px] font-bold text-ink-3">Likely effect</span>{n.effect}</p>}
+            </div>
+          ) : <p className="text-[15px] leading-relaxed text-ink">{n.title}</p>}
           {n.quote ? (
             <button onClick={onLocate} className="mt-3 block w-full rounded-xl border-l-2 bg-paper/50 px-3.5 py-2 text-left font-serif text-[14.5px] italic leading-relaxed text-ink-2 transition hover:bg-paper-2/80"
               style={{ borderColor: c.color }}>&ldquo;{n.quote}&rdquo;</button>
           ) : n.kind !== "strength" && <p className="mt-2 text-xs text-ink-3">No verifiable quotation for this point.</p>}
         </>
+      )}
+      {n.kind === "line" && n.question && (
+        <div className="mt-4 rounded-xl border border-sky/30 bg-sky-soft p-3.5">
+          <p className="mb-1 text-xs font-bold text-sky">A question for you</p>
+          <p className="text-[14.5px] leading-relaxed text-ink">{n.question}</p>
+          {n.withheld && <p className="mt-2 text-[12px] text-ink-3">MARGIN drafted a rewrite here but held it back, because it added details that aren&apos;t in your essay. Only you know what really happened.</p>}
+        </div>
       )}
       {n.kind === "line" && n.suggestion && (
         <div className="mt-4 rounded-xl bg-paper-2/60 p-3.5">
@@ -215,11 +233,19 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
                 <span className="rounded-full px-3 py-1 text-xs font-bold text-paper" style={{ background: c.color }}>{c.label}</span>
                 {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
                 {n.subjective && <Badge>Matter of taste</Badge>}
+        {n.confidence === "medium" && <span title="MARGIN is less sure about this note: check it against your own reading before acting on it."><Badge tone="ochre">Tentative</Badge></span>}
               </div>
               {n.kind === "fix" ? <Diff a={n.quote} b={n.suggestion || ""} className="font-serif text-2xl leading-relaxed" /> :
                 <p className="font-display text-2xl font-semibold leading-snug tracking-[-.01em] text-ink md:text-[1.7rem]">{n.title}</p>}
               {n.kind === "fix" && n.title && <p className="mt-3 text-ink-2">{n.title}</p>}
-              {n.kind === "line" && n.suggestion && (
+              {n.kind === "line" && n.question && (
+        <div className="mt-4 rounded-xl border border-sky/30 bg-sky-soft p-3.5">
+          <p className="mb-1 text-xs font-bold text-sky">A question for you</p>
+          <p className="text-[14.5px] leading-relaxed text-ink">{n.question}</p>
+          {n.withheld && <p className="mt-2 text-[12px] text-ink-3">MARGIN drafted a rewrite here but held it back, because it added details that aren&apos;t in your essay. Only you know what really happened.</p>}
+        </div>
+      )}
+      {n.kind === "line" && n.suggestion && (
                 <div className="mt-6 rounded-2xl bg-paper-2/70 p-5">
                   <p className="mb-2 text-xs font-semibold text-ink-3">Suggested revision</p>
                   <Diff a={n.quote} b={n.suggestion} className="font-serif text-lg leading-relaxed" />
@@ -293,10 +319,12 @@ export default function ReviewReport() {
         <div>
           <p className="text-sm font-medium text-ink-3">{r.mode_label}</p>
           <h1 className="mt-2 font-display text-5xl font-bold tracking-[-.02em]">{r.status === "failed" ? "This review didn’t finish." : r.status === "cancelled" ? "Review cancelled." : "Reading your essay…"}</h1>
-          {r.status === "failed" ? <div className="mt-5"><ErrorNote error={r.error} /></div> : r.status !== "cancelled" && (
+          {r.status === "failed" ? <div className="mt-5 space-y-4"><ErrorNote error={r.error} />
+            <p className="text-sm text-ink-3">No partial report is shown, because an unfinished review can&apos;t be checked. Your essay is unchanged and failed reviews don&apos;t count against your quota.</p>
+            <Link href={`/essays/${r.essay_id}`}><Button>Back to the essay to run it again</Button></Link></div> : r.status !== "cancelled" && (
             <div className="mt-6 space-y-3 text-ink-2">
               <p className="flex items-center gap-3"><Spinner /> {r.status === "queued" ? `Waiting in line${r.queue_position ? ` (position ${r.queue_position})` : ""}` : r.progress}</p>
-              <p className="max-w-md text-sm text-ink-3">The local model reads every sentence, then each quote it cites is checked against your text. On a laptop CPU this usually takes 1–8 minutes. You can leave this page; the report will be here when you come back.</p>
+              <p className="max-w-md text-sm text-ink-3">The local model reads every sentence, then each quote it cites is checked against your text. On a laptop CPU this usually takes several minutes (longer for long essays and full reviews). You can leave this page; the report will be here when you come back.</p>
             </div>)}
         </div>
         {["queued", "running"].includes(r.status) && <div className="h-[360px]" aria-hidden><ReadingScene /></div>}
@@ -369,6 +397,9 @@ export default function ReviewReport() {
               <span>{v.quotes_verified ?? 0} of {v.quotes_checked ?? 0} quotations verified against your text.
                 {(v.quotes_removed?.length || v.items_dropped) ? ` ${v.quotes_removed?.length || 0} unverifiable quotation(s) removed and ${v.items_dropped || 0} note(s) discarded.` : ""}
                 {v.generic_dropped ? ` ${v.generic_dropped} generic comment(s) filtered out for not being specific to your essay.` : ""}
+                {v.suggestions_withheld ? ` ${v.suggestions_withheld} rewrite(s) held back for adding details you didn't write.` : ""}
+                {v.corrections_rejected ? ` ${v.corrections_rejected} "correction(s)" rejected for rewriting rather than fixing.` : ""}
+                {v.misquotes_dropped ? ` ${v.misquotes_dropped} note(s) dropped for misquoting you.` : ""}
                 {` Model ${r.model}${r.duration_ms ? `, ${Math.round(r.duration_ms / 1000)}s` : ""}. Reviewed the version saved when the review started.`}</span></p>
           </div>
           <div className="relative h-[260px] lg:h-[320px] print:hidden" role="img" aria-label={`Readiness: ${rd.label}. ${counts.strength} strengths, ${counts.issue + counts.line} issues and line notes.`}>
@@ -443,15 +474,16 @@ export default function ReviewReport() {
                   </motion.li>))}</ol>
               </Section>}
               {counts.strength > 0 && <Section id="strengths" title="What’s working" sub="Keep these as you revise.">{byKind("strength").map(card)}</Section>}
-              {res.scores?.length > 0 && <Section id="scores" title="Diagnostic scores" sub="Scores describe this draft on a 1–5 rubric. They don't predict admission and can't be compared across different essays.">
-                {res.scores.map((s: any, i: number) => (
+              {res.scores?.length > 0 && <Section id="scores" title="Diagnostic scores" sub="A rough 1–5 diagnostic from a local model, not a grade or a measurement. Scores don't predict admission and can't be compared across essays; read the reasons, not the numbers.">
+                {res.scores.map((s: any, i: number) => { const q = res.analyses.find((a: any) => a.dimension === s.dimension)?.quote; return (
                   <div key={i} className="rounded-2xl border border-rule/70 bg-card/80 p-4">
                     <div className="flex items-center justify-between gap-3"><span className="font-semibold">{DIM_LABEL(s.dimension)}</span><span className="font-display text-xl font-extrabold tabular-nums text-ink">{s.score}<span className="text-sm text-ink-3"> / 5</span></span></div>
                     <FillBar value={s.score} max={5} className="mt-2" delay={i * 0.08} color={s.score >= 4 ? "bg-sage" : s.score >= 3 ? "bg-hi" : "bg-margin"} />
                     <p className="mt-2.5 text-sm leading-relaxed text-ink-2">{s.rationale}</p>
-                  </div>))}
+                    {q && <p className="mt-2.5 rounded-xl border-l-2 border-hi bg-paper/50 px-3.5 py-2 font-serif text-sm italic text-ink-2">&ldquo;{q}&rdquo;</p>}
+                  </div>); })}
               </Section>}
-              {res.analyses.length > 0 && <Section id="analysis" title="Analysis by dimension">
+              {res.analyses.length > 0 && !(res.scores?.length && res.analyses.every((a: any) => a.score)) && <Section id="analysis" title="Analysis by dimension">
                 {res.analyses.map((a: any, i: number) => (
                   <div key={i} className="overflow-hidden rounded-2xl border border-rule/70 bg-card/80">
                     <button onClick={() => setOpenDim(openDim === i ? null : i)} className="flex w-full items-center justify-between px-5 py-3.5 text-left font-semibold" aria-expanded={openDim === i}>
@@ -478,6 +510,15 @@ export default function ReviewReport() {
                   <p className="mb-2 flex items-center gap-2 font-semibold text-ochre"><AlertTriangle size={15} /> Check these against official sources before submitting</p>
                   <ul className="list-disc space-y-1 pl-5 text-ink">{res.needs_verification.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
                 </div>)}
+              {res.uncertain?.length > 0 && (
+                <details className="rounded-2xl border border-rule/70 bg-card/60 p-5 text-sm">
+                  <summary className="cursor-pointer font-semibold text-ink">Less certain notes ({res.uncertain.length})</summary>
+                  <p className="mt-2 text-ink-3">MARGIN couldn&apos;t check these against your essay (for example, they mention a name or passage that isn&apos;t in it). They&apos;re shown only so nothing is hidden from you. Don&apos;t act on them without checking.</p>
+                  <ul className="mt-3 space-y-3">{res.uncertain.map((u: any, i: number) => (
+                    <li key={i} className="rounded-xl bg-paper/50 p-3"><p className="text-ink-2">{u.text}</p>
+                      <p className="mt-1 text-xs text-ink-3">Why it&apos;s here: {u.reasons.join("; ")}</p></li>))}</ul>
+                </details>
+              )}
               {r.sources?.length > 0 && <Section id="sources" title="Guidance consulted" sub="Writing guidance the reviewer drew on. Plan steps cite these where they were used.">
                 <ul className="space-y-2 text-sm">{r.sources.map((s: any) => (
                   <li key={s.id} className="rounded-xl border border-rule/70 bg-card/80 px-4 py-3">

@@ -1,6 +1,7 @@
 """Review engine: deterministic analysis + retrieval + one constrained local-LLM call + strict validation."""
 import json
 import re
+import time
 
 from pydantic import ValidationError
 
@@ -14,6 +15,40 @@ from .text_stats import analyze, locate_quote, paragraphs
 
 class ReviewError(Exception):
     pass
+
+
+def _ms(t0: float) -> int:
+    return int((time.perf_counter() - t0) * 1000)
+
+
+def _describe_error(e) -> str:
+    """A short reason without echoing model output (which can contain essay text) into error messages and logs."""
+    if isinstance(e, ValidationError):
+        locs = sorted({".".join(str(p) for p in err["loc"][:2]) + f" ({err['type']})" for err in e.errors()})
+        return "invalid fields: " + ", ".join(locs[:4])
+    if isinstance(e, json.JSONDecodeError):
+        return "malformed JSON"
+    return str(e)[:120]
+
+
+def _context_options(system: str, user: str) -> dict:
+    """Make sure the context window holds the whole prompt plus the answer. Ollama otherwise drops the start of
+    the prompt silently, and the model would review an essay it can't fully see."""
+    from ..config import get_settings
+    s = get_settings()
+    est_prompt = (len(system) + len(user)) // 3  # conservative: ~3.5-4 chars per token for English
+    need = est_prompt + s.llm_max_output_tokens + 256
+    if need <= s.llm_num_ctx:
+        return {}
+    return {"num_ctx": min(32768, -(-need // 2048) * 2048)}
+
+
+def _call_timing(res) -> dict:
+    """Per-call timing from Ollama's own counters (nanoseconds) plus wall time. No essay content."""
+    raw = getattr(res, "raw", None) or {}
+    ns = lambda k: int(raw[k] / 1e6) if raw.get(k) is not None else None  # noqa: E731
+    return {"wall_ms": res.duration_ms, "load_ms": ns("load_duration"), "prompt_eval_ms": ns("prompt_eval_duration"),
+            "generation_ms": ns("eval_duration"), "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens}
 
 
 def _extract_json(raw: str) -> dict:
@@ -92,12 +127,31 @@ def restates_quote(point: str, quote: str) -> bool:
     return bool(quote) and len(pw - qw) < 3 and len(pw & qw) >= 3
 
 
-def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str]) -> tuple[dict, dict]:
-    """Attach offsets to every quote; drop fabricated quotes; record what was removed."""
+_CONF = {"high": 2, "medium": 1, "low": 0}
+
+
+def _lower(a: str, b: str) -> str:
+    return a if _CONF[a] <= _CONF[b] else b
+
+
+GENERIC_QUESTION = "This passage needs a detail only you know. What actually happened here, in your own words?"
+
+
+def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str], context: str = "") -> tuple[dict, dict]:
+    """Ground every item in the student's text, reject fabrications, and grade confidence.
+
+    context: other student-written text (prompt, institution, notes) whose names are not invented.
+    Items that survive get confidence "high" or "medium". Items with low confidence are moved to
+    result["uncertain"] so they are never presented as authoritative."""
+    from .grounding import (adds_unsupported_detail, correction_is_minimal, fix_paragraph_ref, invented_names, misquotes)
     from .prompts import strip_labels
-    stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": [], "generic_dropped": 0, "duplicates_dropped": 0}
+    stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": [], "generic_dropped": 0,
+             "duplicates_dropped": 0, "suggestions_withheld": 0, "questions_dropped": 0, "corrections_rejected": 0, "misquotes_dropped": 0,
+             "paragraph_refs_corrected": 0, "low_confidence": 0}
 
     paras = paragraphs(text)
+    n_paras = len(paras)
+    uncertain: list[dict] = []
 
     def check(q: str):
         q = strip_labels(q)
@@ -112,70 +166,218 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         stats["quotes_removed"].append(q[:200])
         return False
 
+    def judge(commentary: str, ref) -> tuple[str, list[str], str]:
+        """Confidence for a piece of commentary; 'drop' when it puts words in the student's mouth."""
+        if misquotes(commentary, text):
+            return "drop", ["quotes words that are not in your essay"], commentary
+        conf, reasons = "high", []
+        names = invented_names(commentary, text, context)
+        if names:
+            conf = "low"
+            reasons.append("mentions " + ", ".join(names[:3]) + ", which does not appear in your essay")
+        fixed, st = fix_paragraph_ref(commentary, (ref or {}).get("paragraph") if ref else None, n_paras)
+        if st == "corrected":
+            stats["paragraph_refs_corrected"] += 1
+            conf = _lower(conf, "medium")
+        elif st == "out_of_range":
+            conf = "low"
+            reasons.append("refers to a paragraph your essay doesn't have")
+        elif st == "mismatch":
+            conf = _lower(conf, "medium")
+        if VAGUE_RE.search(commentary):
+            conf = _lower(conf, "medium")
+        return conf, reasons, fixed
+
+    def demote(kind: str, body: str, item: dict, reasons: list[str]):
+        stats["low_confidence"] += 1
+        uncertain.append({"kind": kind, "text": body, "quote": item.get("quote", ""), "quote_ref": item.get("quote_ref"),
+                          "reasons": reasons or ["could not be checked against your essay"]})
+
     out = report.model_dump()
-    for key in ("strengths", "weaknesses", "analyses"):
-        for item in out[key]:
-            r = check(item.get("quote", ""))
-            item["quote_ref"] = r or None
-            if r:
-                item["quote"] = r["text"]
-            if r is False:
-                item["quote"] = ""
-                item["quote_unverified"] = True
-    # Weaknesses must be specific: drop stock critiques that don't engage with a verified passage.
-    kept_w = []
+
+    # Strengths: praise must point at real words, or it is not shown as praise.
+    kept = []
+    for item in out["strengths"]:
+        r = check(item.get("quote", ""))
+        item["quote_ref"] = r or None
+        if r:
+            item["quote"] = r["text"]
+        conf, reasons, item["point"] = judge(item["point"], r)
+        if conf == "drop":
+            stats["misquotes_dropped"] += 1
+            continue
+        if not r:
+            conf, reasons = "low", reasons + ["no matching passage in your essay"]
+        if conf == "low":
+            demote("strength", item["point"], item, reasons)
+            continue
+        item["confidence"] = conf
+        kept.append(item)
+    out["strengths"] = kept
+
+    # Weaknesses: specific, anchored, and not invented.
+    kept = []
     for w in out["weaknesses"]:
-        if is_generic(w["point"], w.get("quote", "")) or restates_quote(w["point"], w.get("quote", "")) or len(w["point"].split()) < 4:
+        r = check(w.get("quote", ""))
+        w["quote_ref"] = r or None
+        if r:
+            w["quote"] = r["text"]
+        if is_generic(w["point"], w.get("quote", "") if r else "") or (r and restates_quote(w["point"], r["text"])) or len(w["point"].split()) < 4:
             stats["generic_dropped"] += 1
             continue
-        kept_w.append(w)
-    out["weaknesses"] = kept_w
-    # Line comments and corrections are meaningless without a real passage: drop if unverifiable.
-    for key in ("line_comments", "corrections"):
-        kept, seen = [], set()
-        for item in out[key]:
-            r = check(item["quote"])
-            if not r:
-                stats["items_dropped"] += 1
-                continue
-            if key == "line_comments":
-                if item.get("suggestion"):
-                    fixed = normalize_suggestion(item["suggestion"], r["text"])
-                    if fixed != item["suggestion"]:
-                        stats["suggestions_normalized"] = stats.get("suggestions_normalized", 0) + 1
-                    item["suggestion"] = "" if fixed.strip() == r["text"].strip() else fixed
-                if is_generic(item["comment"], r["text"], item.get("suggestion", "")) or restates_quote(item["comment"], r["text"]):
-                    stats["generic_dropped"] += 1
-                    continue
-            span = (r["start"], r["end"])
-            if span in seen:
-                stats["duplicates_dropped"] += 1
-                continue
-            seen.add(span)
-            item["quote_ref"] = r
-            item["quote"] = r["text"]
-            if key == "corrections" and item["corrected"].strip() == r["text"].strip():
-                stats["items_dropped"] += 1
-                continue
-            kept.append(item)
-        kept.sort(key=lambda x: x["quote_ref"]["start"])
-        out[key] = kept
+        conf, reasons, w["point"] = judge(w["point"], r)
+        if conf == "drop":
+            stats["misquotes_dropped"] += 1
+            continue
+        if r is False:
+            w["quote"] = ""
+            conf, reasons = "low", reasons + ["the quoted words are not in your essay"]
+        elif r is None:
+            conf = _lower(conf, "medium")  # an absence ("you never say why") can't be quoted
+        if conf == "low":
+            demote("issue", w["point"], w, reasons)
+            continue
+        w["confidence"] = conf
+        kept.append(w)
+    out["weaknesses"] = kept
+
+    # Analyses stay (one per dimension) but carry a confidence and lose unverifiable quotes.
+    for a in out["analyses"]:
+        r = check(a.get("quote", ""))
+        a["quote_ref"] = r or None
+        if r:
+            a["quote"] = r["text"]
+        elif r is False:
+            a["quote"] = ""
+        conf, reasons, a["assessment"] = judge(a["assessment"], r)
+        a["confidence"] = "low" if conf == "drop" else conf
+        if reasons:
+            a["confidence_reasons"] = reasons
+
+    # Line comments: verified passage, separated observation/effect, no invented details in rewrites.
+    kept, seen = [], set()
+    for item in out["line_comments"]:
+        r = check(item["quote"])
+        if not r:
+            stats["items_dropped"] += 1
+            continue
+        obs, eff = item.get("observation", "").strip(), item.get("effect", "").strip()
+        item["comment"] = (obs + (" " + eff if eff else "")).strip()
+        if item.get("suggestion"):
+            fixed = normalize_suggestion(item["suggestion"], r["text"])
+            if fixed != item["suggestion"]:
+                stats["suggestions_normalized"] = stats.get("suggestions_normalized", 0) + 1
+            item["suggestion"] = "" if fixed.strip() == r["text"].strip() else fixed
+        if item.get("suggestion"):
+            bad, details = adds_unsupported_detail(item["suggestion"], r["text"], text, context)
+            if bad:
+                stats["suggestions_withheld"] += 1
+                item["withheld_suggestion"] = True
+                item["suggestion"], item["benefit"], item["drawback"] = "", "", ""
+                if not item.get("question"):
+                    item["question"] = GENERIC_QUESTION
+        if item.get("question") and (invented_names(item["question"], text, context) or misquotes(item["question"], text)):
+            stats["questions_dropped"] += 1
+            item["question"] = GENERIC_QUESTION if item.get("withheld_suggestion") else ""
+        actionable = item.get("suggestion", "") or item.get("question", "")
+        if is_generic(item["comment"], r["text"], actionable) or restates_quote(item["comment"], r["text"]):
+            stats["generic_dropped"] += 1
+            continue
+        span = (r["start"], r["end"])
+        if span in seen:
+            stats["duplicates_dropped"] += 1
+            continue
+        item["quote_ref"], item["quote"] = r, r["text"]
+        conf, reasons, item["comment"] = judge(item["comment"], r)
+        if conf == "drop":
+            stats["misquotes_dropped"] += 1
+            continue
+        if item.get("withheld_suggestion"):
+            conf = _lower(conf, "medium")
+        if conf == "low":
+            demote("line", item["comment"], item, reasons)
+            continue
+        seen.add(span)
+        item["confidence"] = conf
+        kept.append(item)
+    kept.sort(key=lambda x: x["quote_ref"]["start"])
+    out["line_comments"] = kept
+
+    # Corrections: an objective, minimal fix of words that are really there.
+    kept, seen = [], set()
+    for item in out["corrections"]:
+        r = check(item["quote"])
+        if not r or item["corrected"].strip() == r["text"].strip():
+            stats["items_dropped"] += 1
+            continue
+        if not correction_is_minimal(r["text"], item["corrected"]) or adds_unsupported_detail(item["corrected"], r["text"], text, context)[1].get("names"):
+            stats["corrections_rejected"] += 1
+            continue
+        span = (r["start"], r["end"])
+        if span in seen:
+            stats["duplicates_dropped"] += 1
+            continue
+        seen.add(span)
+        item["quote_ref"], item["quote"] = r, r["text"]
+        kept.append(item)
+    kept.sort(key=lambda x: x["quote_ref"]["start"])
+    out["corrections"] = kept
+
     if out.get("prompt_analysis"):
         for req in out["prompt_analysis"]["requirements"]:
             r = check(req.get("evidence_quote", ""))
             req["quote_ref"] = r or None
             if r is False:
                 req["evidence_quote"] = ""
+            if r is False and req.get("addressed") == "yes":
+                req["addressed"] = "partly"  # claimed evidence that isn't in the essay can't prove the requirement is met
+
+    kept = []
     for rec in out["recommendations"]:
         bad = [s for s in rec["source_ids"] if s not in allowed_source_ids]
         stats["source_ids_removed"] += bad
         rec["source_ids"] = [s for s in rec["source_ids"] if s in allowed_source_ids]
+        conf, reasons, rec["action"] = judge(rec["action"], None)
+        conf2, reasons2, rec["rationale"] = judge(rec.get("rationale", ""), None)
+        if "drop" in (conf, conf2):
+            stats["misquotes_dropped"] += 1
+            continue
+        conf = _lower(conf, conf2)
+        if conf == "low":
+            demote("recommendation", rec["action"], rec, reasons + reasons2)
+            continue
+        rec["confidence"] = conf
+        kept.append(rec)
+    out["recommendations"] = kept
+
     order = {"critical": 0, "important": 1, "optional": 2}
     out["recommendations"].sort(key=lambda r: order[r["priority"]])
     out["weaknesses"].sort(key=lambda r: order[r["priority"]])
-    for s in out.get("scores", []):
-        s["rubric"] = SCORE_RUBRIC[s["score"]]
+    # Scores come from the analyses (one pass); the rationale is the assessment itself.
+    scores = out.get("scores") or [{"dimension": a["dimension"], "score": a["score"], "rationale": a["assessment"]}
+                                   for a in out["analyses"] if a.get("score")]
+    for sc in scores:
+        sc["rubric"] = SCORE_RUBRIC[sc["score"]]
+    out["scores"] = scores
+    names = invented_names(out["verdict"] + " " + out["readiness"]["explanation"], text, context)
+    if names:
+        stats["verdict_unverified_names"] = names
+    out["uncertain"] = uncertain
     return out, stats
+
+
+def _cap(result: dict, mode: dict, stats: dict) -> None:
+    """Fewer, better notes: keep the most important, most certain items when the model returns more than asked."""
+    order = {"critical": 0, "important": 1, "optional": 2}
+    conf = {"high": 0, "medium": 1}
+    limits = {"line_comments": mode["line_comments"][1], "weaknesses": 4, "strengths": 4, "recommendations": 5}
+    for key, lim in limits.items():
+        items = result.get(key) or []
+        if len(items) > lim:
+            keep = sorted(items, key=lambda x: (order.get(x.get("priority", "important"), 1), conf.get(x.get("confidence", "high"), 0)))[:lim]
+            ids = {id(x) for x in keep}
+            result[key] = [x for x in items if id(x) in ids]  # preserve reading order
+            stats["capped"] = stats.get("capped", 0) + len(items) - lim
 
 
 async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, cancel_event=None, progress=None) -> dict:
@@ -183,36 +385,66 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         raise ReviewError(f"Unknown review mode '{mode}'")
     if not text.strip():
         raise ReviewError("The essay is empty.")
+    timings: dict = {}
+    t = time.perf_counter()
     stats = analyze(text, essay.word_limit)
+    timings["text_stats_ms"] = _ms(t)
     refs, principles = [], []
+    retrieval_error = None
     if retrieve:
         if progress:
             await progress("Retrieving relevant writing guidance")
-        refs, principles = await retrieve(mode, essay, text)
+        t = time.perf_counter()
+        try:
+            refs, principles = await retrieve(mode, essay, text)
+        except Exception as e:  # noqa: BLE001  guidance is optional; the review must not fail because the library is unavailable
+            refs, principles, retrieval_error = [], [], type(e).__name__
+        timings["retrieval_ms"] = _ms(t)
+    t = time.perf_counter()
     system, user = build_prompts(mode=mode, essay=essay, text=text, stats=stats, refs=refs, principles=principles)
+    timings["prompt_build_ms"] = _ms(t)
+    timings["prompt_chars"] = {"system": len(system), "user": len(user)}
     m = MODES[mode]
     include_prompt = essay.essay_type == "supplemental" or bool(m.get("needs_prompt"))
     schema = ollama_schema(bool(m.get("scores")), include_prompt)
     if progress:
         await progress(f"Analysing with local model {model} (this can take a few minutes on CPU)")
     provider = get_provider()
+    options = _context_options(system, user)
     last_err = None
+    calls = []
     for attempt in range(2):
         res = await provider.generate(system, user, model=model, json_schema=schema, cancel_event=cancel_event,
-                                      options={"temperature": 0.1} if attempt else None)
+                                      options=options | ({"temperature": 0.1} if attempt else {}))
+        calls.append(_call_timing(res))
         try:
+            if (getattr(res, "raw", None) or {}).get("done_reason") == "length":
+                raise ReviewError("the report was cut off at the output limit")
             data = _extract_json(res.text)
             report = ReviewReport.model_validate(data)
             _sanity(report)
             break
         except (ReviewError, ValidationError, json.JSONDecodeError) as e:
             last_err = e
-            if progress:
-                await progress("Model output failed validation; retrying once")
+            if attempt == 0:
+                if "cut off" in str(e):
+                    user = user + "\nBe brief: use the minimum number of items and one sentence per field."
+                if progress:
+                    await progress("The model's output didn't pass checks; retrying once")
     else:
-        raise ReviewError(f"The local model returned an invalid report twice: {str(last_err)[:300]}")
+        raise ReviewError("The local model didn't produce a valid report after two attempts (" + _describe_error(last_err) +
+                          "). Nothing was saved as a result and this review isn't counted against your quota. Your essay is unchanged; you can run the review again.")
+    timings["llm_calls"] = calls
     allowed = {r["id"] for r in refs} | {p["id"] for p in principles}
-    result, vstats = validate_report(report, text, allowed)
+    t = time.perf_counter()
+    context = " ".join(filter(None, [essay.prompt, essay.institution, getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
+                                     getattr(essay, "research_notes", "")]))
+    result, vstats = validate_report(report, text, allowed, context)
+    _cap(result, m, vstats)
+    timings["validation_ms"] = _ms(t)
+    vstats["timings"] = timings
+    if retrieval_error:
+        vstats["retrieval_error"] = retrieval_error
     from .prompts import detect_injection
     inj = detect_injection(text)
     if inj:

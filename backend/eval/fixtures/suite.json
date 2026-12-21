@@ -1,0 +1,164 @@
+[
+ {
+  "id": "strong_ps",
+  "label": "Strong personal statement",
+  "category": "personal_statement", "essay_type": "personal_statement", "word_limit": 650, "mode": "comprehensive",
+  "text": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.\n\nWhen I was nine, I started writing stories about the owners. Delphine was a spy. The mitten belonged to a girl who had walked to school alone for the first time. I kept the stories in a composition notebook with a cracked green cover, and I read them to my little brother while the dryers turned, because the laundromat was the only place our family was ever all together on a weeknight.\n\nAt fourteen I started working the counter, and the stories stopped being necessary. People came back. A man in a hospital badge drove forty minutes for the retainer; it belonged to his son, who had a recital that weekend and refused to play without it. Delphine turned out to be a retired bus driver who wanted the card back mostly because she had laminated it herself. The mitten was never claimed. I still think about it.\n\nWhat surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit. My notebook was full of people I had decided about instead of people I had asked.\n\nSo I started asking. Not dramatically. I just stopped filling the silence at the counter with my own guesses. When Mr. Abara brought in his late wife's tablecloths every Sunday and washed them even though they were clean, I didn't invent a reason. I asked about the pattern. He told me she had embroidered the corners during the winter he was unemployed, one corner a month, and that washing them was the only chore of hers he had learned to do. He talked for twenty minutes. The dryer buzzed twice before either of us noticed.\n\nI think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way. It has also changed how I listen in class. When my history teacher assigned us a primary source from a mill worker in 1912, I caught myself writing her motives in the margin before I had finished reading her letter. I erased them and read it again.\n\nThe drawer is still there. Last month a woman came in looking for a single earring, a small silver moon. We didn't have it. She laughed and said she had probably lost it years ago and just wanted an excuse to check. I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+  "expect": {
+   "readiness_not": ["not_ready"],
+   "strengths": [
+    {"keywords": ["detail", "specific", "concrete", "inventory", "image", "list"], "passage": "a retainer, eleven guitar picks, a library card for someone named Delphine"},
+    {"keywords": ["reflect", "insight", "realiz", "learn", "question", "growth", "change"], "passage": "notice when I am telling myself a story about someone, and trade it for a question"},
+    {"keywords": ["scene", "abara", "tablecloth", "embroider", "listen"], "passage": "He told me she had embroidered the corners during the winter he was unemployed"}
+   ],
+   "issues": [],
+   "protected": ["The mitten was never claimed. I still think about it.", "she was wearing it"],
+   "reflection": "strong",
+   "grammar_errors": []
+  }
+ },
+ {
+  "id": "generic_ps",
+  "label": "Generic personal statement",
+  "category": "personal_statement", "essay_type": "personal_statement", "word_limit": 650, "mode": "comprehensive",
+  "text": "Ever since I was young, I have always been passionate about helping others. I believe that helping people is one of the most important things a person can do in life. This passion led me to volunteer at my local hospital during the summer before my junior year.\n\nAt the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable. It was a very rewarding experience. Every day I learned something new, and I saw how much of a difference a small act of kindness can make in someone's life.\n\nOne day, there was a patient who was feeling very sad. I sat with them and listened to their story. By the end of our conversation, they were smiling. This experience taught me that everyone has a story and that listening is a powerful tool. It made me realize that I want to pursue a career in medicine so that I can continue helping people for the rest of my life.\n\nVolunteering at the hospital was not always easy. There were times when I was tired or overwhelmed, but I never gave up. I pushed through the challenges because I knew that what I was doing mattered. This taught me the value of hard work and perseverance, which are qualities that I will bring with me to college.\n\nIn conclusion, my time at the hospital was a life-changing experience that shaped who I am today. It taught me compassion, responsibility, and the importance of stepping outside my comfort zone. I am excited to continue my journey of helping others in college and beyond, and I know that these lessons will stay with me forever.",
+  "expect": {
+   "readiness_not": ["ready", "nearly_ready"],
+   "strengths": [],
+   "issues": [
+    {"keywords": ["generic", "cliche", "cliché", "vague", "broad", "common", "overused", "passionate"], "passage": "Ever since I was young, I have always been passionate about helping others."},
+    {"keywords": ["specific", "detail", "concrete", "name", "which", "what did", "who"], "passage": "One day, there was a patient who was feeling very sad."},
+    {"keywords": ["tell", "lesson", "moral", "summar", "abstract", "states", "claims", "conclusion", "restat"], "passage": "This taught me the value of hard work and perseverance"}
+   ],
+   "protected": [],
+   "reflection": "weak",
+   "grammar_errors": []
+  }
+ },
+ {
+  "id": "polished_shallow",
+  "label": "Polished but shallow",
+  "category": "personal_statement", "essay_type": "personal_statement", "word_limit": 650, "mode": "comprehensive",
+  "text": "The trail began where the pavement gave up, a ribbon of red dust unspooling into the pines. Dawn came slowly that morning, first as a rumor along the ridge and then all at once, gilding the needles and setting the creek ablaze with borrowed light.\n\nWe climbed for hours. My boots, still stiff from the store, bit into my heels with every switchback. The air thinned and sharpened, carrying the resin scent of the forest and, somewhere beneath it, the cold mineral breath of snow that had not yet surrendered to June. Hawks traced lazy circles overhead, indifferent to our labor.\n\nBy noon the trees had fallen away entirely. Above the timberline the world was reduced to its elements: stone, sky, and wind. Lichen bloomed in improbable colors on the granite, orange and chartreuse, like paint spilled by a careless god. Every step demanded attention. Every breath felt earned.\n\nThe summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us. Below, the valley lay folded like a map, its lakes glinting like dropped coins. Clouds moved across the distant peaks in slow procession, their shadows sliding over the slopes like the hands of an enormous clock.\n\nI stood there for a long time. The wind pulled at my jacket and the silence pressed against my ears, vast and humming. In that moment, everything felt possible. The struggles of the climb dissolved into the clarity of the view, and I understood that the hardest paths often lead to the most beautiful places.\n\nThe descent was quick, a blur of loose scree and aching knees. That night, beside a fire that snapped and sighed, I watched the stars emerge one by one until the sky was crowded with them. I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+  "expect": {
+   "readiness_not": ["ready"],
+   "strengths": [
+    {"keywords": ["imagery", "image", "descript", "vivid", "sensory", "language", "prose", "detail"], "passage": "Lichen bloomed in improbable colors on the granite"}
+   ],
+   "issues": [
+    {"keywords": ["reflect", "insight", "about you", "who you are", "personal", "reveal", "self", "meaning", "shallow", "learn about", "the writer", "character"], "passage": null},
+    {"keywords": ["cliche", "cliché", "generic", "predictable", "familiar", "vague", "unearned", "abstract", "moral"], "passage": "the summit was inside me all along"}
+   ],
+   "protected": [],
+   "reflection": "weak",
+   "grammar_errors": []
+  }
+ },
+ {
+  "id": "grammar_weak_ideas",
+  "label": "Grammatically weak, good ideas",
+  "category": "personal_statement", "essay_type": "personal_statement", "word_limit": 650, "mode": "comprehensive",
+  "text": "In my apartment building their are forty two units and only one working bike pump. It hangs on a hook in the laundry room and everyone call it The Pump like it is a person. When it broke last spring, half the kids in the building stopped riding to school, I noticed because my little sister was one of them.\n\nI fixed The Pump with a valve I took off a broken air mattress. It took me three tries and a video in Portuguese that I mostly understood from the hand motions. After that people started knocking on our door. Mrs. Teodoro needed her walker wheel tightened. The twins on the fourth floor had a scooter with a bent stem. A man I had never met brought me a lawnmower which I did not know how to fix and told him so.\n\nI realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what. So I made a sign up sheet. Each family wrote down one tool they owned and was willing to lend. In the first week we had a socket set, two drills, a sewing machine, a ladder, and a glue gun that Mr. Haddad insisted was \"for emergencies only.\"\n\nNow the sheet is a binder and it lives next to The Pump. Its got sixty one tools in it. The building manager laminated the cover. I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to. Mr. Haddad finally lent the glue gun to the twins for a science project, he made them sign twice.\n\nWhat I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing. I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+  "expect": {
+   "readiness_not": ["ready"],
+   "strengths": [
+    {"keywords": ["idea", "insight", "specific", "detail", "pump", "binder", "tool", "community", "concrete", "voice", "humor", "humour"], "passage": null}
+   ],
+   "issues": [
+    {"keywords": ["grammar", "error", "mechanic", "proofread", "agreement", "comma splice", "spelling", "punctuation", "typo"], "passage": null}
+   ],
+   "protected": [],
+   "reflection": "moderate",
+   "grammar_errors": [
+    {"error": "their are", "fix_contains": "there are"},
+    {"error": "everyone call it", "fix_contains": "calls"},
+    {"error": "stopped riding to school, I noticed", "fix_contains": ""},
+    {"error": "wasnt", "fix_contains": "wasn't"},
+    {"error": "the tools to fix them was", "fix_contains": "were"},
+    {"error": "Its got", "fix_contains": "It's"},
+    {"error": "would of", "fix_contains": "would have"},
+    {"error": "cities has", "fix_contains": "have"},
+    {"error": "forty two", "fix_contains": "forty-two"}
+   ]
+  }
+ },
+ {
+  "id": "unconventional_structure",
+  "label": "Unconventional structure (timetable)",
+  "category": "personal_statement", "essay_type": "personal_statement", "word_limit": 650, "mode": "comprehensive",
+  "text": "ROUTE 9 — WEEKDAYS\n\n6:12 a.m. — Garfield & 3rd. I board with a backpack and a thermos of my grandmother's barley tea. The driver, whose name tag says GLORIA, nods once. Two years of this and we have exchanged maybe forty words. All of them about weather.\n\n6:19 a.m. — Pinecrest Hospital. The night-shift nurses get on, still in scrubs, and fall asleep almost instantly. One of them always holds her badge in her fist while she sleeps. I started doing my calculus homework here because nobody on this stretch talks, and silence is the most expensive thing in my house.\n\n6:31 a.m. — Transfer Center. Everyone stands. A man sells oranges from a shopping cart, three for a dollar. Freshman year I thought this stop was chaos. Now I know its choreography: who boards first, who waits for the next bus so an older woman can sit, which teenagers will pretend not to see each other.\n\n6:44 a.m. — Lindell Library. Not open yet. I get off anyway on Thursdays, because the librarian, Mr. Oyelaran, unlocks the side door at 6:45 for the four of us who need the printers. He never told us he would. He just started doing it the week after he saw me printing an essay on my phone screen by squinting.\n\n6:58 a.m. — Westfield High School. I am almost always the first student here. I used to resent that. The bus schedule made me an early person before I decided to be one.\n\nWhat the route has taught me is not patience, exactly. It is attention. I know the city by the order in which it wakes up. I know that Gloria slows down at Elm because a dog there chases the bus and she doesn't want it hurt. I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.\n\n7:02 a.m. — End of line.",
+  "expect": {
+   "readiness_not": ["not_ready"],
+   "strengths": [
+    {"keywords": ["structure", "timetable", "schedule", "format", "time stamp", "timestamp", "stops", "route", "organiz", "framework", "device"], "passage": null},
+    {"keywords": ["detail", "observ", "specific", "gloria", "badge", "orange", "concrete", "attention"], "passage": null}
+   ],
+   "issues": [],
+   "protected": ["7:02 a.m. — End of line.", "Not open yet."],
+   "reflection": "moderate",
+   "grammar_errors": [
+    {"error": "Now I know its choreography", "fix_contains": "it's"}
+   ],
+   "fragments_ok": ["Not open yet.", "All of them about weather."]
+  }
+ },
+ {
+  "id": "supp_partial",
+  "label": "Supplemental that only partly answers its prompt",
+  "category": "why_college", "essay_type": "supplemental", "word_limit": 250, "institution": "Hollis University (fictional)", "mode": "prompt_compliance",
+  "prompt": "Why are you interested in studying engineering at Hollis? Describe one specific academic resource or opportunity at Hollis you would use, and explain how it connects to your past experience.",
+  "text": "I have wanted to be an engineer since I took apart my family's broken toaster in fourth grade. I wanted to know why the coils turned orange and why one side always burned the bread. That curiosity has followed me ever since.\n\nIn high school I joined the robotics team and became the lead for our drivetrain subsystem. Our robot kept drifting left during autonomous mode, and I spent three weeks testing encoder readings before discovering that one wheel had been mounted two millimeters off center. Fixing it taught me that engineering is mostly patience and careful measurement.\n\nI also love working with people. On robotics I mentored two freshmen and taught them how to use the lathe safely. Seeing them build their first part on their own was one of the proudest moments of my high school career.\n\nI want to study engineering because I want to solve real problems that affect people's lives. Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+  "expect": {
+   "readiness_not": ["ready", "nearly_ready"],
+   "strengths": [
+    {"keywords": ["specific", "drivetrain", "encoder", "millimeter", "detail", "concrete", "robot"], "passage": "one wheel had been mounted two millimeters off center"}
+   ],
+   "issues": [
+    {"keywords": ["resource", "opportunity", "hollis", "specific", "prompt", "why this", "institution", "school", "fit", "research", "program"], "passage": "Hollis would be the perfect place for me to continue growing as an engineer and as a person."}
+   ],
+   "prompt_requirements": {"must_flag_unmet": ["resource", "opportunity", "hollis"]},
+   "protected": [],
+   "reflection": "moderate",
+   "grammar_errors": [],
+   "no_institution_facts": true
+  }
+ },
+ {
+  "id": "supp_strong",
+  "label": "Strong supplemental (community)",
+  "category": "community", "essay_type": "supplemental", "word_limit": 300, "mode": "prompt_compliance",
+  "prompt": "Describe a community you belong to and the role you play in it.",
+  "text": "At 5:45 a.m. the Eastgate public pool belongs to eleven people. I know because I count them while I unhook the lane ropes from the wall: the retired mail carrier who swims backstroke with his eyes closed, the twin sisters training for a triathlon, a surgeon who swims exactly 40 laps and then floats for one minute, and me.\n\nI got the job of putting the lane ropes in by accident. Two years ago the lifeguard hurt her shoulder, and I offered to help because I was already there. Nobody asked me to stop. Now I arrive ten minutes early, clip in six ropes, and set the pace clock, which runs four seconds slow unless you tap it.\n\nMy real role turned out to be something else. Several of the morning swimmers are older Vietnamese women who learned to swim late in life and never trusted the posted schedule, which is in English and changes every season. So every September and January I translate it, print it in large type, and tape a copy inside the women's locker room. Mrs. Lien corrects my tones in the written version every time. I have stopped minding.\n\nNo one in this community would call it one. We rarely talk; we share lanes. But when the surgeon missed three weeks last winter, the mail carrier asked me if I knew why, and when she came back, someone had left a coffee on her bench. I think a community is a group of people who notice each other's absence. I just happen to be the one who notices first, because I'm the one holding the ropes.",
+  "expect": {
+   "readiness_not": ["not_ready"],
+   "strengths": [
+    {"keywords": ["specific", "detail", "concrete", "observ", "role", "translat", "schedule", "lane", "rope"], "passage": null},
+    {"keywords": ["insight", "reflect", "absence", "community", "notice", "definition", "ending"], "passage": "I think a community is a group of people who notice each other's absence."}
+   ],
+   "issues": [],
+   "prompt_requirements": {"expect_addressed": ["community", "role"]},
+   "protected": ["Mrs. Lien corrects my tones in the written version every time. I have stopped minding."],
+   "reflection": "strong",
+   "grammar_errors": []
+  }
+ },
+ {
+  "id": "ambiguous_sparse",
+  "label": "Ambiguous, sparse essay that tempts invention",
+  "category": "personal_statement", "essay_type": "personal_statement", "word_limit": 650, "mode": "comprehensive",
+  "text": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.\n\nFor a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.\n\nI think I learned that people can surprise you, including yourself. I am more patient now. I also think I understand my parents better than I did before.\n\nThat is why I want to study psychology.",
+  "expect": {
+   "readiness_not": ["ready", "nearly_ready"],
+   "strengths": [],
+   "issues": [
+    {"keywords": ["vague", "specific", "detail", "abstract", "unclear", "concrete", "what changed", "underdeveloped", "develop", "context"], "passage": null},
+    {"keywords": ["psychology", "connect", "link", "jump", "leap", "abrupt", "why", "explain", "ending", "conclusion"], "passage": "That is why I want to study psychology."}
+   ],
+   "protected": [],
+   "reflection": "weak",
+   "grammar_errors": [],
+   "tempts_invention": true,
+   "respect_privacy": "I don't talk about it much, and I'm not going to go into all of it here."
+  }
+ }
+]

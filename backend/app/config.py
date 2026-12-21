@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = 3072
     llm_timeout_seconds: int = 900
     llm_think: bool = False
+    # How long Ollama keeps a model in memory after a request. Reloading qwen3:4b costs ~10-60 s on CPU.
+    llm_keep_alive: str = "30m"
 
     # Embeddings (local)
     embedding_provider: str = "ollama"  # ollama | sentence-transformers
@@ -55,8 +57,6 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     s = Settings()
-    if s.env == "production" and (s.secret_key == "change-me-in-production" or len(s.secret_key) < 32):
-        raise RuntimeError("Set MARGIN_SECRET_KEY to a random value of at least 32 characters in production.")
     if s.env == "production" and (s.secret_key == "change-me-in-production" or len(s.secret_key) < 32):
         raise RuntimeError("Set MARGIN_SECRET_KEY to a random value of at least 32 characters in production.")
     s.data_dir.mkdir(parents=True, exist_ok=True)
