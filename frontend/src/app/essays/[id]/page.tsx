@@ -120,7 +120,7 @@ export default function Workspace() {
             {([["review", "Review"], ["suggestions", "Suggestions"], ["history", "History"], ["details", "Details"], ["stats", "Stats"]] as [Tab, string][]).map(([k, l]) => (
               <button key={k} onClick={() => setTab(k)} className={cn("flex-1 rounded-full px-3 py-1.5", tab === k ? "bg-ink text-paper" : "text-ink-2 hover:text-ink")}>{l}</button>))}
           </div>
-          {tab === "review" && <ReviewPanel essayId={id} essay={essay} modes={modes.modes} beforeRun={flush} onDone={() => { refreshUser(); setTab("suggestions"); }} />}
+          {tab === "review" && <ReviewPanel essayId={id} essay={essay} modes={modes.modes} beforeRun={flush} onDone={refreshUser} />}
           {tab === "suggestions" && <SuggestionsPanel essayId={id} locate={locate} beforeAct={flush} onApplied={(html) => { replaceContent(html); }} />}
           {tab === "history" && <HistoryPanel essayId={id} onRestore={(e) => { replaceContent(e.content_html); setEssay(e); }} beforeRestore={flush} />}
           {tab === "details" && <DetailsPanel essay={essay} onSaved={setEssay} onDeleted={() => router.push("/essays")} />}
@@ -140,14 +140,15 @@ function ReviewPanel({ essayId, essay, modes, beforeRun, onDone }: { essayId: st
     const active = past?.find((r) => r.status === "queued" || r.status === "running");
     if (active && !review) api(`/reviews/${active.id}`).then(setReview);
   }, [past, review]);
+  const doneRef = React.useRef(onDone); doneRef.current = onDone;
   React.useEffect(() => {
     if (!review || !["queued", "running"].includes(review.status)) return;
     const t = setInterval(async () => {
       const r = await api<any>(`/reviews/${review.id}`); setReview(r);
-      if (!["queued", "running"].includes(r.status)) { reload(); if (r.status === "completed") onDone(); }
+      if (!["queued", "running"].includes(r.status)) { reload(); if (r.status === "completed") doneRef.current(); }
     }, 2500);
     return () => clearInterval(t);
-  }, [review, reload, onDone]);
+  }, [review?.id, review?.status, reload]);
   const run = async () => {
     setError(null); await beforeRun();
     try { setReview(await api(`/essays/${essayId}/reviews`, { method: "POST", json: { mode } })); } catch (e: any) { setError(e.message); }
@@ -173,7 +174,7 @@ function ReviewPanel({ essayId, essay, modes, beforeRun, onDone }: { essayId: st
           </div>
         ) : <Button className="w-full" onClick={run}><Sparkles size={15} /> Run {m?.label}</Button>}
         {review?.status === "failed" && <ErrorNote error={review.error} />}
-        {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="block rounded-xl bg-ink p-4 text-sm text-paper"><span className="font-semibold">Review complete →</span> <span className="text-paper/70">Open the full report</span></Link>}
+        {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="block rounded-xl bg-ink p-4 text-sm text-paper"><span className="font-semibold">Review complete →</span> <span className="text-paper/70">Open the full report. Line-level suggestions are in the Suggestions tab.</span></Link>}
       </Card>
       <div>
         <p className="mb-2 text-xs font-semibold uppercase tracking-[.14em] text-ink-3">Past reviews</p>

@@ -15,7 +15,7 @@ function Page({ position, rotation, scale = 1, seed = 0, marked = false }: { pos
       <group position={position} rotation={rotation} scale={scale}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[1.1, 1.5, 0.008]} />
-          <meshStandardMaterial color="#fbf8f2" roughness={0.92} />
+          <meshStandardMaterial color="#fffdf8" roughness={0.95} emissive="#f5efe3" emissiveIntensity={0.35} />
         </mesh>
         <mesh position={[-0.36, 0, 0.006]}>
           <planeGeometry args={[0.006, 1.42]} />
@@ -55,27 +55,15 @@ export default function HeroScene() {
   React.useEffect(() => { setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   return (
     <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, 0, 5], fov: 38 }} frameloop={reduced ? "demand" : "always"} gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}>
-      <ambientLight intensity={0.75} />
-      <directionalLight position={[3, 4, 5]} intensity={1.3} castShadow shadow-mapSize={[1024, 1024]} />
+      <ambientLight intensity={1.9} color="#fff8ee" />
+      <hemisphereLight args={["#fffaf2", "#e6dccb", 0.8]} />
+      <directionalLight position={[3, 4, 5]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} />
       <pointLight position={[-4, -2, 3]} intensity={0.6} color="#f2d9d2" />
       <Page position={[-1.6, 0.35, -1.2]} rotation={[0.1, 0.45, -0.12]} seed={1} />
       <Page position={[0.15, -0.05, 0]} rotation={[-0.05, -0.2, 0.06]} scale={1.15} seed={2} marked />
       <Page position={[1.75, 0.55, -1.6]} rotation={[0.15, -0.55, 0.1]} seed={3} />
       <Page position={[1.1, -1.05, -0.8]} rotation={[-0.2, -0.3, -0.18]} scale={0.8} seed={4} />
       <Page position={[-1.05, -1.0, -0.4]} rotation={[0.1, 0.3, 0.2]} scale={0.7} seed={5} marked />
-      {/* Editor's marks: a caret and a check, drawn as geometry (no remote font loading). */}
-      <Float speed={1.4} floatIntensity={0.8}>
-        <group position={[-2.1, 1.25, -0.6]} rotation={[0, 0.3, -0.1]}>
-          <mesh position={[-0.07, 0, 0]} rotation={[0, 0, -0.6]}><boxGeometry args={[0.03, 0.26, 0.02]} /><meshStandardMaterial color="#b83a26" /></mesh>
-          <mesh position={[0.07, 0, 0]} rotation={[0, 0, 0.6]}><boxGeometry args={[0.03, 0.26, 0.02]} /><meshStandardMaterial color="#b83a26" /></mesh>
-        </group>
-      </Float>
-      <Float speed={1.2} floatIntensity={0.7}>
-        <group position={[2.3, -0.4, -0.3]} rotation={[0, -0.4, 0.15]}>
-          <mesh position={[-0.06, -0.03, 0]} rotation={[0, 0, 0.8]}><boxGeometry args={[0.03, 0.14, 0.02]} /><meshStandardMaterial color="#2f5d50" /></mesh>
-          <mesh position={[0.05, 0.04, 0]} rotation={[0, 0, -0.55]}><boxGeometry args={[0.03, 0.28, 0.02]} /><meshStandardMaterial color="#2f5d50" /></mesh>
-        </group>
-      </Float>
       <Rig reduced={reduced} />
     </Canvas>
   );

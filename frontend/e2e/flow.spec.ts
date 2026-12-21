@@ -1,0 +1,105 @@
+import { expect, test } from "@playwright/test";
+import * as path from "path";
+import * as fs from "fs";
+
+const stamp = Date.now();
+const admin = { email: `admin${stamp}@example.com`, password: "password1234" };
+const student = { email: `student${stamp}@example.com`, password: "password1234" };
+const ESSAY = `My grandmother measures rice with the first knuckle of her index finger. Water to the crease, no more. For eleven years I believed this was a law of physics.
+
+Then, in ninth-grade chemistry, I cooked forty-two pots of rice over six weeks, varying the water by five-milliliter steps. My brother started calling me the Rice Scientist, and not kindly.
+
+The data were inconvenient. The knuckle worked in her dented pot and failed in our new one. The rule wasn't wrong; it was local. I still use my knuckle. I just watch the rice.`;
+
+async function register(page: any, u: { email: string; password: string }, name: string) {
+  await page.goto("/register");
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Email").fill(u.email);
+  await page.getByLabel("Password").fill(u.password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL("**/onboarding");
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Start writing" }).click();
+  await page.waitForURL("**/essays/new");
+}
+
+test.describe.serial("MARGIN end-to-end", () => {
+  test("landing page renders with 3D hero and no fake claims", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: /Write with intention/ })).toBeVisible();
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText(/testimonial/i)).toHaveCount(0);
+    await page.screenshot({ path: "test-results/landing.png", fullPage: false });
+  });
+
+  test("admin sets up: first user becomes admin, switches model, uploads knowledge", async ({ page }) => {
+    await register(page, admin, "Owner");
+    await page.goto("/admin/models");
+    await expect(page.getByText(/Ollama .* running/)).toBeVisible();
+    // Use the fast model for the E2E run
+    const row = page.locator("tr", { hasText: "qwen3:1.7b" });
+    await row.getByRole("button", { name: "Use" }).click();
+    await expect(page.locator("tr", { hasText: "qwen3:1.7b" }).getByText("active")).toBeVisible();
+    // Upload a markdown guide through the UI
+    const f = path.join(__dirname, "fixture-guide.md");
+    fs.writeFileSync(f, "# Openings\n\nA strong opening creates curiosity and points somewhere. It need not be dramatic; a precise, concrete first line often works best.\n\n# Reflection\n\nReflection should be earned by specific moments rather than announced as a moral.\n");
+    await page.goto("/admin/knowledge");
+    await page.locator('input[type="file"]').setInputFiles(f);
+    await page.getByLabel("Author").fill("MARGIN Test");
+    await page.getByRole("button", { name: "Add to knowledge base" }).click();
+    await expect(page.locator("tr", { hasText: "fixture-guide" }).getByText("ready")).toBeVisible({ timeout: 120000 });
+    await page.locator("a", { hasText: "fixture-guide" }).click();
+    await expect(page.getByText("Openings").first()).toBeVisible();
+    await expect(page.getByText(/precise, concrete first line/)).toBeVisible();
+  });
+
+  test("student writes, autosaves, runs a real local review, accepts a suggestion", async ({ page }) => {
+    await register(page, student, "Student");
+    await page.getByPlaceholder(/e.g. The rice essay/).fill("The rice essay");
+    await page.getByPlaceholder(/Paste your draft here/).fill(ESSAY);
+    await expect(page.getByText(/^\d+ \/ 650 words$/)).toBeVisible();
+    await page.getByRole("button", { name: "Open in workspace" }).click();
+    await page.waitForURL(/\/essays\/\d+$/);
+    const wc = page.getByTestId("word-count");
+    await expect(wc).toHaveText(/ \/ 650 words/);
+    const before = parseInt((await wc.textContent())!);
+    // edit + autosave
+    await page.locator(".ProseMirror").click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type(" Every pot taught me something.");
+    await expect(wc).toHaveText(new RegExp(`^${before + 5} `));
+    await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 10000 });
+    await page.reload();
+    await expect(page.locator(".ProseMirror")).toContainText("Every pot taught me something.");
+    // run a real review (grammar mode is the fastest)
+    await page.locator("select").first().selectOption("grammar");
+    await page.getByRole("button", { name: /Run Grammar Review/ }).click();
+    await expect(page.getByText(/Reviewing|Queued/)).toBeVisible();
+    await expect(page.getByText("Review complete →")).toBeVisible({ timeout: 12 * 60_000 });
+    await page.getByText("Review complete →").click();
+    await page.waitForURL(/\/reviews\/\d+/);
+    await expect(page.getByRole("heading", { name: "Review report" })).toBeVisible();
+    await expect(page.getByText(/quotations were verified against your text/)).toBeVisible();
+    await page.screenshot({ path: "test-results/report.png", fullPage: true });
+    // every highlighted mark text must be in the essay
+    const marks = await page.locator("mark").allTextContents();
+    const essayText = (await page.locator(".whitespace-pre-wrap").first().textContent()) || "";
+    for (const m of marks) expect(essayText).toContain(m);
+  });
+
+  test("student data is isolated and admin pages are protected", async ({ page, request }) => {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(student.email);
+    await page.getByLabel("Password").fill(student.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/dashboard");
+    await page.goto("/admin");
+    await page.waitForURL("**/dashboard");
+    const res = await page.request.get("/api/admin/users");
+    expect(res.status()).toBe(403);
+    await page.goto("/academy/openings");
+    await expect(page.getByRole("heading", { name: "Openings" })).toBeVisible();
+    await page.getByRole("button", { name: "Mark complete" }).click();
+    await expect(page.getByRole("button", { name: /Completed/ })).toBeVisible();
+  });
+});

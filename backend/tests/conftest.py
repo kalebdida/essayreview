@@ -2,7 +2,7 @@ import os
 import tempfile
 
 _tmp = tempfile.mkdtemp(prefix="margin-test-")
-os.environ["MARGIN_DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
+os.environ["MARGIN_DATABASE_URL"] = os.environ.get("MARGIN_TEST_DATABASE_URL", f"sqlite:///{_tmp}/test.db")
 os.environ["MARGIN_DATA_DIR"] = _tmp
 os.environ["MARGIN_ENV"] = "test"
 os.environ["MARGIN_SECRET_KEY"] = "test-secret-key-that-is-long-enough-123456"

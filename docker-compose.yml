@@ -1,0 +1,12 @@
+# Optional services. Laptop users can skip Docker entirely and use ./start.sh with SQLite + native Ollama.
+services:
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_USER: margin, POSTGRES_PASSWORD: change-me, POSTGRES_DB: margin }
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  ollama:
+    image: ollama/ollama
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: [ollama:/root/.ollama]
+volumes: { pgdata: {}, ollama: {} }
