@@ -194,6 +194,30 @@ def test_reading_waits_for_reviews_and_survives_a_missing_model(client, admin_h,
     client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h)
 
 
+def test_spelling_and_usage_rules_never_become_lessons():
+    """All of these went live when the real model read a 1918 style guide from start to end."""
+    from app.knowledge.read import card_category, check_card, skippable
+    passage = ("Write to-day, to-night, to-morrow (but not together) with a hyphen. Write any one, every one, some one as two words. "
+               "Respective, respectively. These words may usually be omitted with advantage. Do not break sentences in two. In other words, do not use periods for commas. "
+               "Prefer the specific to the general, the definite to the vague, the concrete to the abstract.")
+
+    def verdict(name, problem, guidance, evidence, category="structure"):
+        return check_card({"name": name, "problem": problem, "guidance": guidance, "evidence": evidence, "category": category}, passage)[0]
+    hyphen = "Write to-day, to-night, to-morrow (but not together) with a hyphen."
+    assert verdict("Hyphenate time phrases", "Single words stand in for hyphenated phrases.", "Hyphenate phrases like to-day and to-morrow whenever you write them.", hyphen) == "drop"
+    assert verdict("Two-word phrases", "Phrases are joined.", "Write phrases like any one and some one as two separate words.", "Write any one, every one, some one as two words.") == "drop"
+    assert verdict("Fix broken sentences", "Sentences are broken in two.", "Replace periods with commas so sentences do not break in two.", "Do not break sentences in two.") == "drop"
+    concrete = ("Prefer the concrete", "General and vague words leave nothing definite.", "Choose the specific, concrete word over the general or abstract one.",
+                "Prefer the specific to the general, the definite to the vague, the concrete to the abstract.")
+    assert verdict(*concrete) == "live"
+    assert verdict(*concrete, category="mechanics") == "drop"
+    # the category decides which reviews a lesson reaches, so it has to fit the words
+    assert card_category({"category": "prompt_fulfillment", "name": concrete[0], "problem": concrete[1], "guidance": concrete[2]}) == "structure"
+    assert card_category({"category": "prompt_fulfillment", "name": "Answer the question", "problem": "The prompt is ignored.", "guidance": "Say it early."}) == "prompt_fulfillment"
+    assert skippable("Contents") and skippable("On Writing › VI. Spelling") and skippable("On Writing › The Full Project Gutenberg License")
+    assert not skippable("The Glossary of Happiness › Finding a subject") and not skippable("Taking poetic license")
+
+
 # ---------- accepted essays ----------
 def essay(n, extra=""):
     return (f"The bus was already late when I dropped jar number {n + 3} on the kitchen floor. I swept glass for an hour and nobody asked me why. "

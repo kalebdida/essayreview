@@ -23,7 +23,7 @@ Kindle files (`.mobi`, `.azw3`), old Word files (`.doc`) and a few others can't 
 A book is searchable within minutes. Reading it to the end is slow on a CPU server: about a minute for every 1,300 words, so **a 300-page book takes roughly 1 to 1.5 hours**, and an accepted essay about a minute. It happens in the background, stops whenever a student is waiting for a review, and continues after a restart.
 
 ## What stops a bad lesson
-The model proposes lessons, and fixed rules decide. A lesson is thrown away if the sentence it claims to come from isn't in the book, if it copies the book's wording (students get the idea in new words, never the author's sentences), if it says something the passage doesn't, or if it repeats a lesson you already have. Lessons that mention a name or number, or that make promises about admission, are **held back** as drafts for you to look at.
+The model proposes lessons, and fixed rules decide. A lesson is thrown away if the sentence it claims to come from isn't in the book, if it copies the book's wording (students get the idea in new words, never the author's sentences), if it says something the passage doesn't, or if it repeats a lesson you already have. Spelling, punctuation and word-usage rules are never turned into lessons, because MARGIN checks those itself and older books are out of date on them. Lessons that mention a name or number, or that make promises about admission, are **held back** as drafts for you to look at.
 
 These rules check where a lesson came from. They can't judge whether it is good advice. Skim **Admin → Principles** after each book, and archive anything you disagree with; the supporting passage is shown beside each lesson.
 
