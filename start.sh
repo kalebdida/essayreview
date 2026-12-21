@@ -162,7 +162,14 @@ fi
 # ---------- start ----------
 LOGS="$ROOT/backend/data/logs"
 PIDS=()
-cleanup() { echo; note "Stopping MARGIN AI…"; for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null; done; wait 2>/dev/null; green "Stopped."; }
+kill_tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$c"; done; kill "$1" 2>/dev/null; }
+STOPPED=0
+cleanup() {
+  [ "$STOPPED" = 1 ] && return; STOPPED=1
+  echo; note "Stopping MARGIN AI…"
+  for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill_tree "$p"; done
+  wait 2>/dev/null; green "Stopped."
+}
 trap cleanup EXIT INT TERM
 
 cd "$ROOT/backend"
@@ -174,7 +181,7 @@ fi
 cd "$ROOT/frontend"
 export MARGIN_API_URL="http://127.0.0.1:$API_PORT"
 if [ "$MODE" = "--dev" ]; then
-  npx next dev -p "$WEB_PORT" >"$LOGS/frontend.log" 2>&1 & PIDS+=($!)
+  ./node_modules/.bin/next dev -p "$WEB_PORT" >"$LOGS/frontend.log" 2>&1 & PIDS+=($!)
 else
   # The /api proxy target is fixed at build time, so rebuild when sources or the backend port change.
   if [ ! -f .next/BUILD_ID ] || [ -n "$(find src package.json next.config.* -newer .next/BUILD_ID 2>/dev/null | head -1)" ] \
@@ -183,7 +190,7 @@ else
     npm run build >"$LOGS/frontend-build.log" 2>&1 || { red "Frontend build failed."; fix "See backend/data/logs/frontend-build.log"; exit 1; }
     echo "$MARGIN_API_URL" > .next/.margin-api-url
   fi
-  npx next start -p "$WEB_PORT" >"$LOGS/frontend.log" 2>&1 & PIDS+=($!)
+  ./node_modules/.bin/next start -p "$WEB_PORT" >"$LOGS/frontend.log" 2>&1 & PIDS+=($!)
 fi
 
 note "Waiting for services…"

@@ -1,0 +1,73 @@
+# Review performance
+
+Recorded 2026-12-21. Every number here was measured, and the raw data is in `docs/perf/` (timings and token counts only, no essay text). Run it again with:
+
+```bash
+cd backend
+python -m eval.profile_review --model qwen3:4b --fixtures strong_ps --label mylabel   # per-stage timings
+python -m eval.bench_decoding --model qwen3:4b                                       # decoding speed by output format
+```
+
+## Hardware
+
+| | Test container | Reference laptop (target) |
+|---|---|---|
+| CPU | Intel Xeon @ 2.30 GHz, 4 vCPU visible | Intel i7-1255U (2P + 8E cores) |
+| RAM | 16.5 GB | 16 GB |
+| GPU | none (CPU inference) | Iris Xe (not used by Ollama on Linux by default) |
+
+I don't have the reference laptop, so every figure comes from the container. The i7-1255U has more cores and higher boost clocks, so it should be no slower, but that has not been measured.
+
+## Where the time goes (profiled before any optimisation)
+
+The code at commit `9bd3774` was instrumented without changing behaviour. A comprehensive review was run on qwen3:4b with `num_ctx` 8192 and thinking off.
+
+| Stage | strong_specific (260 words), cold | strong_specific, warm | strong_ps (518 words), warm |
+|---|---|---|---|
+| Model load | 64.2 s | 0 s | 0 s |
+| Text statistics | 4 ms | <10 ms | <10 ms |
+| Retrieval (embed + hybrid search) | 10.6 s (embedding model cold) | 0.8 s | 0.4 s |
+| Prompt build | <1 ms | <1 ms | <1 ms |
+| Prompt evaluation | 1,955 tok / 26.1 s | 1,949 tok / 7.3 s | 2,259 tok / 18.8 s |
+| **Generation** | **2,423 tok / 732.8 s** | **2,584 tok / 739.0 s** | **2,434 tok / 655.9 s** |
+| Validation | 5 ms | 1 ms | <1 ms |
+| **End to end** | **833.8 s (13.9 min)** | **747.5 s (12.5 min)** | **675.5 s (11.3 min)** |
+
+Database writes measured separately were in the tens of milliseconds. There was one model call per review, with no retries in these runs.
+
+**Conclusion.** In a warm review, **97% of the time is the model writing output tokens**, at about 3.3–3.7 tokens/s. Prompt evaluation is 1–3%, retrieval under 1%, and everything else is noise. The only levers that matter are (a) how many tokens the model writes and (b) how fast it writes them.
+
+### Decoding speed by output format (400 tokens, same prompt)
+
+| Model | JSON schema (what we use) | Plain JSON mode | No format |
+|---|---|---|---|
+| qwen3:4b | 3.98 tok/s | 4.23 tok/s | 4.20 tok/s |
+| qwen3:1.7b | 8.86 tok/s | 8.27 tok/s | 7.09 tok/s |
+
+Schema-constrained decoding costs about 5% on qwen3:4b and nothing measurable on qwen3:1.7b. Dropping it would save little and lose the structure guarantee, so it stays. In long runs, speed per token falls as the context grows (3.3–3.7 tok/s across 2,000+ output tokens).
+
+### Why there is no staged pipeline
+A multi-call pipeline (e.g. outline first, then comments, then a rewrite pass) re-sends the essay and instructions for every stage. Each stage would pay prompt evaluation again (7–27 s) and write its own JSON wrapper, and none of them removes output the student needs. The non-model stages (statistics, retrieval, grounding validation) already run outside the model and take under 1 s together. Profiling therefore did not justify a staged design. See [ARCHITECTURE.md](ARCHITECTURE.md#why-one-model-call-not-a-staged-pipeline).
+
+## What changed
+
+1. **Fewer, better output tokens.** Before, the model wrote a 2–3 sentence analysis for each of 10 dimensions, a separate scores object repeating them, and filler notes. Now each analysis is one sentence that names a paragraph, the score sits inside the analysis (no duplicate scores object), the note count ranges were tightened (comprehensive: 3–6 line comments), and the prompt asks for fewer, sharper notes. This cut written analysis text from 4,962 to 2,420 characters on strong_ps. The student-facing content was not cut. Line comments now separate observation, effect and question, which is *more* text per note (3,887 characters).
+2. **Model kept warm.** `keep_alive` (default 30 min, `MARGIN_LLM_KEEP_ALIVE`) is sent on every chat and embedding call. Without it, Ollama unloads after 5 minutes and the next review pays a ~64 s load plus a ~10 s embedding-model load.
+3. **Context sized to the job.** `num_ctx` is raised automatically only when a long essay plus research notes would not fit (estimated prompt + output > 8,192 tokens). This avoids silent truncation without paying for a large context on every review.
+4. **Truncation retry.** If the model hits the output limit, the retry asks it to be brief, instead of failing on cut-off JSON.
+5. **Visible progress.** The token stream is counted against the expected output size for the mode, and the UI shows "Writing the report, roughly N%, about X min left" instead of a blank spinner.
+
+## Baseline vs optimised (same essay, same model, warm)
+
+| | Before (`9bd3774`) | After | Change |
+|---|---|---|---|
+| strong_ps, comprehensive, qwen3:4b | 675.5 s, 2,434 output tokens | 570.9 s, 1,818 output tokens | **−15% time, −25% tokens** |
+
+The time fell by less than the tokens because decoding in this run was slower per token (3.35 vs 3.71 tok/s). The prompt is about 290 tokens longer because of the new grounding rules, and per-run variance on a shared vCPU is several percent. Eval-suite timings across all eight essays are in [evals/](evals/).
+
+## Honest assessment
+
+- A full comprehensive review on qwen3:4b still takes **about 6–10 minutes** on this hardware, depending on essay length. The brief's ~9-minute figure is now the upper end rather than the typical case. It is not fast.
+- Going meaningfully faster on CPU requires a smaller model. qwen3:1.7b writes about 2.3× faster, but its feedback is shallower (see [MODEL_COMPARISON.md](MODEL_COMPARISON.md)). Analysis quality was not traded for speed, so qwen3:4b stays the default.
+- Focused modes (grammar, proofread, a single dimension) write far fewer tokens and finish in a fraction of the time.
+- A GPU, or a machine with more fast cores, is the real speed fix. Nothing in the code assumes CPU.

@@ -145,7 +145,7 @@ function NoteCard({ n, active, onLocate, onAct, busy }: { n: Note; active: boole
         </>
       ) : (
         <>
-          {n.kind === "line" && n.observation ? (
+          {n.kind === "line" && n.observation && n.effect ? (
             <div className="space-y-1.5">
               <p className="text-[15px] leading-relaxed text-ink"><span className="mr-1.5 text-[11.5px] font-bold text-ink-3">What the text does</span>{n.observation}</p>
               {n.effect && <p className="text-[15px] leading-relaxed text-ink-2"><span className="mr-1.5 text-[11.5px] font-bold text-ink-3">Likely effect</span>{n.effect}</p>}
