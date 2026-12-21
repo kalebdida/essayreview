@@ -73,6 +73,8 @@ def build_prompts(*, mode: str, essay, text: str, stats: dict, refs: list[dict],
     parts = [f"REVIEW MODE: {m['label']}", f"MODE INSTRUCTIONS: {m['instructions']}",
              f"FOCUS DIMENSIONS for the 'analyses' list (one entry each): {', '.join(m['dims'])}.",
              f"Provide {lc_min}-{lc_max} line_comments and {co_min}-{co_max} corrections (corrections only for objective errors).",
+             *(["Corrections are short: list every genuine grammar, spelling or punctuation error you are sure of, up to the limit. "
+                "If the draft has three or more such errors, also name mechanics as a weakness."] if co_max else []),
              "Provide 2-4 strengths, 1-4 weaknesses (only real ones; fewer for a strong draft), and 2-5 prioritised recommendations ordered most important first."]
     if m.get("scores"):
         rub = "; ".join(f"{k}={v}" for k, v in SCORE_RUBRIC.items())
@@ -89,7 +91,7 @@ def build_prompts(*, mode: str, essay, text: str, stats: dict, refs: list[dict],
     if stats["repeated_words"]:
         facts.append("Frequently repeated words: " + ", ".join(f"{r['word']}×{r['count']}" for r in stats["repeated_words"][:8]))
     if stats["mechanics"]:
-        facts.append("Automated mechanics flags (verify; may be false positives): " + "; ".join(f"{x['issue']}: '{x['text'].strip()}'" for x in stats["mechanics"][:10]))
+        facts.append("Automated mechanics flags (verify each; include genuine ones as corrections; may be false positives): " + "; ".join(f"{x['issue']}: '{x['text'].strip()}'" for x in stats["mechanics"][:10]))
 
     u = ["<essay_metadata>", f"Type: {essay.essay_type}; category: {cat}"]
     if essay.institution:

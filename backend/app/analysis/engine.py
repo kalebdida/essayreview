@@ -143,7 +143,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     context: other student-written text (prompt, institution, notes) whose names are not invented.
     Items that survive get confidence "high" or "medium". Items with low confidence are moved to
     result["uncertain"] so they are never presented as authoritative."""
-    from .grounding import (adds_unsupported_detail, correction_is_minimal, fix_paragraph_ref, invented_names, misquotes)
+    from .grounding import (adds_unsupported_detail, correction_is_minimal, fix_paragraph_ref, inner_quotes, invented_names, misquotes)
     from .prompts import strip_labels
     stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": [], "generic_dropped": 0,
              "duplicates_dropped": 0, "suggestions_withheld": 0, "questions_dropped": 0, "corrections_rejected": 0, "misquotes_dropped": 0,
@@ -249,6 +249,16 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
             a["quote"] = r["text"]
         elif r is False:
             a["quote"] = ""
+        if not r:
+            # No usable quote field: anchor to the first passage the assessment quotes verbatim from the essay.
+            for q, proposed in inner_quotes(a.get("assessment", "")):
+                loc = None if proposed else locate_quote(text, q)
+                if loc:
+                    para = next((i for i, p in enumerate(paras, 1) if p["start"] <= loc[0] < p["end"] + 1), None)
+                    r = {"start": loc[0], "end": loc[1], "text": text[loc[0]:loc[1]], "paragraph": para}
+                    a["quote_ref"], a["quote"] = r, r["text"]
+                    stats["analyses_anchored"] = stats.get("analyses_anchored", 0) + 1
+                    break
         conf, reasons, a["assessment"] = judge(a["assessment"], r)
         a["confidence"] = "low" if conf == "drop" else conf
         if reasons:

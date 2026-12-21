@@ -187,3 +187,30 @@ def test_every_mode_strips_invention_from_hard_essays(monkeypatch, mode):
 def test_writing_terms_are_not_names():
     from app.analysis.grounding import invented_names
     assert not invented_names("In P2 the Sentence beginning 'I ran' drags; the Hook in P1 works.", "I ran home. It rained.")
+
+
+def test_analysis_is_anchored_through_a_verbatim_phrase_it_quotes():
+    rep = base_report(analyses=[{"dimension": "specificity", "assessment": "The image 'tested it with forty-two pots of rice' is concrete.", "score": 4},
+                                {"dimension": "voice", "assessment": "The phrase 'a law of chemistry' is wry.", "score": 3}])
+    out, stats = validate_report(rep, ESSAY, set())
+    a, b = out["analyses"]
+    assert a["quote_ref"]["paragraph"] == 2 and a["quote"] == "tested it with forty-two pots of rice"
+    assert not b.get("quote_ref")  # not in the essay: never anchored
+    assert stats["analyses_anchored"] == 1
+
+
+@pytest.mark.parametrize("text, issue", [
+    ("We would of won.", "'would of' should be 'would have'"),
+    ("I think their are three.", "'their' where 'there' is meant"),
+    ("It wasnt fair.", "Missing apostrophe (wasn't)"),
+    ("Its got a crack.", "'its' where 'it's'"),
+    ("It took forty two tries.", "Compound number needs a hyphen"),
+    ("I learned alot.", "'alot' should be 'a lot'"),
+])
+def test_common_errors_are_flagged(text, issue):
+    assert any(m["issue"].startswith(issue) for m in analyze(text)["mechanics"])
+
+
+def test_common_error_flags_skip_correct_usage():
+    clean = "Its handle broke. Their car is red. It took forty-two tries. I would have gone. The dog wagged its tail; there are three."
+    assert analyze(clean)["mechanics"] == []

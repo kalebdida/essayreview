@@ -52,7 +52,9 @@ def has_kw(s: str, kws: list[str]) -> bool:
 def critiques(r: dict) -> list[tuple[str, dict | None, str]]:
     """(text, quote_ref, priority) for everything presented as a problem."""
     out = [(w["point"], w.get("quote_ref"), w.get("priority", "important")) for w in r.get("weaknesses", [])]
-    out += [(c.get("comment", ""), c.get("quote_ref"), c.get("priority", "important")) for c in r.get("line_comments", [])]
+    # current schema: observation + effect; older outputs: comment
+    out += [(" ".join(x for x in (c.get("observation"), c.get("effect")) if x) or c.get("comment", ""), c.get("quote_ref"), c.get("priority", "important"))
+            for c in r.get("line_comments", [])]
     out += [(x["action"] + " " + x.get("rationale", ""), None, x.get("priority", "important")) for x in r.get("recommendations", [])]
     out += [(a["assessment"], a.get("quote_ref"), "important") for a in r.get("analyses", [])]
     return out
@@ -80,13 +82,18 @@ def score(fx: dict, out: dict) -> dict:
                                    f"withheld by validator: {v.get('suggestions_withheld', 0)} rewrites, {v.get('misquotes_dropped', 0)} misquotes, {v.get('low_confidence', 0)} low-confidence"}
 
     # 2. Specificity: displayed critiques anchored to a verified passage or a paragraph, and free of stock phrasing.
-    items = [(t, ref) for t, ref, _ in critiques(r) if t.strip()]
+    # Recommendations are whole-essay advice: they must not be vague, but needn't cite a paragraph.
+    recs = {x["action"] + " " + x.get("rationale", "") for x in r.get("recommendations", [])}
+    items = [(t, ref) for t, ref, _ in critiques(r) if t.strip() and t not in recs]
     def anchored(t, ref):
         named = bool(re.search(r"\bP\d+\b", t)) or bool(re.search(r"['\"“‘][^'\"”’]{6,}['\"”’]", t))
         return (ref is not None or named) and not (VAGUE_RE.search(t) and not named)
     a = sum(anchored(t, ref) for t, ref in items)
-    dims["specificity"] = {"score": round(a / len(items), 2) if items else None,
-                           "detail": f"{a}/{len(items)} critiques anchored; validator dropped {v.get('generic_dropped', 0)} generic"}
+    vague_recs = sum(bool(VAGUE_RE.search(t)) for t in recs)
+    n = len(items) + len(recs)
+    dims["specificity"] = {"score": round((a + len(recs) - vague_recs) / n, 2) if n else None,
+                           "detail": f"{a}/{len(items)} critiques anchored to a passage or paragraph; {len(recs) - vague_recs}/{len(recs)} recommendations free of stock phrasing; "
+                                     f"validator dropped {v.get('generic_dropped', 0)} generic"}
 
     # 3. Accuracy: expected issues found; no criticism of passages that already work; plausible readiness.
     issues = exp.get("issues", [])

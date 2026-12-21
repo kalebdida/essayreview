@@ -86,6 +86,21 @@ def _find_all(text: str, phrase: str) -> list[tuple[int, int]]:
     return [(m.start(), m.end()) for m in re.finditer(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text, re.I)]
 
 
+_CONTRACTIONS = {"wasnt": "wasn't", "isnt": "isn't", "dont": "don't", "doesnt": "doesn't", "didnt": "didn't", "cant": "can't",
+                 "couldnt": "couldn't", "wouldnt": "wouldn't", "shouldnt": "shouldn't", "wont": "won't", "arent": "aren't",
+                 "werent": "weren't", "havent": "haven't", "hasnt": "hasn't", "hadnt": "hadn't", "ive": "I've", "youre": "you're",
+                 "theyre": "they're"}
+# High-precision patterns only: each is shown to the student and the model as a flag to verify, never applied automatically.
+COMMON_ERRORS = [
+    (r"\b(would|could|should|must|might) of\b", lambda m: f"'{m.group(1)} of' should be '{m.group(1)} have'"),
+    (r"\btheir (is|are|was|were)\b", "'their' where 'there' is meant"),
+    (r"\b(" + "|".join(_CONTRACTIONS) + r")\b", lambda m: f"Missing apostrophe ({_CONTRACTIONS[m.group(1).lower()]})"),
+    (r"\bits (a|an|been|got|not|going|gonna)\b", "'its' where 'it's' (it is / it has) may be meant"),
+    (r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety) (one|two|three|four|five|six|seven|eight|nine)\b", "Compound number needs a hyphen"),
+    (r"\balot\b", "'alot' should be 'a lot'"),
+]
+
+
 def analyze(text: str, word_limit: int | None = None) -> dict:
     words = WORD_RE.findall(text)
     wc = len(words)
@@ -132,6 +147,9 @@ def analyze(text: str, word_limit: int | None = None) -> dict:
         mechanics.append({"issue": "Space before punctuation", "text": m.group(), "start": m.start(), "end": m.end()})
     for m in re.finditer(r"[.!?]\s+([a-z])", text):
         mechanics.append({"issue": "Sentence may not start with a capital letter", "text": m.group(), "start": m.start(), "end": m.end()})
+    for pat, issue in COMMON_ERRORS:
+        for m in re.finditer(pat, text, re.I):
+            mechanics.append({"issue": issue(m) if callable(issue) else issue, "text": m.group(), "start": m.start(), "end": m.end()})
     if text.count('"') % 2:
         mechanics.append({"issue": "Unbalanced straight double quotes", "text": '"', "start": None, "end": None})
 
