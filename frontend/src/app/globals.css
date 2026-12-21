@@ -44,7 +44,6 @@
 @keyframes swipe { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
 @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
-@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(255 225 77 / .45); } 100% { box-shadow: 0 0 0 14px rgb(255 225 77 / 0); } }
 
 html { background: var(--color-paper); color: var(--color-ink); color-scheme: dark; }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-optical-sizing: auto; }
@@ -71,9 +70,8 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 
 .glass { background: linear-gradient(160deg, rgb(29 37 88 / .72), rgb(21 28 69 / .62)); backdrop-filter: blur(14px) saturate(1.2); }
 .lift { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .25s; }
-.lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgb(255 225 77 / .35); border-color: rgb(255 225 77 / .45); }
+.lift:hover { transform: translateY(-3px); border-color: rgb(255 225 77 / .45); }
 .skeleton { background: linear-gradient(90deg, var(--color-card) 0%, var(--color-paper-2) 50%, var(--color-card) 100%); background-size: 200% 100%; animation: var(--animate-shimmer); }
-.pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
 
 .prose-essay { font-family: var(--font-serif); font-size: 1.12rem; line-height: 1.85; color: var(--color-ink); }
 .prose-essay p { margin: 0 0 1.1em; }

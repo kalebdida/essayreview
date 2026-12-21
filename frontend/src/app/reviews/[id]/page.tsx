@@ -10,7 +10,7 @@ import { useFetch } from "@/components/auth";
 import { Diff } from "@/components/diff";
 import { AnimatedNumber, FillBar } from "@/components/motion";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Dot, ErrorNote, PriorityBadge, Spinner, Textarea } from "@/components/ui";
+import { Badge, Button, ErrorNote, PriorityBadge, Spinner, Textarea } from "@/components/ui";
 import { api, cn, READINESS } from "@/lib/api";
 
 const ReadinessOrb = dynamic(() => import("@/components/three/readiness-orb"), { ssr: false });
@@ -120,11 +120,11 @@ function NoteCard({ n, active, onLocate, onAct, busy }: { n: Note; active: boole
   return (
     <motion.article layout id={`item-${n.id}`} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
-      className={cn("group relative overflow-hidden rounded-2xl border bg-card/80 p-5 pl-6 transition-shadow duration-300", active ? "shadow-[0_0_0_2px_var(--ring),0_20px_50px_-25px_var(--ring)]" : "border-rule/70 hover:border-rule")}
+      className={cn("group relative overflow-hidden rounded-2xl border bg-card/80 p-5 pl-6 transition-shadow duration-300", active ? "shadow-[0_0_0_2px_var(--ring)]" : "border-rule/70 hover:border-rule")}
       style={{ ["--ring" as any]: c.color, borderColor: active ? c.color : undefined }}>
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: c.color }} />
       <div className="mb-2.5 flex flex-wrap items-center gap-2">
-        <span className="group inline-flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: c.color }}><Dot color={c.color} size={8} active={active} />{c.label}</span>
+        <span className="text-[11.5px] font-bold" style={{ color: c.color }}>{c.label}</span>
         {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
         {n.para && <button onClick={onLocate} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{n.para}</button>}
         {n.subjective && <Badge>Matter of taste</Badge>}
@@ -358,10 +358,8 @@ export default function ReviewReport() {
                 <motion.button key={k} whileHover={{ y: -4, scale: 1.02 }} whileTap={{ scale: 0.96 }} onClick={() => counts[k] && scrollTo(SEC_OF[k])}
                   onMouseEnter={() => setHot(k)} onMouseLeave={() => setHot(null)}
                   className="group relative overflow-hidden rounded-2xl border bg-paper/50 px-4 py-3 text-left transition-colors"
-                  style={{ borderColor: hot === k ? KIND[k].color : "rgb(44 54 114 / .7)", boxShadow: hot === k ? `0 14px 36px -18px ${KIND[k].color}` : undefined }}>
-                  <span className="absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-60" style={{ background: KIND[k].color }} />
+                  style={{ borderColor: hot === k ? KIND[k].color : "rgb(44 54 114 / .7)" }}>
                   <div className="relative flex items-center gap-2.5">
-                    <Dot color={KIND[k].color} size={11} pulse={k === "issue" && counts.issue > 0} />
                     <p className="font-display text-3xl font-extrabold" style={{ color: KIND[k].color }}><AnimatedNumber value={counts[k]} /></p>
                   </div>
                   <p className="relative mt-0.5 text-[13px] text-ink-2">{KIND[k].plural}</p>
@@ -390,8 +388,8 @@ export default function ReviewReport() {
                     <motion.button key={k} whileHover={{ y: -2 }} whileTap={{ scale: 0.92 }} onClick={() => { const h = new Set(hidden); if (off) h.delete(k); else h.add(k); setHidden(h); }} aria-pressed={!off}
                       title={off ? `Show ${KIND[k].plural.toLowerCase()}` : `Hide ${KIND[k].plural.toLowerCase()}`}
                       className={cn("group inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors", off ? "border-rule text-ink-3" : "text-ink")}
-                      style={{ borderColor: off ? undefined : KIND[k].color + "aa", background: off ? undefined : KIND[k].soft, boxShadow: off ? undefined : `0 0 18px -6px ${KIND[k].color}` }}>
-                      <Dot color={off ? "#4a5390" : KIND[k].color} size={9} />{KIND[k].plural}
+                      style={{ borderColor: off ? undefined : KIND[k].color + "aa", background: off ? undefined : KIND[k].soft }}>
+                      {KIND[k].plural}
                       <span className="rounded-full px-1.5 tabular-nums" style={{ background: off ? undefined : KIND[k].color, color: off ? undefined : "#0e1433" }}>{counts[k]}</span>
                     </motion.button>);
                 })}
@@ -406,7 +404,7 @@ export default function ReviewReport() {
                 <button key={k} onClick={() => scrollTo(k)}
                   className={cn("relative whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors", section === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
                   {section === k && <motion.span layoutId="sec-pill" className="absolute inset-0 rounded-xl" style={{ background: SEC_COLOR[k] }} transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                  <span className="relative flex items-center gap-1.5"><span className="group"><Dot color={section === k ? "#0e1433" : SEC_COLOR[k]} size={6} /></span>{l}</span>
+                  <span className="relative">{l}</span>
                 </button>))}
             </nav>
 
@@ -416,7 +414,7 @@ export default function ReviewReport() {
                 {["all", "critical", "important", "optional"].map((p) => (
                   <motion.button key={p} whileTap={{ scale: 0.92 }} onClick={() => setPrio(p)} className={cn("group relative rounded-full px-3 py-1 text-xs font-semibold capitalize transition", prio === p ? "text-paper" : "bg-paper-2/60 text-ink-2 hover:text-ink")}>
                     {prio === p && <motion.span layoutId="prio-pill" className="absolute inset-0 rounded-full bg-ink" />}
-                    <span className="relative flex items-center gap-1.5">{p !== "all" && <Dot color={{ critical: "#ff6fae", important: "#ffa34d", optional: "#a7b0e0" }[p]!} size={7} />}{p}</span>
+                    <span className="relative flex items-center gap-1.5">{p}</span>
                   </motion.button>))}
               </div>)}
 
@@ -515,7 +513,7 @@ const SEC_COLOR: Record<string, string> = { issues: "#ff6fae", lines: "#ffa34d",
 function Section({ id, title, sub, children }: { id: string; title: string; sub?: string; children: React.ReactNode }) {
   return (
     <section id={`sec-${id}`} className="scroll-mt-44">
-      <h2 className="group flex items-center gap-3 font-display text-[1.7rem] font-bold tracking-[-.015em]"><Dot color={SEC_COLOR[id] || "#ffe14d"} size={11} />{title}</h2>
+      <h2 className="font-display text-[1.7rem] font-bold tracking-[-.015em]">{title}</h2>
       {sub && <p className="mt-1 text-sm text-ink-3">{sub}</p>}
       <div className="mt-5 space-y-3">{children}</div>
     </section>

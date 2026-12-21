@@ -9,8 +9,8 @@ const button = cva(
   {
     variants: {
       variant: {
-        primary: "bg-hi text-paper hover:shadow-[0_0_0_4px_rgb(255_225_77/.18),0_10px_30px_-10px_rgb(255_225_77/.6)] hover:-translate-y-px",
-        accent: "bg-margin text-paper hover:shadow-[0_0_0_4px_rgb(255_111_174/.2),0_10px_30px_-10px_rgb(255_111_174/.6)] hover:-translate-y-px",
+        primary: "bg-hi text-paper hover:bg-[#fff0a0] hover:-translate-y-px",
+        accent: "bg-margin text-paper hover:bg-[#ff8fc0] hover:-translate-y-px",
         outline: "border border-rule bg-card/60 text-ink hover:border-hi/60 hover:bg-paper-2",
         ghost: "text-ink-2 hover:bg-paper-2 hover:text-ink",
         danger: "border border-margin/40 text-margin hover:bg-margin-soft",
@@ -26,7 +26,7 @@ export function Button({ className, variant, size, asChild, ...props }: React.Bu
   return <C className={cn(button({ variant, size }), className)} {...props} />;
 }
 
-const field = "focus-ring w-full rounded-xl border border-rule bg-paper/60 text-sm text-ink placeholder:text-ink-3 transition focus:border-hi/70 focus:bg-paper-2/60 focus:shadow-[0_0_0_4px_rgb(255_225_77/.08)]";
+const field = "focus-ring w-full rounded-xl border border-rule bg-paper/60 text-sm text-ink placeholder:text-ink-3 transition focus:border-hi/70 focus:bg-paper-2/60";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => (
   <input ref={ref} className={cn(field, "h-11 px-3.5", className)} {...p} />
@@ -113,26 +113,11 @@ export function Stat({ label, value, hint }: { label: string; value: React.React
   );
 }
 
-/** A bright, glowing status dot. Grows and rings on hover of its nearest `.group`, and can pulse to draw attention. */
-export function Dot({ color, size = 9, pulse = false, active = false, className }: { color: string; size?: number; pulse?: boolean; active?: boolean; className?: string }) {
-  return (
-    <span className={cn("relative inline-flex shrink-0 items-center justify-center", className)} style={{ width: size, height: size }} aria-hidden>
-      {(pulse || active) && <span className="absolute inset-0 animate-ping rounded-full" style={{ background: color, opacity: 0.55 }} />}
-      <span className="absolute -inset-[3px] scale-50 rounded-full opacity-0 transition-all duration-300 group-hover:scale-100 group-hover:opacity-100" style={{ boxShadow: `0 0 0 1.5px ${color}` }} />
-      <span className="relative h-full w-full rounded-full transition-transform duration-300 ease-out group-hover:scale-125 group-active:scale-90"
-        style={{ background: `radial-gradient(circle at 35% 30%, #fff8 0, ${color} 45%)`, boxShadow: `0 0 8px 1px ${color}cc, 0 0 18px 2px ${color}55` }} />
-    </span>
-  );
-}
-
-export const TONE_COLOR: Record<string, string> = { red: "#ff6fae", green: "#5fe8b5", ochre: "#ffa34d", hi: "#ffe14d", sky: "#7cc4ff", neutral: "#a7b0e0", ink: "#f4f0e6" };
-
 export const PRIORITY_TONE: Record<string, "red" | "ochre" | "neutral"> = { critical: "red", important: "ochre", optional: "neutral", minor: "neutral" };
 export function PriorityBadge({ p }: { p: string }) {
   const tone = PRIORITY_TONE[p] || "neutral";
   return (
-    <Badge tone={tone} className="group gap-1.5 pl-2 transition-transform hover:scale-105">
-      <Dot color={TONE_COLOR[tone]} size={7} pulse={p === "critical"} />
+    <Badge tone={tone} className="transition-transform hover:scale-105">
       {p === "critical" ? "Critical" : p === "important" ? "Important" : "Optional"}
     </Badge>
   );

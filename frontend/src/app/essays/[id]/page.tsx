@@ -195,7 +195,7 @@ function ReviewPanel({ essayId, essay, modes, beforeRun, onDone }: { essayId: st
           </div>
         ) : <Button className="w-full" onClick={run}><Sparkles size={15} /> Run {m?.label}</Button>}
         {review?.status === "failed" && <ErrorNote error={review.error} />}
-        {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="pulse-ring block rounded-xl bg-hi p-4 text-sm text-paper transition hover:-translate-y-0.5"><span className="font-semibold">Review complete →</span> <span className="text-paper/70">Open the full report. Line-level suggestions are in the Suggestions tab.</span></Link>}
+        {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="block rounded-xl bg-hi p-4 text-sm text-paper transition hover:-translate-y-0.5"><span className="font-semibold">Review complete →</span> <span className="text-paper/70">Open the full report. Line-level suggestions are in the Suggestions tab.</span></Link>}
       </Card>
       <div>
         <p className="mb-2 text-xs font-semibold text-ink-3">Past reviews</p>

@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 import { cn } from "@/lib/api";
 import { useRequireAuth } from "./auth";
-import { Dot, Spinner } from "./ui";
+import { Spinner } from "./ui";
 
 export const InkField = dynamic(() => import("./three/ink-field"), { ssr: false });
 
@@ -55,10 +55,9 @@ function NavPill({ item, on, onClick, idp }: { item: (typeof NAV)[number]; on: b
     <Link href={item.href} onClick={onClick} aria-current={on ? "page" : undefined}
       className={cn("focus-ring group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors", on ? "text-ink" : "text-ink-2 hover:text-ink")}>
       {on && <motion.span layoutId={`nav-${idp}`} className="absolute inset-0 rounded-full border" transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        style={{ background: `${item.color}22`, borderColor: `${item.color}66`, boxShadow: `0 0 24px -6px ${item.color}aa` }} />}
+        style={{ background: `${item.color}22`, borderColor: `${item.color}66`}} />}
       <span className="relative flex items-center gap-2">
-        <Dot color={item.color} size={on ? 9 : 7} active={on} />
-        <I size={15} strokeWidth={2.2} className="hidden opacity-80 transition-transform group-hover:-rotate-6 group-hover:scale-110 xl:block" />
+        <I size={15} strokeWidth={2.2} className="transition-transform group-hover:-rotate-6 group-hover:scale-110" style={{ color: on ? item.color : undefined }} />
         {item.label}
       </span>
     </Link>
@@ -72,8 +71,7 @@ function UsageRing({ used, limit }: { used: number; limit: number }) {
     <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden>
       <circle cx="18" cy="18" r={r} fill="none" stroke="#2c3672" strokeWidth="2.5" />
       <motion.circle cx="18" cy="18" r={r} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={c}
-        initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct) }} transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }}
-        style={{ filter: `drop-shadow(0 0 3px ${color})` }} />
+        initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct) }} transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }} />
     </svg>
   );
 }
@@ -86,7 +84,7 @@ function AdminMenu({ path }: { path: string }) {
     <div ref={ref} className="relative">
       <button onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu"
         className={cn("focus-ring group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors", on ? "text-ink" : "text-ink-2 hover:text-ink")}>
-        {on && <motion.span layoutId="nav-top" className="absolute inset-0 rounded-full border border-margin/60 bg-margin/15" style={{ boxShadow: "0 0 24px -6px #ff6faeaa" }} />}
+        {on && <motion.span layoutId="nav-top" className="absolute inset-0 rounded-full border border-margin/60 bg-margin/15" />}
         <span className="relative flex items-center gap-2"><Shield size={14} className="text-margin" /> Admin
           <motion.span animate={{ rotate: open ? 180 : 0 }}><ChevronDown size={14} /></motion.span></span>
       </button>
@@ -100,7 +98,7 @@ function AdminMenu({ path }: { path: string }) {
                 <motion.div key={href} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
                   <Link href={href} role="menuitem" onClick={() => setOpen(false)}
                     className={cn("group flex items-center gap-2.5 rounded-2xl px-3 py-2 text-[13px] transition", act ? "bg-margin/15 font-semibold text-ink" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
-                    <Dot color={act ? "#ff6fae" : "#8a92c0"} size={6} active={act} />{label}
+                    {label}
                   </Link>
                 </motion.div>);
             })}
@@ -133,7 +131,7 @@ function UserMenu({ user, logout }: { user: any; logout: () => void }) {
               <div className="mt-2 flex flex-wrap gap-[5px]">
                 {Array.from({ length: Math.min(user.usage.limit, 40) }, (_, i) => (
                   <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.012, type: "spring", stiffness: 500, damping: 20 }}
-                    className="h-2 w-2 rounded-full" style={i < used ? { background: "#ffe14d", boxShadow: "0 0 6px #ffe14d" } : { background: "#2c3672" }} />))}
+                    className="h-2 w-2 rounded-full" style={{ background: i < used ? "#ffe14d" : "#2c3672" }} />))}
               </div>
               <p className="mt-2 text-[11px] text-ink-3">Free beta. Each dot is one review.</p>
             </div>
@@ -166,7 +164,7 @@ export function AppShell({ children, admin = false, wide = false }: { children: 
       <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
         className="no-print sticky top-0 z-40 px-3 pt-3 md:px-6">
         <div className={cn("mx-auto flex max-w-[1440px] items-center justify-between gap-3 rounded-full border px-3 py-1.5 transition-all duration-300 md:pl-6",
-          scrolled ? "bg-paper/90 backdrop-blur-xl border-rule/80 shadow-[0_18px_40px_-24px_rgb(0_0_0/.8)]" : "border-transparent")}>
+          scrolled ? "bg-paper/90 backdrop-blur-xl border-rule/80" : "border-transparent")}>
           <Logo />
           <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/50 p-1 backdrop-blur-md lg:flex" aria-label="Main">
             {NAV.map((n) => <NavPill key={n.href} item={n} on={path.startsWith(n.href)} idp="top" />)}
@@ -196,7 +194,7 @@ export function AppShell({ children, admin = false, wide = false }: { children: 
                   <p className="mb-2 flex items-center gap-2 px-2 text-xs font-semibold text-margin"><Shield size={13} /> Administration</p>
                   <div className="grid grid-cols-2 gap-1">{ADMIN_NAV.map(([href, label]) => (
                     <Link key={href} href={href} onClick={() => setOpen(false)} className={cn("group flex items-center gap-2 rounded-xl px-2 py-1.5 text-[13px]", path === href ? "bg-margin/15 text-ink" : "text-ink-2")}>
-                      <Dot color={path === href ? "#ff6fae" : "#8a92c0"} size={6} />{label}</Link>))}</div>
+                      {label}</Link>))}</div>
                 </div>)}
               <div className="mt-5 flex items-center justify-between border-t border-rule pt-4 text-sm">
                 <span className="text-ink-2">{user.usage.limit - user.usage.remaining} of {user.usage.limit} reviews used</span>
