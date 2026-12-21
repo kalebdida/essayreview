@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
-from app.analysis.engine import VAGUE_RE, run_review
+from app.analysis.engine import GENERIC_QUESTION, TEMPLATE_QUESTION_RE, VAGUE_RE, run_review
 from app.analysis.modes import MODES
 from app.analysis.grounding import adds_unsupported_detail, content_words, invented_names, invented_referents, strip_invented_examples, vocab
 from app.config import get_settings
@@ -207,7 +207,14 @@ def score(fx: dict, out: dict) -> dict:
     # 10. Actionability: line notes give a rewrite or a question; recommendations point at a place in the essay.
     lcs = r.get("line_comments", [])
     recs = r.get("recommendations", [])
-    act = [bool(c.get("suggestion") or c.get("question")) for c in lcs] + \
+    # A question counts once per report, and the prompt's own example question (or the fallback) doesn't count at all.
+    seen_q, qs_ok = set(), []
+    for c in lcs:
+        q = re.sub(r"\W+", " ", (c.get("question") or "").lower()).strip()
+        ok_q = bool(q) and q not in seen_q and not TEMPLATE_QUESTION_RE.search(c.get("question") or "")
+        seen_q.add(q)
+        qs_ok.append(ok_q and c.get("question") != GENERIC_QUESTION)
+    act = [bool(c.get("suggestion")) or ok_q for c, ok_q in zip(lcs, qs_ok)] + \
           [bool(re.search(r"\bP\d+\b", x["action"]) or re.search(r"['\"“‘][^'\"”’]{6,}['\"”’]", x["action"])) for x in recs]
     dims["actionability"] = {"score": round(sum(act) / len(act), 2) if act else 0.0, "detail": f"{sum(act)}/{len(act)} notes give a rewrite/question or point to a paragraph"}
 

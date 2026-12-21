@@ -302,3 +302,16 @@ def test_template_and_repeated_questions_are_removed():
     out, stats = validate_report(rep, ESSAY, set())
     assert all(TEMPLATE not in (c.get("question") or "") for c in out["line_comments"] for TEMPLATE in ["actually said, seen"])
     assert stats["questions_repeated"] == 1
+
+
+def test_requirement_cannot_be_met_while_a_critique_says_it_is_missing():
+    rep = base_report(
+        weaknesses=[{"point": "The essay lacks any specific academic resource at Hollis, which the prompt requires.", "quote": "", "priority": "critical"}],
+        prompt_analysis={"central_question": "Why Hollis?", "requirements": [
+            {"requirement": "Describe one specific academic resource at Hollis you would use", "addressed": "yes", "evidence_quote": ""},
+            {"requirement": "Connect it to your past experience", "addressed": "yes", "evidence_quote": ""}]})
+    out, stats = validate_report(rep, ESSAY, set(), context="Why are you interested in Hollis?")
+    a, b = out["prompt_analysis"]["requirements"]
+    assert a["addressed"] == "partly" and a["note"]
+    assert b["addressed"] == "yes"
+    assert stats["requirements_contradicted"] == 1

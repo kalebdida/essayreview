@@ -135,6 +135,8 @@ def _lower(a: str, b: str) -> str:
 
 
 GENERIC_QUESTION = "This passage needs a detail only you know. What actually happened here, in your own words?"
+LACKS_RE = re.compile(r"\b(lack|lacks|lacking|does not|doesn't|do not|missing|absent|no specific|without|fails? to|never)\b", re.I)
+REQ_GENERIC = {"essay", "describe", "explain", "discuss", "student", "your", "would", "should", "must", "the", "and", "how", "what", "why", "with", "that", "this", "about"}
 # The worked example in prompt rule 7; small models copy it verbatim instead of asking about the passage.
 TEMPLATE_QUESTION_RE = re.compile(r"actually said,? seen,? or decided", re.I)
 
@@ -145,7 +147,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     context: other student-written text (prompt, institution, notes) whose names are not invented.
     Items that survive get confidence "high" or "medium". Items with low confidence are moved to
     result["uncertain"] so they are never presented as authoritative."""
-    from .grounding import (adds_unsupported_detail, correction_is_minimal, is_style_explanation, fix_paragraph_ref, inner_quotes, invented_names, invented_referents,
+    from .grounding import (vocab, adds_unsupported_detail, correction_is_minimal, is_style_explanation, fix_paragraph_ref, inner_quotes, invented_names, invented_referents,
                             misquotes, strip_invented_examples)
     from .prompts import strip_labels
     stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": [], "generic_dropped": 0,
@@ -359,6 +361,15 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
                 req["evidence_quote"] = ""
             if r is False and req.get("addressed") == "yes":
                 req["addressed"] = "partly"  # claimed evidence that isn't in the essay can't prove the requirement is met
+            # The report must agree with itself: a requirement can't be "met" while a critique says the essay lacks it.
+            if req.get("addressed") == "yes":
+                rq = {w for w in vocab(req.get("requirement", "")) if len(w) >= 4} - REQ_GENERIC
+                for w in out["weaknesses"]:
+                    if LACKS_RE.search(w["point"]) and len(rq & vocab(w["point"])) >= 2:
+                        req["addressed"] = "partly"
+                        req["note"] = "MARGIN's own notes say this is missing or thin, so it can't confirm the requirement is met. Check it yourself."
+                        stats["requirements_contradicted"] = stats.get("requirements_contradicted", 0) + 1
+                        break
 
     kept = []
     for rec in out["recommendations"]:

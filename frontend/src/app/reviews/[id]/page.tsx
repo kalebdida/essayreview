@@ -512,7 +512,7 @@ export default function ReviewReport() {
                   <p className="text-[15px]"><span className="font-semibold">The question being asked: </span>{res.prompt_analysis.central_question}</p>
                   <ul className="space-y-3">{res.prompt_analysis.requirements.map((q: any, i: number) => (
                     <li key={i} className="flex gap-3"><Badge tone={q.addressed === "yes" ? "green" : q.addressed === "partly" ? "ochre" : "red"} className="h-fit capitalize">{q.addressed}</Badge>
-                      <div><p>{q.requirement}</p>{q.evidence_quote && <p className="mt-1 font-serif italic text-ink-2">&ldquo;{q.evidence_quote}&rdquo;</p>}</div></li>))}</ul>
+                      <div><p>{q.requirement}</p>{q.evidence_quote && <p className="mt-1 font-serif italic text-ink-2">&ldquo;{q.evidence_quote}&rdquo;</p>}{q.note && <p className="mt-1 text-xs text-ink-3">{q.note}</p>}</div></li>))}</ul>
                   {res.prompt_analysis.incomplete_answer_would_miss && <p className="text-ink-2"><span className="font-semibold text-ink">An incomplete answer would miss: </span>{res.prompt_analysis.incomplete_answer_would_miss}</p>}
                 </div>
               </Section>}
