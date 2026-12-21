@@ -210,12 +210,29 @@ def test_spelling_and_usage_rules_never_become_lessons():
     concrete = ("Prefer the concrete", "General and vague words leave nothing definite.", "Choose the specific, concrete word over the general or abstract one.",
                 "Prefer the specific to the general, the definite to the vague, the concrete to the abstract.")
     assert verdict(*concrete) == "live"
-    assert verdict(*concrete, category="mechanics") == "drop"
+    # models mislabel craft advice as mechanics, so the words decide, not the label
+    assert verdict(*concrete, category="mechanics") == "live"
+    assert card_category({"category": "mechanics", "name": "Return to the opening", "problem": "The ending announces a lesson.", "guidance": "Show what is different."}) == "ending"
+    assert verdict("Keep things together", "Definite words are broken up.", "Write the general before the definite and the vague.", concrete[3], category="mechanics") == "drop"
     # the category decides which reviews a lesson reaches, so it has to fit the words
     assert card_category({"category": "prompt_fulfillment", "name": concrete[0], "problem": concrete[1], "guidance": concrete[2]}) == "structure"
     assert card_category({"category": "prompt_fulfillment", "name": "Answer the question", "problem": "The prompt is ignored.", "guidance": "Say it early."}) == "prompt_fulfillment"
     assert skippable("Contents") and skippable("On Writing › VI. Spelling") and skippable("On Writing › The Full Project Gutenberg License")
     assert not skippable("The Glossary of Happiness › Finding a subject") and not skippable("Taking poetic license")
+
+
+def test_a_faithful_rewording_passes_on_meaning_when_few_words_match(monkeypatch):
+    from app.knowledge import read
+    passage = "Return to an object, a place or a habit from the opening and show what is different now."
+    card = {"name": "Bring the start back", "problem": "Endings feel detached.", "category": "ending", "evidence": passage,
+            "guidance": "Revisit a key element of your first lines and highlight the contrast between then and today."}
+    read._vectors.clear()
+    monkeypatch.setattr(read, "embed_sync", lambda texts, kind="document": [[1.0, 0.0] for _ in texts])
+    assert read.check_card(card, passage)[0] == "live"
+    read._vectors.clear()
+    monkeypatch.setattr(read, "embed_sync", lambda texts, kind="document": [[1.0, 0.0] if t == passage else [0.0, 1.0] for t in texts])
+    assert read.check_card(card, passage) == ("drop", "says something the passage doesn't")
+    read._vectors.clear()
 
 
 # ---------- accepted essays ----------

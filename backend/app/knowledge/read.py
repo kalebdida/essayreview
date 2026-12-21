@@ -21,16 +21,21 @@ from .embed import embed_sync
 PASSAGE_WORDS = 1300  # per model call; leaves room for the answer inside the review context window
 CARDS_PER_PASSAGE = 3
 DUPLICATE = 0.80  # cosine similarity of two cards; measured: rewordings 0.78-0.88, different advice at most 0.79
+SAME_IDEA = 0.80  # a lesson against its own supporting sentence; measured: 15 of 24 true pairs reach it, 99% of wrong pairs stay at or below 0.76
 SKIP_SECTION = re.compile(r"\b(copyright|contents|index|bibliography|references|acknowledge?ments?|about the authors?|also by|dedication|praise for|endnotes|"
                           r"permissions|colophon|glossary|gutenberg|terms of use|spellings?|misspell\w*|misused|punctuation|capitali[sz]ation|typography)\b", re.I)
 MECHANICS = re.compile(r"\b(?:mis)?spell(?:s|ed|ing)?\b|\bhyphen|\bapostrophe|\bpossessive|\bcommas?\b|\bsemi-?colon|\bcolons?\b|\bpunctuat|\bcapitali[sz]|\b(?:lower|upper)-?case|"
                        r"\bconsonant|\bvowel|\bsyllab|\bsilent e\b|\babbreviat|\bitalic|\bquotation marks?|\bfootnote|\bparticipial|\bplurals?\b|\bprefix|\bsuffix|"
-                       r"\b(?:two|separate|single) words?\b", re.I)
+                       r"\b(?:two|separate|single) words?\b|\bnumerals?\b|\bblank lines?\b|\bheadings?\b|\bindent", re.I)
 # A category that decides where a card is used must fit what the card says; otherwise it is filed under general structure.
 CATEGORY_WORDS = {"prompt_fulfillment": r"prompt|question|\bask|assign|require|word limit|word count", "institutional_fit": r"college|school|universit|campus|program|institution",
                   "opening": r"open|begin|start|first|introduc|hook", "ending": r"\bend|last|clos|conclu|final", "concision": r"\bcut|short|brief|concis|word|trim|unnecessary|needless|remov|repeat"}
 UNSAFE = re.compile(r"\b(exaggerat|embellish|make up|made up|invent|lie|lying|fake|fabricat|pretend|plagiari|copy (?:an|the|from)|ghostwrit|"
                     r"hire (?:a|someone)|pay (?:a|someone)|guarantee|get (?:you )?(?:in|accepted|admitted)|chances)\w*", re.I)
+# Small models also say "mechanics" about real craft advice, so that label alone decides nothing: the words do.
+CRAFT_WORDS = [("ending", r"\bending|last (?:sentence|paragraph|line)|conclu|closing"), ("opening", r"\bopening|first (?:sentence|paragraph|line)|introduc"),
+               ("specificity", r"\bdetails?\b|specific|concrete|\bexamples?\b"), ("narrative", r"\bscenes?\b|\bstor(?:y|ies)\b|\bmoments?\b|anecdote"),
+               ("reflection", r"reflect|insight|\blesson|\bmeaning\b"), ("voice", r"\bvoice\b|\btone\b"), ("structure", r"\bparagraph|structur|transition")]
 CATEGORIES = [d for d in DIMENSIONS if d != "technical"] + ["mechanics"]
 SCHEMA = {"type": "object", "properties": {"cards": {"type": "array", "maxItems": CARDS_PER_PASSAGE, "items": {"type": "object", "properties": {
     "evidence": {"type": "string"}, "name": {"type": "string"}, "category": {"type": "string", "enum": CATEGORIES},
@@ -40,7 +45,7 @@ SYSTEM = f"""You read books and articles about writing and note down the craft a
 For each piece of advice (at most {CARDS_PER_PASSAGE}, the most useful ones):
 - evidence: copy one sentence from the passage, word for word, that gives this advice.
 - name: the advice in 3 to 8 words.
-- category: the part of an essay it is about. Use "mechanics" for any rule about spelling, punctuation, grammar, word usage or formatting.
+- category: the part of an essay it is about. Use "mechanics" only for rules about spelling, punctuation, grammar or formatting, never for advice about openings, endings, detail or cutting.
 - problem: one sentence, the weakness in a draft this advice fixes.
 - guidance: one or two sentences telling the student what to do. Use your own words; no example sentences, no quotations.
 Prefer advice about what to write and how to shape it: subject, detail, structure, reflection, voice.
@@ -80,13 +85,13 @@ def check_card(card: dict, passage: str) -> tuple[str, str]:
         return "drop", "supporting passage not found in the source"
     if len(guidance.split()) < 6 or not name or len(name.split()) > 14:
         return "drop", "too thin to be useful"
-    if card.get("category") == "mechanics" or MECHANICS.search(own):
+    if MECHANICS.search(own) or not card_category(card):
         return "drop", "a spelling, punctuation or usage rule"
     if _copied_run(advice, passage):
         return "drop", "copies the source's wording"
     known = {_stem(w) for w in content_words(passage)}
     words = {_stem(w) for w in content_words(own)}
-    if len(words & known) < 0.35 * len(words):
+    if len(words & known) < 0.35 * len(words) and not is_duplicate(f"{name}. {guidance}", [evidence], SAME_IDEA):
         return "drop", "says something the passage doesn't"
     if _names(advice) or {n for n in _numbers(own) if n not in ("one", "two", "first")}:
         return "draft", "mentions a name or number"
@@ -97,10 +102,14 @@ def check_card(card: dict, passage: str) -> tuple[str, str]:
     return "live", ""
 
 
-def card_category(card: dict) -> str:
-    want = CATEGORY_WORDS.get(card["category"])
-    text = " ".join(str(card.get(k, "")) for k in ("name", "problem", "guidance"))
-    return card["category"] if not want or re.search(want, text, re.I) else "structure"
+def card_category(card: dict) -> str | None:
+    """Where the card belongs, going by its words when the model's label doesn't fit. None: a rule about mechanics, not craft."""
+    label, text = card.get("category", ""), " ".join(str(card.get(k, "")) for k in ("name", "problem", "guidance"))
+    if label in CATEGORY_WORDS and not re.search(CATEGORY_WORDS[label], text, re.I):
+        return "structure"
+    if label == "mechanics":
+        return next((c for c, words in CRAFT_WORDS if re.search(words, text, re.I)), None)
+    return label or "structure"
 
 
 _vectors: dict[str, list[float]] = {}  # card text → embedding; small, and rebuilt on demand
@@ -113,13 +122,13 @@ def _embed_cached(texts: list[str]) -> list[list[float]]:
     return [_vectors[t] for t in texts]
 
 
-def is_duplicate(text: str, others: list[str]) -> bool:
+def is_duplicate(text: str, others: list[str], threshold: float = DUPLICATE) -> bool:
     import numpy as np
     if not others:
         return False
     v = np.asarray(_embed_cached([text] + others), dtype=np.float32)
     v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-9
-    return bool((v[1:] @ v[0]).max() >= DUPLICATE)
+    return bool((v[1:] @ v[0]).max() >= threshold)
 
 
 def _pages(chunks) -> str:

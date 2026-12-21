@@ -29,6 +29,8 @@ These rules check where a lesson came from. They can't judge whether it is good 
 
 Technique labels on accepted essays are the model's opinion, and it leans towards saying yes: in our test it also found techniques in deliberately weak essays. Read "seen in 7 of 12" as a rough count of common habits, not as proof of what gets people admitted.
 
+Keep the default model (`qwen3:4b`) for this. The smaller one reads faster, but it sometimes gives a lesson a name that contradicts its advice.
+
 To review every lesson before it is used, turn off **auto_cards** in Admin → Settings. New lessons then wait as drafts.
 
 ## Rights
