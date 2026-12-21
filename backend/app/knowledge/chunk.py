@@ -1,7 +1,18 @@
 """Section-aware overlapping chunking. Chunks never cross a top-level section boundary."""
+import re
 from dataclasses import dataclass
 
 from .extract import Block
+
+# Sections with nothing to teach a student writer: no lessons are read from them and reviews don't look them up.
+SKIP_SECTION = re.compile(r"\b(copyright|contents|index|bibliography|references|acknowledge?ments?|about the authors?|also by|dedication|praise for|endnotes|"
+                          r"permissions|colophon|glossary|gutenberg|terms of use|spellings?|misspell\w*|misused|punctuation|capitali[sz]ation|typography)\b", re.I)
+
+
+def skippable(section: str) -> bool:
+    """Front and back matter, and lists of spelling or usage. The first level is often the book's own title, so it counts only when it stands alone."""
+    parts = (section or "").split(" › ")
+    return any(SKIP_SECTION.search(p) for p in (parts[1:] or parts))
 
 
 @dataclass

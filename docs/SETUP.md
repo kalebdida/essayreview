@@ -115,6 +115,6 @@ Essay text is not written to these logs. Request logs contain URLs, which carry 
 | A review fails with "Model 'qwen3:4b' is not installed" | `ollama pull qwen3:4b` |
 | A review fails with "didn't produce a valid report after two attempts" | The model's output failed validation twice. Nothing was saved, and the review isn't counted against the quota. Run it again. If it keeps happening with `qwen3:1.7b`, switch back to `qwen3:4b` (Admin → Models). |
 | Reviews are very slow | Make sure only one review runs at a time and no other heavy program is using the CPU. The first review after a restart also loads the model (10–60 s). See PERFORMANCE.md. |
-| The machine runs out of memory | Use `qwen3:1.7b` for proofreading and grammar, or close other apps. qwen3:4b needs about 4–5 GB while it is loaded. |
+| The machine runs out of memory | If you start Ollama yourself, start it with `LLAMA_ARG_CACHE_RAM=0 ollama serve`. Otherwise it keeps up to 8 GB of past prompts in memory. (`start.sh` and the server setup already do this.) You can also use `qwen3:1.7b` for proofreading and grammar, or close other apps. qwen3:4b needs about 4–5 GB while it is loaded. |
 | `Frontend build failed` | Read `backend/data/logs/frontend-build.log`. Delete `frontend/.next` and retry. |
 | `--check` says "Database migrations pending" | Run `./start.sh`, which applies them, or `cd backend && .venv/bin/alembic upgrade head`. |

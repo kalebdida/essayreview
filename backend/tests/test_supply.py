@@ -1,4 +1,6 @@
 """The supplier inbox: raw files in, reading and studying automatic, nothing private leaking out."""
+import asyncio
+import functools
 import io
 import json
 import zipfile
@@ -10,8 +12,9 @@ from app.db import SessionLocal
 from app.knowledge import ingest
 from app.knowledge.extract import extract, ocr_available
 from app.knowledge.metadata import guess
+from app.knowledge.retrieve import search
 from app.llm.base import LLMResult, LLMUnavailable
-from app.models import ExampleAnnotation, ExampleEssay, KnowledgeSource, PrincipleCard, Review, User
+from app.models import ExampleAnnotation, ExampleEssay, KnowledgeChunk, KnowledgeSource, PrincipleCard, Review, User
 from app.services import worker
 
 from .conftest import make_user
@@ -20,6 +23,7 @@ CHAPTER = ("When you revise, look for the sentence that explains what the scene 
            "from what a character does with their hands. ") + "Good revision is patient work and it rewards several short sessions over a single long one. " * 12
 
 
+@functools.cache  # ZIP files embed the time: building one twice wouldn't give the same bytes
 def epub(title="Quiet Revisions", author="Mara Ellery", encrypted=False):
     b = io.BytesIO()
     with zipfile.ZipFile(b, "w") as z:
@@ -44,7 +48,10 @@ def zipped(files):
 
 class FakeModel:
     def __init__(self, *answers):
-        self.answers, self.seen = list(answers), []
+        self.answers, self.seen, self.up = list(answers), [], True
+
+    async def health(self):
+        return {"ok": self.up}
 
     async def generate(self, system, user, **kw):
         self.seen.append(user)
@@ -86,6 +93,7 @@ def drain(db, n=60):
 
 
 def use(monkeypatch, model):
+    monkeypatch.setattr("app.services.worker.get_provider", lambda *a: model)
     monkeypatch.setattr("app.knowledge.read.get_provider", lambda: model)
     monkeypatch.setattr("app.knowledge.study.get_provider", lambda: model)
     return model
@@ -188,6 +196,19 @@ def test_reading_waits_for_reviews_and_survives_a_missing_model(client, admin_h,
     with pytest.raises(LLMUnavailable):
         worker.step(quiet)
     assert find()["state"] == "working" and "Waiting for the language model" in find()["message"]
+    # reviews look up a book's advice, but not its spelling lists
+    ids = [c.id for c in quiet.query(KnowledgeChunk).filter_by(source_id=sid)]
+    quiet.query(KnowledgeChunk).filter_by(id=ids[-1]).update({"section": "Waiting › VI. Spelling"})
+    quiet.commit()
+    for craft_only in (False, True):
+        found = {r["section"] for r in search(quiet, "revision patient work", 6, semantic=False, craft_only=craft_only)}
+        assert ("Waiting › VI. Spelling" in found) is not craft_only
+    fake.up = False
+    with pytest.raises(LLMUnavailable):
+        worker.step(quiet)
+    assert "Waiting for the language model" in find()["message"]
+    fake.up, fake.answers = True, [asyncio.CancelledError(), {"cards": [GOOD]}]  # it is back, but a review interrupts
+    assert worker.step(quiet) is False and find()["message"].startswith("Reading")
     drain(quiet)
     quiet.expire_all()
     assert quiet.get(KnowledgeSource, sid).read_status == "done"

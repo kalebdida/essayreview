@@ -8,6 +8,11 @@ cd "$(dirname "$0")/.."
 [ "$(id -u)" = 0 ] || { echo "Run this with sudo."; exit 1; }
 mem=$(awk '/MemTotal/{print int($2/1024/1024)}' /proc/meminfo)
 [ "$mem" -ge 7 ] || { echo "This server has ${mem} GB of memory. The language model needs 8 GB."; exit 1; }
+if [ "$mem" -lt 12 ] && [ -z "$(swapon --show --noheadings)" ] && [ ! -e /swapfile ]; then
+  echo "Adding 4 GB of swap, so updates don't run out of memory"
+  if fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile; then echo "/swapfile none swap sw 0 0" >> /etc/fstab
+  else rm -f /swapfile; echo "Could not add swap. Continuing without it."; fi
+fi
 if ! command -v docker >/dev/null; then echo "Installing Docker"; curl -fsSL https://get.docker.com | sh; fi
 
 if [ ! -f .env ]; then

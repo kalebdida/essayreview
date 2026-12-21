@@ -11,10 +11,12 @@ from sqlalchemy import select
 
 from ..db import SessionLocal
 from ..llm.base import LLMUnavailable
+from ..llm.registry import get_provider
 from ..models import ErrorLog, ExampleEssay, KnowledgeSource, Review
 
 log = logging.getLogger("margin.worker")
 IDLE_SECONDS = 5
+WAITING = "Waiting for the language model to start"
 RETRY_SECONDS = 20  # when the model server can't be reached
 _wake = threading.Event()
 _stop = threading.Event()
@@ -54,6 +56,11 @@ def step(db) -> bool:
 
 def _model_step(db, row, fn, status_col, note_col, where) -> bool:
     try:
+        if getattr(row, note_col) == WAITING:  # it was down last time; once it answers, stop saying so
+            if not asyncio.run(get_provider().health()).get("ok"):
+                raise LLMUnavailable("still down")
+            setattr(row, note_col, "")
+            db.commit()
         asyncio.run(fn(db, row, reviews_first))
         return True
     except asyncio.CancelledError:  # a review came in; the same passage is read again afterwards
@@ -61,7 +68,7 @@ def _model_step(db, row, fn, status_col, note_col, where) -> bool:
         return False
     except LLMUnavailable:  # model not running or not installed: keep the work queued (/admin/models shows the technical reason)
         db.rollback()
-        setattr(row, note_col, "Waiting for the language model to start")
+        setattr(row, note_col, WAITING)
         db.commit()
         raise
     except Exception as e:  # noqa: BLE001

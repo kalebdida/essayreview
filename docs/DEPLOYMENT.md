@@ -16,7 +16,7 @@ git clone https://github.com/kalebdida/marginai && cd marginai
 sudo ./deploy/install.sh yourdomain.com you@example.com     # or "" instead of the domain to use sslip.io
 ```
 
-It installs Docker, writes `.env` with random secrets (readable only by root), starts everything, downloads the models (about 4 GB), schedules a nightly backup, and checks that the site answers over HTTPS before it says so. At the end it prints the owner's sign-in. Change that password in **Settings**.
+It installs Docker, adds 4 GB of swap if the server has less than 12 GB of memory and none yet, writes `.env` with random secrets (readable only by root), starts everything, downloads the models (about 4 GB), schedules a nightly backup, and checks that the site answers over HTTPS before it says so. At the end it prints the owner's sign-in. Change that password in **Settings**.
 
 The email you give becomes the owner account **and** the contact address on the public privacy page. To show a different address, change `MARGIN_CONTACT_EMAIL` in `.env` and run the installer again.
 

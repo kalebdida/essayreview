@@ -109,7 +109,7 @@ OLLAMA_URL=$(envval MARGIN_OLLAMA_URL); OLLAMA_URL=${OLLAMA_URL:-http://127.0.0.
 AI_OK=0
 if ! curl -fs "$OLLAMA_URL/api/version" >/dev/null 2>&1; then
   if command -v ollama >/dev/null && [ "$MODE" != "--check" ]; then
-    note "Starting Ollama…"; (nohup ollama serve >data/logs/ollama.log 2>&1 &)
+    note "Starting Ollama…"; (LLAMA_ARG_CACHE_RAM=0 nohup ollama serve >data/logs/ollama.log 2>&1 &)
     for _ in $(seq 1 20); do curl -fs "$OLLAMA_URL/api/version" >/dev/null 2>&1 && break; sleep 1; done
   fi
 fi

@@ -9,6 +9,7 @@ from sqlalchemy import select, text
 
 from ..config import get_settings
 from ..models import KnowledgeChunk, KnowledgeSource, PrincipleCard
+from .chunk import skippable
 from .embed import embed_sync
 from .store import get_store
 
@@ -61,7 +62,7 @@ def visible_source_ids(db, include_private: bool) -> list[int]:
     return list(db.scalars(q))
 
 
-def search(db, query: str, k: int = 6, include_private: bool = False, semantic: bool = True) -> list[dict]:
+def search(db, query: str, k: int = 6, include_private: bool = False, semantic: bool = True, craft_only: bool = False) -> list[dict]:
     sids = visible_source_ids(db, include_private)
     if not sids:
         return []
@@ -77,14 +78,15 @@ def search(db, query: str, k: int = 6, include_private: bool = False, semantic: 
         fused[cid] = fused.get(cid, 0) + 1 / (60 + rank)
     for rank, (cid, _) in enumerate(kw):
         fused[cid] = fused.get(cid, 0) + 1 / (60 + rank)
-    top = sorted(fused.items(), key=lambda x: -x[1])[:k]
     out = []
-    for n, (cid, score) in enumerate(top, start=1):
+    for cid, score in sorted(fused.items(), key=lambda x: -x[1]):
+        if len(out) == k:
+            break
         ch = db.get(KnowledgeChunk, cid)
-        if not ch:
+        if not ch or craft_only and skippable(ch.section):
             continue
         src = db.get(KnowledgeSource, ch.source_id)
-        out.append({"id": f"S{n}", "chunk_id": ch.id, "source_id": src.id, "title": src.title, "author": src.author,
+        out.append({"id": f"S{len(out) + 1}", "chunk_id": ch.id, "source_id": src.id, "title": src.title, "author": src.author,
                     "publication": src.publication, "section": ch.section, "page_start": ch.page_start, "page_end": ch.page_end,
                     "rights": src.rights, "text": ch.text, "score": round(score, 4),
                     "excerpt_visible": src.rights != "reference_only",
@@ -117,7 +119,7 @@ def make_review_retriever(db):
         # Focused query: mode topic + category + the essay's opening/closing (topic signal) — not the whole essay.
         opening = " ".join(text.split()[:40])
         q = f"{m['query']} {essay.category.replace('_', ' ')} {opening}"
-        refs = await asyncio.to_thread(search, db, q, 4, False)
+        refs = await asyncio.to_thread(search, db, q, 4, craft_only=True)
         principles = await asyncio.to_thread(principles_for, db, m["dims"], m["query"], 4)
         return refs, principles
     return retrieve

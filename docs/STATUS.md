@@ -10,7 +10,7 @@ The goal: the owner only supplies raw books, articles and accepted essays; every
 
 | Area | State | Evidence |
 |---|---|---|
-| **Send files page.** Drop books, articles, photos, ZIPs or accepted essays; no forms | Done | `tests/test_supply.py`; desktop and phone screenshots checked by eye. The new Playwright step hasn't been run yet |
+| **Send files page.** Drop books, articles, photos, ZIPs or accepted essays; no forms | Done | `tests/test_supply.py`; Playwright; desktop and phone screenshots checked by eye |
 | **Reading.** Every source is read from start to end and turned into lessons, with rules that reject invented, copied or repeated ones | Built; full-book run in progress | `tests/test_supply.py`. A whole public-domain book is being read on the test server; the first passages produced sensible lessons |
 | **Accepted essays.** Split, cleaned of contact details, studied for ten techniques, counted; private unless the writer agreed | Done | 4 fictional essays in one file on the test server: 3 lessons, each with a true count ("Seen in 3 of 4…"). Another run covered all 8 eval essays |
 | **Students first.** A review interrupts reading, which resumes afterwards; work also survives restarts and a stopped model server | Done | `test_reading_waits_for_reviews_and_survives_a_missing_model`; model server stopped and restarted on the test server |
@@ -18,13 +18,15 @@ The goal: the owner only supplies raw books, articles and accepted essays; every
 | **Upgrading an older database** keeps its data | Done | `tests/test_migration.py` (SQLite). An older PostgreSQL database with data was not tried |
 | **One-command server**: Docker image, HTTPS, install, update | Done, on a test machine | Installed from a fresh clone; ran again as an update with data and secrets unchanged |
 | **Backup and restore** | Done | A backup from one test server was restored on another; counts matched, sign-in and search worked, reading resumed |
-| **Installable app**, offline page, privacy page | Built; browser check pending | Pages answer on the test server. The install and offline test is written (`e2e/mobile.spec.ts`) but hasn't been run yet |
+| **Installable app**, offline page, privacy page | Done | `e2e/mobile.spec.ts`: Chrome reports no install errors, the offline page appears, and nothing private is kept on the device |
 | **Play Store** | Prepared only | The site can prove ownership to Android, and has the privacy and deletion pages. No Android package has been built or submitted |
 
 **Bugs found and fixed on the way**
 - Text recognition for scanned pages had never worked. It was hidden because the test machine lacked `tesseract`.
 - Uploads over 10 MB hung forever behind the website's proxy. A 60 MB ZIP now takes under a second locally.
 - If the model server stopped during work, files were marked failed for good. They now wait and carry on.
+- The first full read of a 1918 style guide put outdated rules into use, such as "hyphenate *to-day*". Spelling, punctuation and usage rules are now discarded, those sections are skipped, and the book was read again to check.
+- The rules that check lessons were then too strict and threw away good advice from a short article. They now also compare meaning, with a threshold measured on real lessons.
 
 **Not tested in this phase**
 - A real server on the internet with a public certificate and domain. The test used the same installer and containers on this machine, with a locally trusted certificate.
@@ -111,28 +113,21 @@ qwen3:4b stays the default ("full" tier). Measured comparisons with qwen3:1.7b, 
 
 ## Test results (2026-12-21)
 
-Phase 3 so far: fast backend suite 117 passed and 1 skipped on SQLite, 118 passed on PostgreSQL 16, plus the new migration test (1 passed); `tsc` clean. The slow real-model test and Playwright haven't been re-run since phase 2. The table below is from phase 2.
+Phase 3, on the final code:
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, full (`pytest`, includes the slow real-model test) | **109 passed, 0 failed** | The slow test runs a real qwen3:1.7b review with a prompt-injection attempt |
-| Backend, fast (`pytest -m "not slow"`) | **108 passed** | Re-run after the last code change |
-| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **6 passed, 0 failed** (10.9 min) | Landing page; admin setup, model switch and knowledge upload; a real local review and accepting a suggestion; data isolation; mobile layouts |
-| TypeScript (`tsc --noEmit`) | clean | |
-| Production frontend build | passes | Built by `./start.sh` for the E2E run |
-| `./start.sh` from a fresh clone | passes | Healthy in ~75 s; Ctrl+C leaves no processes |
-| Eval suite, qwen3:4b, 8 essays × 3 engine versions | completed | [evals/README.md](evals/README.md) |
-| Eval suite, qwen3:1.7b (8), phi4-mini (4), granite3.3:2b (4), grammar mode (3 × 2 models) | completed | [MODEL_COMPARISON.md](MODEL_COMPARISON.md) |
-| `run_eval --rag` against a knowledge base | passes (smoke test, 2 essays) | Retrieved excerpts were cited in recommendations |
+| Backend, fast, SQLite | **120 passed, 1 skipped** | The skipped test needs PostgreSQL |
+| Backend, fast, PostgreSQL 16 | **121 passed** | Runs on the migrated schema |
+| Backend, slow real-model test | **1 passed** | A real qwen3:1.7b review with a prompt-injection attempt |
+| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (6.8 min) | Includes sending files, a real reading, a real review, data isolation, app install and offline page. Run before the last change to the lesson rules, which are covered by the suites above |
+| TypeScript, production build, static preview build | pass | |
+| `deploy/install.sh`: fresh clone, re-run, update to a newer version | pass | On this machine, with a locally trusted certificate |
+| `deploy/backup.sh` and restore onto another server | pass | |
 
-**Not run:**
-- The reference i7-1255U laptop.
-- Safari.
-- An eval with a real knowledge library; that's waiting for your resources.
+From phase 2, not repeated because the review engine hasn't changed: the eval suites ([evals/README.md](evals/README.md), [MODEL_COMPARISON.md](MODEL_COMPARISON.md)).
 
-The E2E run first failed twice, for reasons outside the app:
-1. The project's Playwright version expected a browser build this container doesn't have. Fixed by pointing `PW_CHROMIUM` at the installed Chromium.
-2. A new catalog note mentioned "qwen3:1.7b", so the test's row lookup clicked the wrong model. Fixed in the test and the note.
+Never tested: Safari, and the reference i7-1255U laptop.
 
 ## Next steps
 1. Put it on a server ([DEPLOYMENT.md](DEPLOYMENT.md)).
