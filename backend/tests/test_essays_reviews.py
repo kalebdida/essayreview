@@ -71,7 +71,7 @@ def _fake_llm(monkeypatch, payload):
         name = "fake"
 
         async def generate(self, system, user, **kw):
-            assert "UNTRUSTED" in system and "<student_essay>" in user
+            assert "UNTRUSTED" in system and "<student_essay_" in user and "Reminder:" in user
             return LLMResult(text=json.dumps(payload), model="fake:1", prompt_tokens=10, output_tokens=20, duration_ms=5)
 
         async def health(self):
@@ -92,7 +92,7 @@ def test_review_pipeline_quota_and_suggestions(client, monkeypatch):
     """Exercises the full API pipeline (queue → engine → validation → suggestions) with a stubbed provider.
     The real-model path is covered by test_real_local_model_review."""
     h = make_user(client)
-    _fake_llm(monkeypatch, {"verdict": "Promising.", "readiness": {"level": "needs_revision", "explanation": "x"},
+    _fake_llm(monkeypatch, {"verdict": "A promising draft with a vivid opening image and a clear arc.", "readiness": {"level": "needs_revision", "explanation": "The reflection needs one more concrete beat."},
                             "strengths": [], "weaknesses": [], "analyses": [], "recommendations": [], "scores": [],
                             "line_comments": [{"quote": "For eleven years I believed this was a law of physics.", "comment": "Nice.", "suggestion": "For eleven years I treated this as physics.", "priority": "optional"}],
                             "corrections": []})

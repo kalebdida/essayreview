@@ -27,6 +27,16 @@ def _extract_json(raw: str) -> dict:
         return json.loads(m.group())
 
 
+def _sanity(report: ReviewReport) -> None:
+    """Reject degenerate output (e.g. an obeyed prompt-injection like a one-word verdict)."""
+    if len(report.verdict.split()) < 8:
+        raise ReviewError("Verdict is too short to be a genuine review.")
+    if len(report.readiness.explanation.split()) < 5:
+        raise ReviewError("Readiness explanation is missing.")
+    if not report.recommendations and not report.corrections and not report.line_comments:
+        raise ReviewError("The report contains no actionable feedback.")
+
+
 def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str]) -> tuple[dict, dict]:
     """Attach offsets to every quote; drop fabricated quotes; record what was removed."""
     stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": []}
@@ -109,6 +119,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         try:
             data = _extract_json(res.text)
             report = ReviewReport.model_validate(data)
+            _sanity(report)
             break
         except (ReviewError, ValidationError, json.JSONDecodeError) as e:
             last_err = e
@@ -118,6 +129,12 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         raise ReviewError(f"The local model returned an invalid report twice: {str(last_err)[:300]}")
     allowed = {r["id"] for r in refs} | {p["id"] for p in principles}
     result, vstats = validate_report(report, text, allowed)
+    from .prompts import detect_injection
+    inj = detect_injection(text)
+    if inj:
+        vstats["injection_phrases_detected"] = inj
+        result.setdefault("needs_verification", []).append(
+            "Your essay contains wording that looks like instructions to an AI (" + "; ".join(inj[:2]) + "). It was treated as essay text. If it's unintentional, remove it.")
     return {"result": result, "stats": stats, "validation": vstats,
             "sources": [{k: r[k] for k in r if k != "text"} | {"excerpt": r["text"][:300]} for r in refs] + principles,
             "model": res.model, "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens, "duration_ms": res.duration_ms}

@@ -157,3 +157,18 @@ def act_on_suggestion(sid: int, body: SuggestionAction, user: User = Depends(get
     s.final_text = new
     db.commit()
     return {"suggestion": suggestion_out(s), "essay": {"content_html": e.content_html, "word_count": word_count(e.content_text)}}
+
+
+@router.get("/essays/{essay_id}/suggestions")
+def essay_suggestions(essay_id: int, include_resolved: bool = False, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    e = own_essay(db, user, essay_id)
+    q = select(Suggestion).where(Suggestion.essay_id == e.id)
+    if not include_resolved:
+        q = q.where(Suggestion.status.in_(["pending", "stale"]))
+    out = []
+    for s in db.scalars(q.order_by(Suggestion.review_id.desc(), Suggestion.start)):
+        d = suggestion_out(s)
+        d["present"] = s.original in e.content_text
+        d["mode"] = (db.get(Review, s.review_id).mode)
+        out.append(d)
+    return out

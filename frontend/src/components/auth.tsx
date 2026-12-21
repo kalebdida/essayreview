@@ -1,0 +1,47 @@
+"use client";
+import { useRouter } from "next/navigation";
+import * as React from "react";
+import { api } from "@/lib/api";
+
+export type User = { id: number; email: string; name: string; role: string; onboarded: boolean; profile_consent: boolean; preferences: Record<string, string>; usage: { used: number; limit: number; remaining: number } };
+type Ctx = { user: User | null; loading: boolean; refresh: () => Promise<void>; logout: () => Promise<void> };
+const AuthCtx = React.createContext<Ctx>({ user: null, loading: true, refresh: async () => {}, logout: async () => {} });
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = React.useState<User | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const refresh = React.useCallback(async () => {
+    try { setUser(await api<User>("/auth/me")); } catch { setUser(null); } finally { setLoading(false); }
+  }, []);
+  React.useEffect(() => { refresh(); }, [refresh]);
+  const logout = async () => { await api("/auth/logout", { method: "POST" }); setUser(null); window.location.href = "/"; };
+  return <AuthCtx.Provider value={{ user, loading, refresh, logout }}>{children}</AuthCtx.Provider>;
+}
+
+export const useAuth = () => React.useContext(AuthCtx);
+
+export function useRequireAuth(opts: { admin?: boolean } = {}) {
+  const ctx = useAuth();
+  const router = useRouter();
+  React.useEffect(() => {
+    if (ctx.loading) return;
+    if (!ctx.user) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+    else if (opts.admin && ctx.user.role !== "admin") router.replace("/dashboard");
+    else if (!ctx.user.onboarded && !window.location.pathname.startsWith("/onboarding")) router.replace("/onboarding");
+  }, [ctx.loading, ctx.user, opts.admin, router]);
+  return ctx;
+}
+
+export function useFetch<T>(path: string | null, deps: unknown[] = []) {
+  const [data, setData] = React.useState<T | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const load = React.useCallback(async () => {
+    if (!path) return;
+    setLoading(true);
+    try { setData(await api<T>(path)); setError(null); } catch (e: any) { setError(e.message); } finally { setLoading(false); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, ...deps]);
+  React.useEffect(() => { load(); }, [load]);
+  return { data, error, loading, reload: load, setData };
+}
