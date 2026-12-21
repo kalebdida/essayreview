@@ -1,6 +1,8 @@
 # Setup, startup and troubleshooting
 
-MARGIN runs entirely on your own machine: a FastAPI backend, a Next.js frontend, and [Ollama](https://ollama.com) for the local model. Nothing is sent to a cloud AI service.
+**Want it online for real people? Use [DEPLOYMENT.md](DEPLOYMENT.md) instead: one command on a server.** This page is for running MARGIN on your own computer, mainly for development.
+
+Here everything runs on your machine: a FastAPI backend, a Next.js frontend, and [Ollama](https://ollama.com) for the local model. Nothing is sent to a cloud AI service.
 
 ## 1. Install the prerequisites
 
@@ -10,6 +12,7 @@ MARGIN runs entirely on your own machine: a FastAPI backend, a Next.js frontend,
 | Node.js + npm | 20 or newer | `node -v` | The LTS release from nodejs.org |
 | Ollama | Any recent version | `ollama --version` | ollama.com/download |
 | curl | Any | `curl --version` | Your package manager (used for health checks) |
+| tesseract | Optional | `tesseract --version` | `sudo apt install tesseract-ocr` or `brew install tesseract`. Needed to read scanned pages and photos. |
 
 Hardware: 16 GB RAM is recommended. A GPU is not needed. On a 4-core laptop CPU, a full review takes several minutes (see [PERFORMANCE.md](PERFORMANCE.md)).
 
@@ -59,8 +62,9 @@ If a review was running when the server stopped, it is marked "interrupted" on t
 ## 5. Database
 
 - **Default:** SQLite at `backend/data/margin.db`. There's nothing to set up.
-- **PostgreSQL:** set `MARGIN_DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/margin` in `backend/.env`, create the empty database, and run `./start.sh`. Migrations are applied automatically. To migrate by hand: `cd backend && .venv/bin/alembic upgrade head`.
-- **Backups:** copy `backend/data/` (SQLite database, uploads, vector index) while the app is stopped, or use `pg_dump` for PostgreSQL.
+- **PostgreSQL** (what the server setup uses): set `MARGIN_DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/margin` in `backend/.env`, create the empty database, and run `./start.sh`. With the pgvector extension installed, vectors are stored in the database too. Migrations are applied automatically. To migrate by hand: `cd backend && .venv/bin/alembic upgrade head`.
+- **Backups:** copy `backend/data/` (database and vector index) while the app is stopped, or use `pg_dump` for PostgreSQL. Uploaded books are stored inside the database.
+- **Moving from SQLite to PostgreSQL:** there is no automatic copy. Send your files again on the new server.
 - **Reset:** stop the app and delete `backend/data/`. Every account, essay and review is lost.
 
 ## 6. Environment variables (`backend/.env`)
@@ -70,7 +74,8 @@ If a review was running when the server stopped, it is marked "interrupted" on t
 | `MARGIN_ENV` | `development` | Set to `production` to enforce a strong secret |
 | `MARGIN_SECRET_KEY` | random (generated) | Signs login sessions. Keep it secret, and use at least 32 characters in production. |
 | `MARGIN_DATABASE_URL` | SQLite in `backend/data` | Database connection string |
-| `MARGIN_DATA_DIR` | `backend/data` | Uploads, vector index, logs, evals |
+| `MARGIN_DATA_DIR` | `backend/data` | SQLite database, vector index, logs, evals |
+| `MARGIN_VECTOR_BACKEND` | `auto` | `auto` picks pgvector on PostgreSQL and Chroma on SQLite. Also `pgvector`, `chroma`, `numpy`. |
 | `MARGIN_CORS_ORIGINS` | `http://localhost:3000` | Only needed if the API is called from another origin |
 | `MARGIN_OLLAMA_URL` | `http://127.0.0.1:11434` | Where Ollama listens |
 | `MARGIN_LLM_MODEL` | `qwen3:4b` | Default review model (admins can switch it in the app) |
@@ -85,7 +90,7 @@ If a review was running when the server stopped, it is marked "interrupted" on t
 | `MARGIN_REQUIRE_INVITE_CODE` | `false` | Require an invite code to register |
 | `MARGIN_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | unset | Create an admin on first start |
 | `MARGIN_ACCESS_TOKEN_MINUTES` | `10080` (7 days) | How long a login lasts |
-| `MARGIN_MAX_UPLOAD_MB` | `25` | Largest file accepted for essay or knowledge uploads |
+| `MARGIN_MAX_UPLOAD_MB` | `100` | Largest file accepted. The website and Caddy stop at 110 MB, so raise those too if you go higher. |
 | `MARGIN_RATE_LIMIT_PER_MINUTE` | `120` | API requests per IP address per minute (login and register are fixed at 10) |
 | `MARGIN_LLM_PROVIDER` | `ollama` | Only `ollama` is implemented. There is no cloud provider. |
 

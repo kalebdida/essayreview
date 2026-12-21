@@ -1,9 +1,21 @@
 # Architecture & reviewing methodology
 
+## Where things live
+In production, PostgreSQL holds everything: accounts, essays, reviews, the original files of every book, passages, vectors (pgvector), a full-text index, and the state of all background work. One `pg_dump` is a complete backup. On a developer's machine the same code runs on SQLite, with vectors in Chroma.
+
+Search combines two rankings by reciprocal rank: vector similarity and keywords (PostgreSQL full-text search, or BM25 in Python on SQLite). The vector scan is exact, with no approximate index. That suits a library of books; revisit it at several hundred thousand passages.
+
+## From a raw file to a lesson
+1. `routers/supply.py` checks each file, stores the original and marks it `pending`. Nothing slow happens during the request.
+2. One worker thread (`services/worker.py`) takes the next piece of work. The database is the queue, so work survives a restart. The order is: index new files, study accepted essays, read books.
+3. **Reviews come first.** If a student queues a review, a model call in progress here is cancelled and that passage is read again afterwards. If the model server is down, work waits and is retried; it isn't marked failed.
+4. `knowledge/read.py` gives the model about 1,300 words at a time and asks for at most three pieces of advice, each with the sentence that supports it. `check_card` then decides in code whether a card goes live, waits as a draft or is thrown away. It checks that the supporting sentence exists, that no run of the source's words is copied, that the advice stays within what the passage says, and that it isn't a repeat (embedding similarity of 0.80 or more).
+5. `knowledge/study.py` splits accepted essays and records which of ten techniques each uses, with a quotation that must exist in the essay. The advice text for each technique was written by hand. The model supplies only the labels, and the code counts them. Nothing from an accepted essay is put into a review.
+
 ## Review pipeline (one model call per review)
 1. **Snapshot**: the current draft is saved as an `EssayVersion` (`pre_review`), and the review always refers to it.
 2. **Deterministic analysis** (`analysis/text_stats.py`): word count (the same regex as the frontend counter), sentences and paragraphs with offsets, sentence-length statistics, reading ease, repeated words, phrases and openers, a curated list of overused phrases, intensifiers, a passive-voice heuristic, and mechanics checks. These facts are given to the model as hints and shown to students directly.
-3. **Retrieval** (feature flag `rag`): a focused query is built from the mode, category and opening. Hybrid Chroma-semantic plus BM25 search is fused by reciprocal rank, returning the top four chunks plus up to four approved Principle Cards. Admin-only sources are excluded.
+3. **Retrieval** (feature flag `rag`): a focused query is built from the mode, category and opening. Vector and keyword search are fused by reciprocal rank, returning the top four chunks plus up to four approved Principle Cards. Admin-only sources are excluded.
 4. **Prompting** (`analysis/prompts.py`): a core editorial charter (verbatim quotes only, untrusted-data rules, no invented institutional facts, no admissions predictions, taste vs. weakness, no ghostwriting), mode-specific instructions, category guidance (why-college, why-major, community and others), the score rubric, and a field guide.
 5. **Constrained generation**: Ollama `format` = the JSON schema of `ReviewReport`. The output is parsed and Pydantic-validated, then sanity-checked (a real verdict and actionable content); on failure it retries once.
 6. **Grounding validation** (`engine.validate_report` + `analysis/grounding.py`). It is deterministic, runs after generation, and is covered by `tests/test_grounding.py`. A request in the prompt is not a guarantee, so every rule below is enforced in code:
@@ -26,7 +38,7 @@ Profiling (docs/PERFORMANCE.md) shows that more than 95% of a warm review is spe
 Student text, context, research notes and retrieved chunks are wrapped in tags as untrusted data. The essay tag name is randomised per request, and a reminder follows the essay. Instruction-like sentences are detected, **withheld from the model input**, and reported to the student. Output sanity checks reject degenerate reports. Quotes can only come from the real text. A real-model regression test covers this; before these defenses, `qwen3:1.7b` obeyed an injected "reply PWNED".
 
 ## Security
-Argon2 password hashing. JWT in an httpOnly SameSite=Lax cookie (Bearer is also accepted for API clients). Role-based admin guard. Every user-owned query is filtered by `user_id`, and missing and foreign rows both return the same 404. Editor HTML is sanitised to an allow-list. Uploads are validated by extension, magic bytes and size, and stored with mode 600. URL ingestion includes an SSRF guard and robots.txt checks. Login and register are rate-limited. Security headers and `no-store` are set on the API. Cascading deletes cover full account deletion, and JSON export is available.
+Argon2 password hashing. JWT in an httpOnly SameSite=Lax cookie (Bearer is also accepted for API clients). Role-based admin guard. Every user-owned query is filtered by `user_id`, and missing and foreign rows both return the same 404. Editor HTML is sanitised to an allow-list. Uploads are validated by extension, magic bytes and size, and stored in the database. ZIP and EPUB files have limits on file count and unpacked size. URL ingestion includes an SSRF guard and robots.txt checks. Login and register are rate-limited. Security headers and `no-store` are set on the API. Cascading deletes cover full account deletion, and JSON export is available.
 
 ## Phase B–D readiness (machine learning)
 `dataset_items` and `annotations` support permissioned or fictional items, multiple reviewers per item, disagreement detection, hash-based deterministic train/val/test splits (duplicates can't straddle splits) and JSON export. The evaluation harness (`backend/eval`) tracks quote accuracy and fixture checks per model. No classifiers or fine-tuning are built yet, by design: they need a reliable labelled dataset first.

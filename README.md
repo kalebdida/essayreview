@@ -5,7 +5,19 @@ MARGIN AI is an independent, AI-powered college admissions essay review and writ
 
 > Free beta. No payments are implemented. Local inference uses real hardware, so reviews are quota-limited.
 
-## Quick start (laptop)
+## Put it online
+On a fresh Ubuntu or Debian server with 8 GB of memory:
+
+```bash
+git clone https://github.com/kalebdida/marginai && cd marginai
+sudo ./deploy/install.sh yourdomain.com you@example.com
+```
+
+This sets up the website, PostgreSQL, the language model, HTTPS and nightly backups. No domain yet? See [Deployment](docs/DEPLOYMENT.md), which also covers updates, restoring a backup and the Play Store.
+
+Then sign in and open **Admin → Send files**. Drop in books, articles and accepted essays as they are, and MARGIN reads them by itself.
+
+## Run it on your own computer (development)
 
 Requirements: Python 3.11+, Node 20+, [Ollama](https://ollama.com/download). 16 GB RAM is recommended. CPU-only works.
 
@@ -24,21 +36,22 @@ Open http://localhost:3000. **The first account you register becomes the adminis
 | FastAPI backend, SQLAlchemy models, Alembic migrations | `backend/app`, `backend/alembic` |
 | Local LLM provider abstraction (Ollama) + model catalog | `backend/app/llm` |
 | Review engine: 12 modes, deterministic text analysis, constrained JSON, quote validation, injection defenses | `backend/app/analysis` |
-| Knowledge ingestion (PDF/DOCX/TXT/MD/HTML/URL), section-aware chunking, local embeddings, Chroma vector store, hybrid BM25 + semantic retrieval | `backend/app/knowledge` |
-| Queue, quotas, feature flags, writing profile | `backend/app/services` |
+| Reading supplied files (PDF, EPUB, DOCX, HTML, text, photos, ZIP), lessons with automatic checks, accepted-essay study, meaning + keyword search on PostgreSQL | `backend/app/knowledge` |
+| Review queue, background reading worker, quotas, feature flags, writing profile | `backend/app/services` |
 | Seeded Writing Academy (38 original modules) + 12 Principle Cards (ids `C1`…) | `backend/app/seed` |
 | Evaluation harness + fictional fixtures | `backend/eval` |
-| Next.js App Router frontend (Tailwind, TipTap, R3F hero, Framer Motion) | `frontend/src` |
+| Next.js App Router frontend (Tailwind, TipTap, R3F hero, Framer Motion), installable on phones | `frontend/src` |
+| Server setup: Docker image, Compose stack, install and backup scripts | `Dockerfile`, `docker-compose.yml`, `deploy/` |
 | Tests: pytest (API/unit/integration/real-model) and Playwright (E2E + mobile) | `backend/tests`, `frontend/e2e` |
 
 ## Docs
 - [User guide](docs/USER_GUIDE.md)
-- [Knowledge management guide](docs/KNOWLEDGE_GUIDE.md): adding your resources without code
+- [Supplying books, articles and accepted essays](docs/KNOWLEDGE_GUIDE.md)
 - [Setup and troubleshooting](docs/SETUP.md): requirements, environment variables, database, common failures
 - [Model configuration guide](docs/MODELS.md) and [model comparison](docs/MODEL_COMPARISON.md)
 - [Performance report](docs/PERFORMANCE.md): where review time goes, before and after
 - [Evaluation results](docs/evals/README.md): eight fictional essays, ten dimensions, stored outputs
-- [Deployment](docs/DEPLOYMENT.md)
+- [Deployment](docs/DEPLOYMENT.md): server, backups, Play Store
 - [Architecture & methodology](docs/ARCHITECTURE.md)
 - [Project status, known issues, remaining work](docs/STATUS.md)
 

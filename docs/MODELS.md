@@ -39,7 +39,7 @@ In every mode, unambiguous mechanical errors (would of, their are, missing apost
 Admins can download catalog models, switch the active model, and run an inference test (it reports tokens/s) from the UI. Switching takes effect on the next review. Other models: `ollama pull <name>`, then select them.
 
 ## Settings (`backend/.env`)
-`MARGIN_LLM_MODEL`, `MARGIN_LLM_NUM_CTX` (8192), `MARGIN_LLM_MAX_OUTPUT_TOKENS` (3072), `MARGIN_LLM_TEMPERATURE` (0.3), `MARGIN_LLM_TIMEOUT_SECONDS` (900), `MARGIN_LLM_THINK` (false: Qwen3 "thinking" is disabled for speed), `MARGIN_OLLAMA_URL`, `MARGIN_EMBEDDING_MODEL` (`nomic-embed-text`, Apache-2.0), `MARGIN_EMBEDDING_PROVIDER` (`ollama` or `sentence-transformers`, which needs `pip install sentence-transformers`), `MARGIN_VECTOR_BACKEND` (`chroma` or `numpy`).
+`MARGIN_LLM_MODEL`, `MARGIN_LLM_NUM_CTX` (8192), `MARGIN_LLM_MAX_OUTPUT_TOKENS` (3072), `MARGIN_LLM_TEMPERATURE` (0.3), `MARGIN_LLM_TIMEOUT_SECONDS` (900), `MARGIN_LLM_THINK` (false: Qwen3 "thinking" is disabled for speed), `MARGIN_OLLAMA_URL`, `MARGIN_EMBEDDING_MODEL` (`nomic-embed-text`, Apache-2.0), `MARGIN_EMBEDDING_PROVIDER` (`ollama` or `sentence-transformers`, which needs `pip install sentence-transformers`), `MARGIN_VECTOR_BACKEND` (`auto`, `pgvector`, `chroma` or `numpy`).
 
 If you change the embedding model, run **Re-index all** in the knowledge base.
 

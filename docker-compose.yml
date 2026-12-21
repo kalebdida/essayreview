@@ -13,8 +13,8 @@ services:
     restart: unless-stopped
     environment:
       MARGIN_SECRET_KEY: "${MARGIN_SECRET_KEY:?run deploy/install.sh}"
-      MARGIN_DATABASE_URL: "postgresql://margin:${POSTGRES_PASSWORD:?run deploy/install.sh}@db/margin"
-      MARGIN_OLLAMA_URL: http://ollama:11434
+      MARGIN_DATABASE_URL: "${MARGIN_DATABASE_URL:-postgresql://margin:${POSTGRES_PASSWORD:?run deploy/install.sh}@db/margin}"
+      MARGIN_OLLAMA_URL: "${MARGIN_OLLAMA_URL:-http://ollama:11434}"
       MARGIN_LLM_MODEL: "${MARGIN_LLM_MODEL:-qwen3:4b}"
       MARGIN_CORS_ORIGINS: "https://${MARGIN_DOMAIN}"
       MARGIN_BOOTSTRAP_ADMIN_EMAIL: "${MARGIN_ADMIN_EMAIL:-}"

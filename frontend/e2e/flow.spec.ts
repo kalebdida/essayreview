@@ -55,6 +55,33 @@ test.describe.serial("MARGIN end-to-end", () => {
     await expect(page.getByText(/precise, concrete first line/)).toBeVisible();
   });
 
+  test("supplier sends a raw article and accepted essays; they are read without any forms", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(admin.email);
+    await page.getByLabel("Password").fill(admin.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/dashboard");
+    await page.goto("/admin/supply");
+    const article = "How to end an essay\n\n" + ("Many drafts end by announcing a lesson. Readers believe a change they can watch more than a change they are told about. " +
+      "Return to an object, a place or a habit from the opening and show what is different now. Cut the last sentence if it only repeats the one before it. ").repeat(3);
+    await page.getByTestId("drop-reading").setInputFiles([
+      { name: "how-to-end-an-essay.txt", mimeType: "text/plain", buffer: Buffer.from(article) },
+      { name: "old-book.mobi", mimeType: "application/octet-stream", buffer: Buffer.from("x") },
+    ]);
+    await expect(page.getByRole("listitem").filter({ hasText: "how-to-end-an-essay.txt" }).getByText("Received")).toBeVisible();
+    await expect(page.getByText(/Save it as EPUB or PDF/)).toBeVisible();
+    const book = page.getByRole("button", { name: /^how to end an essay: /i });
+    await expect(book).toBeVisible();
+    // Read to the end by the real local model, with nothing else to click.
+    await book.click();
+    await expect(page.getByRole("button", { name: "Read again" })).toBeVisible({ timeout: 8 * 60_000 });
+    // Two essays in one file stay private by default, and wait their turn behind student reviews.
+    await page.getByTestId("drop-essays").setInputFiles({ name: "accepted.txt", mimeType: "text/plain", buffer: Buffer.from(`Essay 1\n\n${ESSAY}\n\nEssay 2\n\n${ESSAY.replace(/rice/g, "bread").replace(/grandmother/g, "uncle")}`) });
+    await expect(page.getByText("2 essays added.")).toBeVisible();
+    await expect(page.getByText("Private", { exact: true })).toHaveCount(2);
+    await page.screenshot({ path: "test-results/supply.png", fullPage: true });
+  });
+
   test("student writes, autosaves, runs a real local review, accepts a suggestion", async ({ page }) => {
     await register(page, student, "Student");
     await page.getByPlaceholder(/e.g. The rice essay/).fill("The rice essay");
@@ -102,8 +129,8 @@ test.describe.serial("MARGIN end-to-end", () => {
     await page.waitForURL("**/dashboard");
     await page.goto("/admin");
     await page.waitForURL("**/dashboard");
-    const res = await page.request.get("/api/admin/users");
-    expect(res.status()).toBe(403);
+    for (const url of ["/api/admin/users", "/api/supply"]) expect((await page.request.get(url)).status()).toBe(403);
+    expect(JSON.stringify(await (await page.request.get("/api/examples")).json())).not.toContain("Accepted essay"); // supplied essays stay private
     await page.goto("/academy/openings");
     await expect(page.getByRole("heading", { name: "Openings" })).toBeVisible();
     await page.getByRole("button", { name: "Mark complete" }).click();

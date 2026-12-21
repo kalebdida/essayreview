@@ -1,45 +1,62 @@
-# Knowledge management guide (no code required)
+# Supplying books, articles and accepted essays
 
-Everything happens in **Admin → Knowledge base** (`/admin/knowledge`).
+You send files. MARGIN opens them, reads them and starts using what it learns. There are no forms to fill in.
 
-## Adding a resource
-1. Drop a file (PDF, DOCX, TXT, Markdown, HTML; up to 25 MB by default) **or** switch to *Article URL*.
-2. Fill in the metadata: title, author, publication, date, source URL, categories, tags and notes.
-3. **Choose usage rights honestly:**
-   | Rights | Effect |
-   |---|---|
-   | Public domain / Openly licensed / Permission granted / Owner-created | Used in reviews; excerpts can be shown to students |
-   | Reference only | Used to inform reviews; **excerpts are hidden** from students |
-   | Private research | Forced to *admin only*: never retrieved for students |
+## Send files (`/admin/supply`)
+Sign in as the owner and open **Admin → Send files**. Drop files on one of the two panels, or choose them:
 
-   Buying a book does not by itself authorise putting it into a commercial product.
-4. Click **Add**. Processing runs automatically: validation → extraction → cleanup → section-aware chunking (about 220 words with overlap, never crossing section boundaries) → local embeddings (`nomic-embed-text`) → Chroma vector store. Progress is shown live.
+**Books and articles.** PDF, EPUB, Word (`.docx`), saved web pages, plain text, Markdown, photos of pages (`.png`, `.jpg`), or a ZIP of up to 300 files. Up to 100 MB each. For each file, MARGIN:
+1. finds the title and author in the file itself, and leaves the author blank if it can't tell;
+2. pulls out the text, using text recognition for scanned pages;
+3. makes it searchable, usually within a minute or two;
+4. reads it from start to end and writes down the advice it finds as **lessons** (Principle Cards).
 
-URL ingestion fetches a **single** page, respects robots.txt, refuses login- or pay-walled pages and private network addresses, and requires you to confirm that you have permission. It never crawls.
+The book's spine on **Your shelf** fills with colour as it is read. Choose it to see how many lessons came out.
 
-## Inspecting a source
-Open a source to see:
-- **Extraction report**: pages without extractable text (likely scanned), flattened tables, and removed header or footer fragments. A source with incomplete extraction is marked **partial**, never silently "ready."
-- **Headings and sections**, with page numbers where available.
-- **Every chunk**, with its section path, page range and token estimate.
-- **Reprocess** or **Reprocess with OCR**. OCR needs `tesseract` installed locally (`apt install tesseract-ocr` / `brew install tesseract`). The source records whether OCR was used.
-- **Delete** removes the file, chunks and vectors.
+**Accepted essays.** One per file, or many in one file under headings such as "Essay 1". MARGIN splits them, drops commentary such as "Why this essay works", removes name labels, emails and phone numbers, and notes which of ten writing techniques each one uses. When at least three of your accepted essays use the same technique, it becomes a lesson that states the real count, such as "Seen in 7 of 12 accepted essays supplied to MARGIN".
 
-Duplicate files are detected by SHA-256. **Re-index all** rebuilds every source, for example after changing the embedding model.
+**Accepted essays stay private** unless you tick *Each writer has agreed that students may read their essay here*. Tick it only if that is true. Private essays can't be published later by accident, and no sentence, topic or detail from them reaches a student's review. A name in the middle of an essay's text is not removed, which matters if you publish it.
 
-## Principle Cards (`/admin/principles`)
-Structured, reviewed knowledge: name, category, description, common problem, guidance, good and weak examples, linked source and page, related cards, and a confidence class (*established principle, expert opinion, research finding, anecdotal advice, stylistic preference, contested*).
-- On a source page, **Suggest cards** asks the local model to draft cards. Drafts are **never used in reviews until you approve them**.
-- 12 starter cards (original MARGIN guidance) are pre-approved. Edit, archive or replace them as you like.
+Kindle files (`.mobi`, `.azw3`), old Word files (`.doc`) and a few others can't be opened; the page says what to save them as. Copy-protected and password-protected files can't be read either.
 
-## Example essays (`/admin/examples`)
-Add essays only with permission. Select text to annotate it as effective, ineffective or a note. Publish when ready. Annotations re-anchor automatically if you edit the text.
+## How long it takes
+A book is searchable within minutes. Reading it to the end is slow on a CPU server: about a minute for every 1,300 words, so **a 300-page book takes roughly 1 to 1.5 hours**, and an accepted essay about a minute. It happens in the background, stops whenever a student is waiting for a review, and continues after a restart.
 
-## Writing Academy (`/admin/academy`)
-Edit any module's Markdown body, mistakes, exercises, examples and quiz. Add suggested reading only from verified sources.
+## What stops a bad lesson
+The model proposes lessons, and fixed rules decide. A lesson is thrown away if the sentence it claims to come from isn't in the book, if it copies the book's wording (students get the idea in new words, never the author's sentences), if it says something the passage doesn't, or if it repeats a lesson you already have. Lessons that mention a name or number, or that make promises about admission, are **held back** as drafts for you to look at.
+
+These rules check where a lesson came from. They can't judge whether it is good advice. Skim **Admin → Principles** after each book, and archive anything you disagree with; the supporting passage is shown beside each lesson.
+
+Technique labels on accepted essays are the model's opinion, and it leans towards saying yes: in our test it also found techniques in deliberately weak essays. Read "seen in 7 of 12" as a rough count of common habits, not as proof of what gets people admitted.
+
+To review every lesson before it is used, turn off **auto_cards** in Admin → Settings. New lessons then wait as drafts.
+
+## Rights
+Everything you send starts as *Reference only*: it informs reviews, and its text is never shown to students. If you own the text or it is openly licensed, open the book, choose **Rights and details** and change that, and students may then see short excerpts.
+
+| Rights | Effect |
+|---|---|
+| Public domain / Openly licensed / Permission granted / Owner-created | Used in reviews; excerpts can be shown to students |
+| Reference only (default) | Used in reviews; excerpts are hidden from students |
+| Private research | Admin only; never used for students |
+
+Buying a book doesn't by itself give permission to use it in a product. Your files are stored in the database on your server, never in the public code repository.
+
+## Removing something
+Choose the book on the shelf and press **Remove**. That deletes the file, its passages and every lesson read from it.
+
+## Details, for when you want them
+
+**Inspecting a source** (Admin → Knowledge base): headings, every passage with its page, what couldn't be read, and buttons to read it again or process it again. A source with missing text is marked **partial**, never silently "ready". You can also add one file with your own title, categories and notes, or a single web page by address. Web pages are fetched one at a time, following robots.txt; login and paywall pages are refused.
+
+**Principle Cards** (Admin → Principles): name, common problem, guidance, examples, source, page and a confidence class. You can write your own. Twelve original starter cards are included.
+
+**Example essays** (Admin → Examples): select text to mark it effective, ineffective or as a note. Accepted essays arrive with notes already made from the study. Only essays with permission can be published.
+
+**Writing Academy** (Admin → Academy): edit any lesson's text, exercises and quiz.
 
 ## How retrieval uses your content
-For each review, MARGIN builds a focused query from the review mode, the essay category and the essay's opening. It retrieves the top four chunks with hybrid semantic plus BM25 search, plus up to four approved Principle Cards, and passes only those to the model, labelled `S1…` (sources) and `C…` (Principle Cards, so they can't be confused with the `[P#]` paragraph labels). The model may cite them only by id, and invalid ids are stripped. The whole knowledge base is never sent.
+For each review, MARGIN builds a focused query from the review mode, the essay category and the essay's opening. It retrieves the top four passages with combined meaning and keyword search, plus up to four approved Principle Cards, and passes only those to the model, labelled `S1…` (sources) and `C…` (Principle Cards, so they can't be confused with the `[P#]` paragraph labels). The model may cite them only by id, and invalid ids are stripped. The whole knowledge base is never sent.
 
 ## Before and after adding resources: measure it
 Adding resources should make reviews better, but it is still worth checking. The evaluation suite can run with and without retrieval on the same eight fictional essays:
@@ -55,4 +72,4 @@ Each run stores which sources were retrieved for every essay, so you can see whe
 
 **What to expect.** Measured on 2026-12-21 with one small two-section guide plus the 12 seeded Principle Cards: retrieval took 0.2–0.6 s, added about 250 prompt tokens per review (2 excerpts and 4 cards), and the recommendations cited them (`S2`, `C8`). A full library with longer excerpts will add more; we expect up to roughly 1,000–1,500 tokens, which is about 5–15 s of extra prompt reading on CPU. Generation still dominates, so a review should take seconds, not minutes, longer. Measure your own library with the `--rag` run below (see [PERFORMANCE.md](PERFORMANCE.md)).
 
-**What helps most.** Short, well-sectioned guidance with clear headings (one idea per section) retrieves better than long narrative chapters. Approved Principle Cards are the most reliable way to steer reviews, because they're short, structured, and you've checked them.
+**What helps most.** Short, well-sectioned guidance with clear headings (one idea per section) retrieves better than long narrative chapters. Principle Cards steer reviews most reliably, because they're short and structured.
