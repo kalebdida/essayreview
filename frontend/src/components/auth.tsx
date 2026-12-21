@@ -16,6 +16,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try { setUser(await api<User>("/auth/me")); } catch { setUser(null); } finally { setLoading(false); }
   }, []);
   React.useEffect(() => { refresh(); }, [refresh]);
+  React.useEffect(() => { // installable app + offline page; the worker caches no private data (see public/sw.js)
+    if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_PREVIEW !== "1" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
   const logout = async () => { await api("/auth/logout", { method: "POST" }); setUser(null); window.location.href = "/"; };
   return <AuthCtx.Provider value={{ user, loading, refresh, logout }}>{children}</AuthCtx.Provider>;
 }

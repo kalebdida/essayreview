@@ -1,12 +1,38 @@
-# Optional services. Laptop users can skip Docker entirely and use ./start.sh with SQLite + native Ollama.
+# The whole of MARGIN AI on one server. Use deploy/install.sh, which writes .env and starts this.
 services:
-  postgres:
-    image: postgres:16
-    environment: { POSTGRES_USER: margin, POSTGRES_PASSWORD: change-me, POSTGRES_DB: margin }
-    ports: ["127.0.0.1:5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql/data]
+  caddy:  # the only thing open to the internet; gets and renews the HTTPS certificate by itself
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { MARGIN_DOMAIN: "${MARGIN_DOMAIN:?set MARGIN_DOMAIN in .env}" }
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [app]
+  app:
+    build: .
+    image: margin-ai
+    restart: unless-stopped
+    environment:
+      MARGIN_SECRET_KEY: "${MARGIN_SECRET_KEY:?run deploy/install.sh}"
+      MARGIN_DATABASE_URL: "postgresql://margin:${POSTGRES_PASSWORD:?run deploy/install.sh}@db/margin"
+      MARGIN_OLLAMA_URL: http://ollama:11434
+      MARGIN_LLM_MODEL: "${MARGIN_LLM_MODEL:-qwen3:4b}"
+      MARGIN_CORS_ORIGINS: "https://${MARGIN_DOMAIN}"
+      MARGIN_BOOTSTRAP_ADMIN_EMAIL: "${MARGIN_ADMIN_EMAIL:-}"
+      MARGIN_BOOTSTRAP_ADMIN_PASSWORD: "${MARGIN_ADMIN_PASSWORD:-}"
+      MARGIN_CONTACT_EMAIL: "${MARGIN_CONTACT_EMAIL:-}"
+      MARGIN_ANDROID_PACKAGE: "${MARGIN_ANDROID_PACKAGE:-}"
+      MARGIN_ANDROID_SHA256: "${MARGIN_ANDROID_SHA256:-}"
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment: { POSTGRES_USER: margin, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: margin }
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "margin"], interval: 5s, retries: 20 }
   ollama:
     image: ollama/ollama
-    ports: ["127.0.0.1:11434:11434"]
-    volumes: [ollama:/root/.ollama]
-volumes: { pgdata: {}, ollama: {} }
+    restart: unless-stopped
+    environment: { OLLAMA_NUM_PARALLEL: "1" }
+    volumes: ["ollama:/root/.ollama"]
+volumes: { pgdata: {}, ollama: {}, caddy: {} }

@@ -9,6 +9,13 @@ from ..llm.registry import active_model, get_provider
 router = APIRouter(prefix="/api", tags=["system"])
 
 
+@router.get("/live")
+def live(db: Session = Depends(get_db)):
+    """For the hosting platform: website, API and database are up. The language model is reported by /health."""
+    db.execute(text("SELECT 1"))
+    return {"ok": True}
+
+
 @router.get("/health")
 async def health(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))

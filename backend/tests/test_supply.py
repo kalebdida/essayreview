@@ -7,7 +7,7 @@ import pytest
 
 from app.config import get_settings
 from app.db import SessionLocal
-from app.knowledge import read, study
+from app.knowledge import ingest
 from app.knowledge.extract import extract, ocr_available
 from app.knowledge.metadata import guess
 from app.llm.base import LLMResult, LLMUnavailable
@@ -164,8 +164,18 @@ def test_auto_cards_can_be_switched_off_and_private_sources_never_go_live(client
 
 def test_reading_waits_for_reviews_and_survives_a_missing_model(client, admin_h, quiet, monkeypatch):
     fake = use(monkeypatch, FakeModel(LLMUnavailable("Ollama is not running"), {"cards": [GOOD]}))
+    stub = ingest.embed_sync
+
+    def down(*a, **k):
+        raise LLMUnavailable("Ollama is not running")
+    monkeypatch.setattr("app.knowledge.ingest.embed_sync", down)
     sid = client.post("/api/supply", files={"file": ("w.epub", epub(title="Waiting"))}, headers=admin_h).json()["results"][0]["source_id"]
-    assert worker.step(quiet)  # indexing doesn't need the language model
+    find = lambda: next(s for s in client.get("/api/supply", headers=admin_h).json()["sources"] if s["id"] == sid)  # noqa: E731
+    with pytest.raises(LLMUnavailable):
+        worker.step(quiet)
+    assert find()["state"] == "waiting" and "Waiting for the language model" in find()["message"]  # kept in the queue, not failed
+    monkeypatch.setattr("app.knowledge.ingest.embed_sync", stub)
+    assert worker.step(quiet)
     h = make_user(client)
     eid = client.post("/api/essays", json={"title": "t", "content_html": "<p>words</p>"}, headers=h).json()["id"]
     uid = quiet.query(User).order_by(User.id.desc()).first().id
@@ -175,9 +185,9 @@ def test_reading_waits_for_reviews_and_survives_a_missing_model(client, admin_h,
     assert worker.step(quiet) is False and not fake.seen  # a student is waiting: the book can wait
     rv.status = "failed"
     quiet.commit()
-    assert worker.step(quiet) is False
-    msg = next(s for s in client.get("/api/supply", headers=admin_h).json()["sources"] if s["id"] == sid)
-    assert msg["state"] == "working" and "Waiting for the language model" in msg["message"]
+    with pytest.raises(LLMUnavailable):
+        worker.step(quiet)
+    assert find()["state"] == "working" and "Waiting for the language model" in find()["message"]
     drain(quiet)
     quiet.expire_all()
     assert quiet.get(KnowledgeSource, sid).read_status == "done"

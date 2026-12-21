@@ -34,12 +34,14 @@ def card_out(c: PrincipleCard, admin: bool = False) -> dict:
 
 
 @router.get("")
-def list_cards(q: str = "", category: str = "", status: str = "", user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def list_cards(q: str = "", category: str = "", status: str = "", source: int | None = None, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     stmt = select(PrincipleCard)
     if user.role != "admin":
         stmt = stmt.where(PrincipleCard.status == "approved")
     elif status:
         stmt = stmt.where(PrincipleCard.status == status)
+    if source:
+        stmt = stmt.where(PrincipleCard.source_id == source)
     if category:
         stmt = stmt.where(PrincipleCard.category == category)
     if q:

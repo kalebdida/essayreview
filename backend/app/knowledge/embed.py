@@ -38,4 +38,6 @@ def embed_sync(texts: list[str], kind: str = "document") -> list[list[float]]:
                 out.extend(r.json()["embeddings"])
     except httpx.ConnectError as e:
         raise LLMUnavailable(f"Ollama is not running at {s.ollama_url}; embeddings cannot be generated.") from e
+    except (httpx.TransportError, httpx.HTTPStatusError) as e:
+        raise LLMUnavailable(f"The embedding model didn't answer ({type(e).__name__}).") from e
     return out

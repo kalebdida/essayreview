@@ -157,7 +157,7 @@ export default function Landing() {
             [Quote, "Grounded in your words", "Feedback must quote your essay verbatim. Quotes that can't be found in your text are discarded automatically.", "#ffe14d"],
             [Feather, "Your voice stays yours", "MARGIN critiques and coaches. It doesn't ghostwrite. Suggestions are short, targeted and optional.", "#5fe8b5"],
             [Cpu, "Independent, local AI", "Reviews run on open-weight models on owner-controlled hardware, never a paid cloud AI API.", "#7cc4ff"],
-            [ShieldCheck, "Private by design", "Only you can see your essays. They're never used to train shared models, and you can export or delete them any time.", "#ff6fae"],
+            [ShieldCheck, "Private by design", "Other students can't see your essays. They're never sent to an outside AI company or used to train shared models, and you can export or delete them any time.", "#ff6fae"],
           ].map(([I, t, d, c]: any, i) => (
             <Reveal key={t} delay={i * 0.08}>
               <div className="lift group h-full rounded-3xl border border-rule/70 bg-card/70 p-6">
@@ -184,7 +184,7 @@ export default function Landing() {
 
       <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-10 text-xs text-ink-3">
         <Logo className="text-base" />
-        <p>Free beta. Not affiliated with any college or admissions organization.</p>
+        <p>Free beta. Not affiliated with any college or admissions organization.{!PREVIEW && <> <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">Privacy</Link></>}</p>
       </footer>
     </div>
   );

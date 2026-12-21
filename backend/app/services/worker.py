@@ -15,6 +15,7 @@ from ..models import ErrorLog, ExampleEssay, KnowledgeSource, Review
 
 log = logging.getLogger("margin.worker")
 IDLE_SECONDS = 5
+RETRY_SECONDS = 20  # when the model server can't be reached
 _wake = threading.Event()
 _stop = threading.Event()
 reviews_first = threading.Event()  # set by the review queue; a model call in progress here is abandoned and retried later
@@ -30,7 +31,7 @@ def _review_active(db) -> bool:
 
 
 def step(db) -> bool:
-    """Do one unit of work. Returns False when there is nothing to do right now."""
+    """Do one unit of work. Returns False when there is nothing to do right now; raises LLMUnavailable when work must wait."""
     from ..knowledge.ingest import process_source
     from ..knowledge.read import read_next
     from ..knowledge.study import study_essay
@@ -58,11 +59,11 @@ def _model_step(db, row, fn, status_col, note_col, where) -> bool:
     except asyncio.CancelledError:  # a review came in; the same passage is read again afterwards
         db.rollback()
         return False
-    except LLMUnavailable as e:  # model not running or not installed: keep the work queued and say why
+    except LLMUnavailable:  # model not running or not installed: keep the work queued (/admin/models shows the technical reason)
         db.rollback()
-        setattr(row, note_col, f"Waiting for the language model: {e}"[:500])
+        setattr(row, note_col, "Waiting for the language model to start")
         db.commit()
-        return False
+        raise
     except Exception as e:  # noqa: BLE001
         db.rollback()
         fresh = db.get(type(row), row.id)
@@ -77,17 +78,19 @@ def _model_step(db, row, fn, status_col, note_col, where) -> bool:
 
 def _loop():
     while not _stop.is_set():
-        did = False
+        did, wait = False, IDLE_SECONDS
         try:
             db = SessionLocal()
             try:
                 did = step(db)
+            except LLMUnavailable:
+                wait = RETRY_SECONDS
             finally:
                 db.close()
         except Exception:  # noqa: BLE001  e.g. the database restarting: try again shortly
             log.exception("background worker step failed")
         if not did:
-            _wake.wait(IDLE_SECONDS)
+            _wake.wait(wait)
             _wake.clear()
 
 

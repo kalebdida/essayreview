@@ -14,3 +14,5 @@ frontend/playwright-report/
 frontend/.preview-build/
 preview-out/
 frontend/tsconfig.tsbuildinfo
+.env
+backups/

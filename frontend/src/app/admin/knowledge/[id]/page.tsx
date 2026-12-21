@@ -17,9 +17,8 @@ export default function SourceDetail() {
   const { data: chunks } = useFetch<any>(`/knowledge/sources/${id}/chunks?offset=${offset}&limit=20`, [s?.chunk_count]);
   const [m, setM] = React.useState<any>(null);
   const [msg, setMsg] = React.useState<string | null>(null);
-  const [busy, setBusy] = React.useState(false);
   React.useEffect(() => { if (s) setM({ ...s, categories: s.categories.join(", "), tags: s.tags.join(", ") }); }, [s]);
-  React.useEffect(() => { if (s && ["pending", "processing"].includes(s.status)) { const t = setTimeout(reload, 1500); return () => clearTimeout(t); } }, [s, reload]);
+  React.useEffect(() => { if (s && (["pending", "processing"].includes(s.status) || s.read_status === "pending")) { const t = setTimeout(reload, 2500); return () => clearTimeout(t); } }, [s, reload]);
   if (!s || !m) return <AppShell admin><Spinner /></AppShell>;
   const split = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
   return (
@@ -28,7 +27,7 @@ export default function SourceDetail() {
       <PageHeader eyebrow={`Source #${s.id}`} title={s.title} actions={<>
         <Button variant="outline" onClick={async () => { await api(`/knowledge/sources/${id}/reprocess`, { method: "POST" }); reload(); }}>Reprocess</Button>
         <Button variant="outline" onClick={async () => { await api(`/knowledge/sources/${id}/reprocess?use_ocr=true`, { method: "POST" }); reload(); }}>Reprocess with OCR</Button>
-        <Button variant="danger" onClick={async () => { if (confirm("Delete this source, its chunks and vectors?")) { await api(`/knowledge/sources/${id}`, { method: "DELETE" }); router.push("/admin/knowledge"); } }}><Trash2 size={14} /></Button>
+        <Button variant="danger" onClick={async () => { if (confirm("Delete this source and everything learned from it?")) { await api(`/knowledge/sources/${id}`, { method: "DELETE" }); router.push("/admin/knowledge"); } }}><Trash2 size={14} /></Button>
       </>}>
         <div className="flex flex-wrap items-center gap-2 text-sm"><Badge tone={sourceTone(s.status)}>{s.status}</Badge><span>{s.stage}</span>
           <span className="text-ink-3">· {s.page_count ? `${s.page_count} pages · ` : ""}{s.char_count.toLocaleString()} chars · {s.chunk_count} chunks · {s.ocr_used ? "OCR used" : "no OCR"} · embedded with {s.embedding_model || "—"} · {fmtDate(s.processed_at)}</span></div>
@@ -50,11 +49,10 @@ export default function SourceDetail() {
         <div className="space-y-6">
           <Card className="p-6"><h2 className="font-display text-xl">Headings & sections</h2>
             {s.outline?.length ? <ul className="mt-3 space-y-1 text-sm">{s.outline.map((o: any, i: number) => <li key={i} style={{ paddingLeft: (o.level - 1) * 14 }}>{o.title}{o.page && <span className="text-ink-3"> · p. {o.page}</span>}</li>)}</ul> : <p className="mt-2 text-sm text-ink-3">No headings detected.</p>}</Card>
-          <Card className="p-6"><h2 className="font-display text-xl">Draft Principle Cards</h2>
-            <p className="mt-2 text-sm text-ink-2">The local model proposes cards from this source. Drafts stay unapproved — and unused in reviews — until you edit and approve them.</p>
-            <Button className="mt-3" disabled={busy || !["ready", "partial"].includes(s.status)} onClick={async () => { setBusy(true); setMsg(null); try { const r = await api<any[]>(`/principles/suggest/${id}`, { method: "POST" }); setMsg(`${r.length} draft card(s) created.`); } catch (e: any) { setMsg(e.message); } setBusy(false); }}>
-              {busy ? <><Spinner /> Drafting (can take minutes)…</> : <><Sparkles size={14} /> Suggest cards</>}</Button>
-            <Link href="/admin/principles?status=draft" className="ml-3 text-sm text-margin underline">Review drafts</Link></Card>
+          <Card className="p-6"><h2 className="font-display text-xl">Lessons from this source</h2>
+            <p className="mt-2 text-sm text-ink-2">{s.read_status === "pending" ? s.read_note || `Being read: passage ${s.read_pos} of ${s.chunk_count}.` : s.read_note || "The local model can read this source from start to finish and turn its advice into Principle Cards."}</p>
+            <Button className="mt-3" disabled={s.read_status === "pending" || !["ready", "partial"].includes(s.status)} onClick={async () => { await api(`/supply/sources/${id}/read`, { method: "POST" }); reload(); }}><Sparkles size={14} /> {s.read_status === "off" ? "Read it" : "Read it again"}</Button>
+            <Link href={`/admin/principles?source=${id}`} className="ml-3 text-sm text-margin underline">See its cards</Link></Card>
         </div>
       </div>
     </AppShell>

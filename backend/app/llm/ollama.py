@@ -81,6 +81,8 @@ class OllamaProvider:
             raise LLMUnavailable(f"Ollama is not running at {self.base_url}. Start it with `ollama serve`.") from e
         except httpx.TimeoutException as e:
             raise LLMUnavailable(f"The local model timed out after {s.llm_timeout_seconds}s. Try a smaller model or shorter essay.") from e
+        except httpx.TransportError as e:  # Ollama was stopped or crashed mid-answer
+            raise LLMUnavailable("The local model stopped while it was answering. Please try again.") from e
         return LLMResult(text="".join(parts), model=model, prompt_tokens=final.get("prompt_eval_count"),
                          output_tokens=final.get("eval_count"), duration_ms=int((time.monotonic() - t0) * 1000), raw={k: v for k, v in final.items() if k != "message"})
 

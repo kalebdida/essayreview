@@ -148,7 +148,7 @@ def _progress(db, s: KnowledgeSource, waiting_rank: dict[int, int]) -> dict:
     if s.status == "failed":
         return {"state": "failed", "percent": 100, "message": s.error}
     if s.status == "pending":
-        return {"state": "waiting", "percent": 0, "message": "Waiting to be opened"}
+        return {"state": "waiting", "percent": 0, "message": s.stage if s.stage.startswith("Waiting") else "Waiting to be opened"}
     if s.status == "processing":
         return {"state": "working", "percent": s.progress // 5, "message": s.stage}
     if s.read_status == "pending":

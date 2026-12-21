@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.env
+**/test-results
+**/playwright-report
+backend/data
+backend/tests
+backend/eval
+frontend/e2e
+frontend/.preview-build
+preview-out
+docs
+.git

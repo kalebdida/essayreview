@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Logo } from "@/components/shell";
+
+export const metadata: Metadata = { title: "Privacy" };
+export const dynamic = "force-dynamic"; // the contact address is set on the server, not at build time
+
+const H = ({ children, id }: { children: React.ReactNode; id?: string }) => <h2 id={id} className="mt-10 scroll-mt-8 font-display text-2xl font-bold">{children}</h2>;
+
+export default function Privacy() {
+  const contact = process.env.MARGIN_CONTACT_EMAIL;
+  return (
+    <main className="mx-auto max-w-2xl px-6 py-10 text-[15px] leading-relaxed text-ink-2 [&_p]:mt-3 [&_strong]:text-ink">
+      <Logo />
+      <h1 className="mt-12 font-display text-5xl font-bold tracking-[-.02em] text-ink">Privacy</h1>
+      <p>What MARGIN stores, who can see it, and how to take it back.</p>
+
+      <H>Your essays</H>
+      <p>Essays, drafts, application notes and reviews are stored in MARGIN&rsquo;s database on the server that runs this site. Other students can&rsquo;t see them, and the administration pages don&rsquo;t show them. As with any website, whoever operates the server and its database could technically reach the data stored there.</p>
+      <p>Reviews are written by an open-weight language model running on MARGIN&rsquo;s own server. <strong>Your essay is not sent to an outside AI company.</strong> It is never used to train a model, and it is never used in anyone else&rsquo;s review.</p>
+
+      <H>Your account</H>
+      <p>MARGIN keeps your name, email address, a one-way hash of your password, your preferences, and counts of the reviews you run. It uses one sign-in cookie. There are no ads, no trackers and no analytics from other companies. Error logs record what went wrong, with essay text removed.</p>
+      <p>The writing profile exists only if you turn it on in settings, is built only from your own reviews, and is deleted when you turn it off.</p>
+
+      <H>Example essays</H>
+      <p>Essays in the example library are published only when the person who supplied them has confirmed that the writer agreed. Other accepted essays may be studied for technique. What reviews use from them is limited to counts of common techniques, never their sentences or stories. If an essay of yours is here and you want it gone, it will be removed.</p>
+
+      <H>AI feedback</H>
+      <p>Feedback comes from an AI model and can be wrong. It doesn&rsquo;t predict admission. Every review has a rating and comment box; use it to report feedback that is inaccurate, unfair or offensive.</p>
+
+      <H>Age</H>
+      <p>MARGIN is made for college applicants and isn&rsquo;t directed to children under 13.</p>
+
+      <H id="delete">Export or delete your data</H>
+      <p>Sign in and open <Link className="font-semibold text-hi underline" href="/settings">Settings</Link>. <strong>Export</strong> downloads everything stored about you. <strong>Delete account</strong> removes your account, essays, drafts, reviews and writing profile from the live database immediately. Copies in server backups last until those backups are replaced.</p>
+      {contact ? <p>If you can&rsquo;t sign in, or have a question, write to <a className="font-semibold text-hi underline" href={`mailto:${contact}`}>{contact}</a>.</p> : null}
+      <p className="pt-6 text-xs text-ink-3">Last updated December 21, 2026.</p>
+    </main>
+  );
+}

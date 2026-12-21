@@ -53,7 +53,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               <>Already registered? <Link className="font-semibold text-hi underline-offset-4 hover:underline" href="/login">Sign in</Link></>}
           </p>
         </form>
-        <p className="text-xs text-ink-3">Your essays are private to your account and never used to train shared models.</p>
+        <p className="text-xs text-ink-3">Your essays are private to your account and never used to train a model. <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">Privacy</Link></p>
       </div>
       <div className="relative hidden overflow-hidden border-l border-rule/60 lg:block">
         <div className="absolute inset-0 opacity-60"><HeroScene /></div>
