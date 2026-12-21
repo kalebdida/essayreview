@@ -36,25 +36,25 @@ python -m eval.run_eval --rescore <file>.json                  # re-score stored
 - **v2** adds evidence-first validation, fewer and sharper notes, observation/effect/question separation and confidence levels.
 - **v3** is the current engine. On top of v2, it removes invented people and places, removes made-up examples from advice, catches common mechanics errors deterministically, and anchors analyses to verbatim phrases.
 
-All three files were rescored with the same, current scorer.
+All three files were rescored with the same, current scorer. The validator kept improving after the v3 run, so the last column replays the stored v3 outputs through the validator as it stands now (`--revalidate`). That adds template-question removal, verdict checks, requirement consistency and rule-based mechanics fixes. The model's words are unchanged; only what the validator lets through differs.
 
-| | baseline (old engine) | v2 | v3 (current) |
-|---|---|---|---|
-| Essays completed | 8/8 | 8/8 | 8/8 |
-| **Overall score** | 0.74 | 0.82 | **0.83** |
-| Model quote accuracy | 97% | 100% | 100% |
-| **Mean seconds per review** | 578 | 405 | **395** |
-| Mean output tokens | 2,178 | 1,409 | 1,388 |
-| **grounding** | **0.19** | 0.81 | **1.00** |
-| specificity | 0.68 | 0.52 | 0.62 |
-| accuracy | 0.94 | 0.91 | 0.94 |
-| strength recognition | 0.85 | 0.94 | 0.77 |
-| voice preservation | 0.58 | 0.82 | 0.81 |
-| reflection | 0.71 | 0.86 | 0.86 |
-| structure | 1.00 | 1.00 | 0.83 |
-| grammar | 0.76 | 0.73 | 0.79 |
-| prompt fit | 1.00 | 1.00 | 1.00 |
-| actionability | 0.93 | 0.79 | 0.85 |
+| | baseline (old engine) | v2 | v3 | v3, current validator |
+|---|---|---|---|---|
+| Essays completed | 8/8 | 8/8 | 8/8 | 8/8 |
+| **Overall score** | 0.74 | 0.82 | 0.83 | **0.84** |
+| Model quote accuracy | 97% | 100% | 100% | 100% |
+| **Mean seconds per review** | 578 | 405 | 395 | **395** |
+| Mean output tokens | 2,178 | 1,409 | 1,388 | 1,388 |
+| **grounding** | **0.19** | 0.81 | 1.00 | **1.00** |
+| specificity | 0.68 | 0.52 | 0.62 | 0.62 |
+| accuracy | 0.94 | 0.91 | 0.94 | 0.94 |
+| strength recognition | 0.85 | 0.94 | 0.77 | 0.77 |
+| voice preservation | 0.58 | 0.82 | 0.81 | 0.81 |
+| reflection | 0.71 | 0.86 | 0.86 | 0.86 |
+| structure | 1.00 | 1.00 | 0.83 | 0.83 |
+| grammar | 0.76 | 0.73 | 0.79 | 0.82 |
+| prompt fit | 1.00 | 1.00 | 1.00 | 1.00 |
+| actionability | 0.93 | 0.79 | 0.85 | 0.85 |
 
 Per essay (overall / seconds):
 
@@ -96,5 +96,8 @@ I read every displayed rewrite, question and recommendation in the v3 run.
 | `qwen3_4b-baseline-oldcode.json` | Old engine, 8 essays |
 | `qwen3_4b-v2.json` | v2 engine, 8 essays |
 | `qwen3_4b-v3.json` | Current engine, 8 essays |
+| `qwen3_4b-v3-revalidated.json` | The same outputs through the current validator |
+| `qwen3_1.7b-v3.json`, `qwen3_1.7b-v3-revalidated.json` | Small model, 8 essays (see [MODEL_COMPARISON.md](../MODEL_COMPARISON.md)) |
+| `*-grammar-v3*.json` | Grammar mode, 3 essays |
 
 Each file has, per essay: the scores with a human-readable reason for every dimension, the validator's statistics, the full validated output, token counts and time.

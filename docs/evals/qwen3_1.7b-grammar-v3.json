@@ -1,0 +1,875 @@
+{
+ "summary": {
+  "model": "qwen3:1.7b",
+  "date": "2026-12-21T14:07+00:00",
+  "fixtures": 3,
+  "completed": 3,
+  "overall": 0.766,
+  "by_dimension": {
+   "grounding": 0.96,
+   "specificity": 0.69,
+   "accuracy": 0.807,
+   "strength_recognition": 0.89,
+   "voice_preservation": null,
+   "reflection": 1.0,
+   "structure": 0.667,
+   "grammar": 0.48,
+   "prompt_fit": null,
+   "actionability": 0.833
+  },
+  "quote_accuracy": 0.957,
+  "mean_seconds": 156,
+  "label": "grammar-v3",
+  "revalidated": true,
+  "rescored": "2026-12-21T14:07+00:00"
+ },
+ "runs": [
+  {
+   "fixture": "strong_ps",
+   "mode": "grammar",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 8/8; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 2 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.5,
+      "detail": "3/4 critiques anchored to a passage or paragraph; 0/2 recommendations free of stock phrasing; validator dropped 1 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 0/0; readiness nearly_ready (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 0.67,
+      "detail": "2/3 expected strengths; 3 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "strong reflection recognised"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "4/4 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.896,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 8,
+    "quotes_verified": 8,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 1,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 2,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 1,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "suggestions_normalized": 2,
+    "timings": {
+     "text_stats_ms": 5,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6313,
+      "user": 3430
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 183944,
+       "load_ms": 2047,
+       "prompt_eval_ms": 12416,
+       "generation_ms": 169420,
+       "prompt_tokens": 2241,
+       "output_tokens": 1092
+      }
+     ],
+     "validation_ms": 14
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay is a thoughtful and emotionally resonant personal statement that explores themes of connection, memory, and the importance of listening. It demonstrates a strong ability to reflect on personal experiences and their broader implications. The prose is evocative and well-structured, with a clear narrative arc that moves from personal reflection to introspection and finally to a meaningful realization.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The essay is strong in its emotional depth and narrative structure, but it could benefit from more explicit connections between personal experiences and broader themes, as well as stronger transitions between paragraphs. Some sections could be tightened for clarity and impact."
+     },
+     "strengths": [
+      {
+       "point": "The opening paragraph creates a vivid image of the laundromat and the lost item, drawing the reader into the story.",
+       "quote": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting.",
+       "quote_ref": {
+        "start": 0,
+        "end": 137,
+        "text": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The narrative of the mitten and the stories reflects on the importance of connection and memory.",
+       "quote": "The mitten was never claimed. I still think about it.",
+       "quote_ref": {
+        "start": 1073,
+        "end": 1126,
+        "text": "The mitten was never claimed. I still think about it.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The shift from storytelling to asking questions demonstrates a growth in perspective and empathy.",
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+       "quote_ref": {
+        "start": 1932,
+        "end": 2078,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+        "paragraph": 6
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "Some transitions between paragraphs could be more seamless, and the essay could use more precise language to enhance its emotional impact.",
+       "quote": "When I was nine, I started writing stories about the owners.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 314,
+        "end": 374,
+        "text": "When I was nine, I started writing stories about the owners.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "technical",
+       "assessment": "The essay uses a strong narrative structure with clear transitions, but some sentences are repetitive and could be rephrased for clarity and impact.",
+       "quote": "",
+       "score": null,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "When I was nine, I started writing stories about the owners.",
+       "observation": "This sentence sets up the central theme of the essay but could be more vividly described to enhance the reader's emotional connection.",
+       "effect": "The reader may feel a sense of nostalgia and wonder, but the sentence is somewhat generic.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "What was the specific moment when you first felt connected to someone through storytelling?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence sets up the central theme of the essay but could be more vividly described to enhance the reader's emotional connection. The reader may feel a sense of nostalgia and wonder, but the sentence is somewhat generic.",
+       "quote_ref": {
+        "start": 314,
+        "end": 374,
+        "text": "When I was nine, I started writing stories about the owners.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+       "observation": "This sentence is powerful and reflects the essay's central theme, but it could be more explicitly tied to the broader idea of listening and connection.",
+       "effect": "The reader is reminded of the importance of listening, but the sentence is somewhat abstract.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "What was the specific moment when you realized the importance of asking questions instead of telling stories?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence is powerful and reflects the essay's central theme, but it could be more explicitly tied to the broader idea of listening and connection. The reader is reminded of the importance of listening, but the sentence is somewhat abstract.",
+       "quote_ref": {
+        "start": 1932,
+        "end": 2078,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+        "paragraph": 6
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P5, replace the sentence about the earring with a more specific and emotionally resonant description of the interaction between the narrator and the woman.",
+       "rationale": "This will enhance the emotional impact of the essay and make the reader more engaged with the central theme of connection and listening.",
+       "source_ids": [],
+       "confidence": "medium"
+      },
+      {
+       "priority": "important",
+       "action": "In P7, add a sentence that reflects on the broader implications of the interaction, such as how the narrator learned to listen more deeply.",
+       "rationale": "This will strengthen the essay's message about the importance of listening and connection, and it will provide a more complete closure to the narrative.",
+       "source_ids": [],
+       "confidence": "medium"
+      }
+     ],
+     "scores": [],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 8,
+     "quotes_verified": 8,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 1,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 2,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 1,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "suggestions_normalized": 2,
+     "timings": {
+      "text_stats_ms": 5,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6313,
+       "user": 3430
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 183944,
+        "load_ms": 2047,
+        "prompt_eval_ms": 12416,
+        "generation_ms": 169420,
+        "prompt_tokens": 2241,
+        "output_tokens": 1092
+       }
+      ],
+      "validation_ms": 14
+     }
+    }
+   },
+   "prompt_tokens": 2241,
+   "output_tokens": 1092,
+   "rag": false,
+   "sources": [],
+   "seconds": 184
+  },
+  {
+   "fixture": "grammar_weak_ideas",
+   "mode": "grammar",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.88,
+      "detail": "model quote accuracy 7/8; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 1 rewrites, 0 misquotes, 1 low-confidence"
+     },
+     "specificity": {
+      "score": 0.71,
+      "detail": "5/5 critiques anchored to a passage or paragraph; 0/2 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.67,
+      "detail": "expected issues found 0.0/1; readiness nearly_ready (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1/1 expected strengths; 1 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": null,
+      "detail": "moderate reflection; not a dimension of grammar mode"
+     },
+     "structure": {
+      "score": 0.0,
+      "detail": "structure not assessed"
+     },
+     "grammar": {
+      "score": 0.44,
+      "detail": "caught 4/9 planted errors; 6 corrections shown"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.5,
+      "detail": "2/4 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.6,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 8,
+    "quotes_verified": 7,
+    "quotes_removed": [
+     "It was that the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what."
+    ],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 1,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 1,
+    "suggestions_normalized": 2,
+    "questions_repeated": 2,
+    "timings": {
+     "text_stats_ms": 2,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6313,
+      "user": 2794
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 134578,
+       "load_ms": 0,
+       "prompt_eval_ms": 4228,
+       "generation_ms": 130105,
+       "prompt_tokens": 2107,
+       "output_tokens": 937
+      }
+     ],
+     "validation_ms": 14
+    },
+    "rule_corrections_added": 4
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay effectively conveys a thoughtful and empathetic narrative about community problem-solving and the importance of shared resources. It demonstrates a strong ability to connect personal experience with broader societal issues, and the writing shows clear progression in theme and tone. The author shows a good grasp of technical details and the mechanics of the essay, but there are opportunities to strengthen the emotional impact and refine the structure.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The essay is well-structured and shows a clear progression in theme and tone. However, it could benefit from more vivid descriptions and stronger emotional engagement to fully convey the impact of the community effort. The technical details are well-expressed, but some areas could be polished for greater impact."
+     },
+     "strengths": [
+      {
+       "point": "In P1, the vivid description of the building and The Pump creates an immediate connection to the reader.",
+       "quote": "their are forty two units and only one working bike pump.",
+       "quote_ref": {
+        "start": 25,
+        "end": 82,
+        "text": "their are forty two units and only one working bike pump.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "In P2, the description of the process and the community response could be more vivid to enhance the emotional impact.",
+       "quote": "I fixed The Pump with a valve I took off a broken air mattress.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 309,
+        "end": 372,
+        "text": "I fixed The Pump with a valve I took off a broken air mattress.",
+        "paragraph": 2
+       },
+       "confidence": "medium"
+      },
+      {
+       "point": "In P4, the description of the binder and its contents could be more specific to highlight the significance of the community effort.",
+       "quote": "Its got sixty one tools in it.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1203,
+        "end": 1233,
+        "text": "Its got sixty one tools in it.",
+        "paragraph": 4
+       },
+       "confidence": "medium"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "technical",
+       "assessment": "In P2, the technical details about fixing The Pump show a good grasp of the process, but the description of the community response could be more vivid to enhance the emotional impact.",
+       "quote": "",
+       "score": null,
+       "quote_ref": null,
+       "confidence": "medium"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "their are forty two units and only one working bike pump.",
+       "observation": "This sentence sets up the central problem in a concise and vivid way.",
+       "effect": "It immediately engages the reader and establishes the core issue of the community's struggle with the pump.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence sets up the central problem in a concise and vivid way. It immediately engages the reader and establishes the core issue of the community's struggle with the pump.",
+       "quote_ref": {
+        "start": 25,
+        "end": 82,
+        "text": "their are forty two units and only one working bike pump.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I fixed The Pump with a valve I took off a broken air mattress.",
+       "observation": "This sentence shows the process of fixing the pump, but it could be more vivid to highlight the effort and the community's involvement.",
+       "effect": "It demonstrates the community's effort but lacks the emotional impact needed to fully convey the significance of the situation.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence shows the process of fixing the pump, but it could be more vivid to highlight the effort and the community's involvement. It demonstrates the community's effort but lacks the emotional impact needed to fully convey the significance of the situation.",
+       "quote_ref": {
+        "start": 309,
+        "end": 372,
+        "text": "I fixed The Pump with a valve I took off a broken air mattress.",
+        "paragraph": 2
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [
+      {
+       "quote": "their are",
+       "corrected": "there are",
+       "explanation": "This is a grammatical error that should be corrected for clarity.",
+       "quote_ref": {
+        "start": 25,
+        "end": 34,
+        "text": "their are",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 35,
+        "end": 44,
+        "text": "forty two",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "wasnt",
+       "corrected": "wasn't",
+       "explanation": "Missing apostrophe (wasn't).",
+       "source": "rule",
+       "quote_ref": {
+        "start": 746,
+        "end": 751,
+        "text": "wasnt",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 852,
+        "end": 861,
+        "text": "forty two",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "sixty one",
+       "corrected": "sixty-one",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 1211,
+        "end": 1220,
+        "text": "sixty one",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "would of",
+       "corrected": "would have",
+       "explanation": "This is a grammatical error that should be corrected for clarity.",
+       "quote_ref": {
+        "start": 1406,
+        "end": 1414,
+        "text": "would of",
+        "paragraph": 4
+       }
+      }
+     ],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P2, enhance the description of the community response to make the emotional impact stronger.",
+       "rationale": "A more vivid description will make the reader more engaged and convey the significance of the community effort.",
+       "source_ids": [],
+       "confidence": "medium"
+      },
+      {
+       "priority": "important",
+       "action": "In P4, add more specific details about the binder and its contents to highlight the significance of the community effort.",
+       "rationale": "This will help the reader understand the impact of the community effort and the importance of the tools provided.",
+       "source_ids": [],
+       "confidence": "medium"
+      }
+     ],
+     "scores": [],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": [
+      {
+       "kind": "strength",
+       "text": "In P3, the explanation of the problem and the solution shows a clear understanding of the issue and the impact of the community effort.",
+       "quote": "It was that the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+       "quote_ref": null,
+       "reasons": [
+        "no matching passage in your essay"
+       ]
+      }
+     ]
+    },
+    "validation": {
+     "quotes_checked": 8,
+     "quotes_verified": 7,
+     "quotes_removed": [
+      "It was that the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what."
+     ],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 1,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 1,
+     "suggestions_normalized": 2,
+     "questions_repeated": 2,
+     "timings": {
+      "text_stats_ms": 2,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6313,
+       "user": 2794
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 134578,
+        "load_ms": 0,
+        "prompt_eval_ms": 4228,
+        "generation_ms": 130105,
+        "prompt_tokens": 2107,
+        "output_tokens": 937
+       }
+      ],
+      "validation_ms": 14
+     },
+     "rule_corrections_added": 4
+    }
+   },
+   "prompt_tokens": 2107,
+   "output_tokens": 937,
+   "rag": false,
+   "sources": [],
+   "seconds": 135
+  },
+  {
+   "fixture": "unconventional_structure",
+   "mode": "grammar",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 7/7; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 1 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.86,
+      "detail": "4/5 critiques anchored to a passage or paragraph; 2/2 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.75,
+      "detail": "expected issues found 0/0; readiness nearly_ready (ok); critiques of protected passages: ['Not open yet.']"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "2/2 expected strengths; 2 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": null,
+      "detail": "moderate reflection; not a dimension of grammar mode"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "unconventional form recognised; deliberate fragments 'corrected': []"
+     },
+     "grammar": {
+      "score": 0.0,
+      "detail": "caught 0/1 planted errors; 0 corrections shown"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "4/4 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.801,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 7,
+    "quotes_verified": 7,
+    "quotes_removed": [],
+    "items_dropped": 1,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 1,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "suggestions_normalized": 1,
+    "timings": {
+     "text_stats_ms": 4,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6313,
+      "user": 2331
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 148683,
+       "load_ms": 2,
+       "prompt_eval_ms": 4174,
+       "generation_ms": 144259,
+       "prompt_tokens": 2044,
+       "output_tokens": 997
+      }
+     ],
+     "validation_ms": 5
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay is a quiet, thoughtful reflection on the daily routine of a bus route, capturing the subtle, often unnoticed details that shape the narrator's experience. It is both deeply personal and rich in sensory detail, offering a unique perspective on the city and its people. The prose is evocative and the imagery is strong, though some sections could benefit from more clarity and pacing.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The essay has strong emotional resonance and a clear thematic focus on observation and attention. However, some parts are a bit disjointed, and the pacing could be improved to enhance the reader's experience."
+     },
+     "strengths": [
+      {
+       "point": "The essay captures the quiet, unnoticed details of the route and the city in a way that feels intimate and personal.",
+       "quote": "6:12 a.m. \u2014 Garfield & 3rd. I board with a backpack and a thermos of my grandmother's barley tea.",
+       "quote_ref": {
+        "start": 20,
+        "end": 117,
+        "text": "6:12 a.m. \u2014 Garfield & 3rd. I board with a backpack and a thermos of my grandmother's barley tea.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The imagery and sensory details create a vivid and immersive experience of the route and the city.",
+       "quote": "What the route has taught me is not patience, exactly. It is attention.",
+       "quote_ref": {
+        "start": 1359,
+        "end": 1430,
+        "text": "What the route has taught me is not patience, exactly. It is attention.",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The essay occasionally shifts focus too abruptly, making it difficult for the reader to follow the narrative flow.",
+       "quote": "6:19 a.m. \u2014 Pinecrest Hospital. The night-shift nurses get on, still in scrubs, and fall asleep almost instantly.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 256,
+        "end": 369,
+        "text": "6:19 a.m. \u2014 Pinecrest Hospital. The night-shift nurses get on, still in scrubs, and fall asleep almost instantly.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "Some sections are a bit too abstract and lack concrete examples to ground the reader in the experience.",
+       "quote": "6:44 a.m. \u2014 Lindell Library. Not open yet. I get off anyway on Thursdays, because the librarian, Mr. Oyelaran, unlocks the side door at 6:45 for the four of us who need the printers.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 876,
+        "end": 1058,
+        "text": "6:44 a.m. \u2014 Lindell Library. Not open yet. I get off anyway on Thursdays, because the librarian, Mr. Oyelaran, unlocks the side door at 6:45 for the four of us who need the printers.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "technical",
+       "assessment": "The essay uses a consistent structure and a clear, linear narrative that effectively conveys the narrator's observations and emotions. However, the pacing can be improved to maintain a more cohesive flow.",
+       "quote": "",
+       "score": null,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "What the route has taught me is not patience, exactly. It is attention.",
+       "observation": "This line is a powerful and evocative statement that encapsulates the theme of the essay.",
+       "effect": "It leaves the reader with a strong emotional impact and reinforces the central message of the essay.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "What was the specific moment that made the narrator realize the importance of attention on the route?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This line is a powerful and evocative statement that encapsulates the theme of the essay. It leaves the reader with a strong emotional impact and reinforces the central message of the essay.",
+       "quote_ref": {
+        "start": 1359,
+        "end": 1430,
+        "text": "What the route has taught me is not patience, exactly. It is attention.",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+       "observation": "This line is a powerful metaphor that ties the personal experience to a broader societal observation.",
+       "effect": "It adds depth and meaning to the essay and connects the reader to the larger theme of the route.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "What was the specific act of kindness that the narrator witnessed on the route?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This line is a powerful metaphor that ties the personal experience to a broader societal observation. It adds depth and meaning to the essay and connects the reader to the larger theme of the route.",
+       "quote_ref": {
+        "start": 1584,
+        "end": 1693,
+        "text": "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P4, consider adding a specific example of the choreography of the route to make the reader more engaged.",
+       "rationale": "Adding a concrete example will help ground the reader in the experience and make the essay more relatable.",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "In P7, consider adding a specific moment where the narrator witnessed a small act of kindness to make the statement more concrete.",
+       "rationale": "Adding a specific moment will make the reader more connected to the theme and enhance the emotional impact of the essay.",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 7,
+     "quotes_verified": 7,
+     "quotes_removed": [],
+     "items_dropped": 1,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 1,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "suggestions_normalized": 1,
+     "timings": {
+      "text_stats_ms": 4,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6313,
+       "user": 2331
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 148683,
+        "load_ms": 2,
+        "prompt_eval_ms": 4174,
+        "generation_ms": 144259,
+        "prompt_tokens": 2044,
+        "output_tokens": 997
+       }
+      ],
+      "validation_ms": 5
+     }
+    }
+   },
+   "prompt_tokens": 2044,
+   "output_tokens": 997,
+   "rag": false,
+   "sources": [],
+   "seconds": 149
+  }
+ ]
+}
