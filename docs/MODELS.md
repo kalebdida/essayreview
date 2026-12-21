@@ -32,6 +32,8 @@ In every mode, unambiguous mechanical errors (would of, their are, missing apost
 | qwen3:8b | Apache-2.0 | Better quality; slow on CPU |
 | gemma3:4b | Gemma Terms of Use | Custom license with use restrictions; review before commercial use |
 | mistral:7b | Apache-2.0 | Older; weaker structured output |
+| phi4-mini | MIT | Evaluated, not recommended: grounded but misjudged quality, skipped most dimensions |
+| granite3.3:2b | Apache-2.0 | Evaluated, not recommended: rated weak drafts "ready", flat scores |
 | llama3.2:3b | Llama 3.2 Community License | Attribution and acceptable-use terms |
 
 Admins can download catalog models, switch the active model, and run an inference test (it reports tokens/s) from the UI. Switching takes effect on the next review. Other models: `ollama pull <name>`, then select them.

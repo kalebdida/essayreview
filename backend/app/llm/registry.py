@@ -17,6 +17,10 @@ MODEL_CATALOG = [
      "notes": "Strong prose quality; custom license with use restrictions—review before commercial use."},
     {"name": "mistral:7b", "family": "Mistral", "params": "7B", "license": "Apache-2.0", "approx_ram_gb": 5.0,
      "notes": "Older but permissive; weaker structured output than Qwen3."},
+    {"name": "phi4-mini", "family": "Phi-4", "params": "3.8B", "license": "MIT", "approx_ram_gb": 3.5,
+     "notes": "Evaluated, not recommended: grounded, but misjudged essay quality and skipped most review dimensions (see docs/MODEL_COMPARISON.md)."},
+    {"name": "granite3.3:2b", "family": "Granite 3.3", "params": "2.5B", "license": "Apache-2.0", "approx_ram_gb": 2.0,
+     "notes": "Evaluated, not recommended: rated weak drafts 'ready' and gave flat scores; slower than qwen3:1.7b (see docs/MODEL_COMPARISON.md)."},
     {"name": "llama3.2:3b", "family": "Llama 3.2", "params": "3B", "license": "Llama 3.2 Community License", "approx_ram_gb": 3.0,
      "notes": "Capable; community license with attribution and acceptable-use terms."},
 ]

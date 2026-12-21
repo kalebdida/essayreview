@@ -28,7 +28,7 @@ Both runs use the current engine. Columns marked "revalidated" are the stored ou
 | **voice preservation** | **0.81** | **0.65** |
 | reflection | 0.86 | 0.86 |
 | structure | 0.83 | 1.00 |
-| grammar | 0.82 | 0.76 |
+| grammar | 0.82 | 0.77 |
 | prompt fit (revalidated) | 1.00 | 1.00 (0.50 before the consistency check) |
 | actionability | 0.85 | 0.89 |
 
@@ -62,8 +62,42 @@ Neither model caught "everyone call it", "the tools to fix them was", or the com
 
 ## phi4-mini and granite3.3:2b (4 essays: strong_ps, generic_ps, grammar_weak_ideas, ambiguous_sparse)
 
-OTHERS_TBD
+All four models on the same four essays, through the current validator:
+
+| | qwen3:4b | qwen3:1.7b | phi4-mini | granite3.3:2b |
+|---|---|---|---|---|
+| Mean time per review | 374 s | **212 s** | 256 s | 320 s |
+| Heuristic overall | **0.90** | 0.82 | 0.82 | 0.77 |
+| grounding | **1.00** | 0.98 | 0.98 | 0.90 |
+| specificity | 0.65 | 0.41 | **0.83** | 0.66 |
+| accuracy | 0.89 | 0.65 | **0.93** | 0.54 |
+| strength recognition | **0.92** | **0.92** | 0.75 | **0.92** |
+| voice preservation | **0.81** | 0.75 | 0.80 | 0.70 |
+| grammar | **0.89** | 0.80 | 0.86 | 0.83 |
+| actionability | 0.92 | 0.85 | **0.95** | 0.64 |
+| **Readiness: strong / generic / grammar-weak / sparse** | nearly ready / needs revision / needs revision / needs revision | nearly ready ×4 | needs revision ×4 | **ready / ready / ready** / nearly ready |
+
+Only qwen3:4b placed all four essays sensibly. Reading the outputs:
+
+- **phi4-mini (MIT)** looks strong on the heuristics, but they flatter it.
+  - It told the most concrete essay in the suite that it "lacks specific details" and gave it specificity 2/5.
+  - It called every essay "needs revision", including the strong one.
+  - It filled only 2–4 of the 10 comprehensive dimensions, inventing some of its own ("transition", "grammar and punctuation").
+  - It wrote two recommendations that were broken fragments of the JSON schema ("…insisted was 'scores': 2").
+  - It "corrected" "their are" to "there is", changing the number.
+  - The validator now removes leaked schema text and off-list dimensions, and a rule fix overrides the bad correction. But the misjudgements of quality can't be filtered out. It is 1.5× faster than qwen3:4b.
+- **granite3.3:2b (Apache-2.0)** was the weakest.
+  - It scored every dimension 4/5 regardless of the essay.
+  - It rated the generic essay and the grammar-error essay "ready".
+  - It asked literature-class questions ("How does the use of multiple adjectives contribute to the overall tone?") rather than revision questions.
+  - It wrote analyses like "Entire draft".
+  - It "corrected" "a worse fiction writer" to "a better writer", reversing the student's meaning.
+  - It is slower than phi4-mini because it writes more tokens.
+  - The validator now rejects meaning-changing corrections and empty analyses, and every invented detail it proposed was withheld. That is the validator working, not the model.
 
 ## Decision
 
-DECISION_TBD
+- **qwen3:4b stays the default for every mode.** It is the only model tested that judged readiness correctly on every essay, its critiques name exact passages, and it catches agreement errors that rules can't. It is also the slowest: about 6.6 minutes on average, roughly 8–9 minutes for a 650-word essay on this hardware.
+- **qwen3:1.7b stays in the catalog as the light tier, for grammar and proofreading only.** It is 1.9× faster. In grammar mode with rule checks it catches most of what qwen3:4b catches (4/9 vs 5/9), but it misses agreement errors. Its editorial feedback is too generic to trust, and the mode picker warns students when it is active. **Grammar is not routed to it automatically.** The speed gain on a grammar review (about 1–5 minutes) is not worth missing errors, and "never trade analysis for speed" applies.
+- **phi4-mini and granite3.3:2b are not added as recommended models.** Both have permissive licences and both run, but neither judged essays as well as qwen3:4b, and neither was faster than qwen3:1.7b. Admins can still pull them (or any Ollama model) and switch. Models not evaluated by MARGIN are shown as "Not evaluated" in the admin page.
+- **No model was faster without a quality cost.** On CPU, speed comes from writing fewer tokens (done: −36%) or from better hardware. See [PERFORMANCE.md](PERFORMANCE.md).
