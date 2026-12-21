@@ -196,7 +196,7 @@ REFERENT_NOUNS = set("""patient doctor nurse surgeon teacher coach mentor tutor 
 grandmother grandma grandfather grandpa aunt uncle cousin friend classmate teammate boss manager customer client child kid baby
 toddler neighbor neighbour stranger counselor principal professor therapist priest pastor rabbi imam dog cat puppy kitten
 hospital clinic kitchen church mosque temple synagogue beach laboratory library restaurant farm garage gym classroom hotel
-airport mountain lake ocean village""".split())
+airport mountain lake ocean village town city suburb""".split())
 
 
 AMBIGUOUS_REFERENTS = ("patient",)
@@ -214,6 +214,7 @@ REFERENT_ALIASES = {
     "kid": ("child", "children", "kids"), "child": ("kid", "kids", "children"),
     "laboratory": ("lab",), "neighbor": ("neighbour",), "neighbour": ("neighbor",),
     "sibling": ("brother", "sister"), "gym": ("practice", "workout"),
+    "city": ("cities", "downtown", "urban"), "town": ("hometown", "township"), "suburb": ("suburbs", "suburban"),
 }
 
 

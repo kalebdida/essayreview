@@ -137,6 +137,7 @@ def _lower(a: str, b: str) -> str:
 GENERIC_QUESTION = "This passage needs a detail only you know. What actually happened here, in your own words?"
 LACKS_RE = re.compile(r"\b(lack|lacks|lacking|does not|doesn't|do not|missing|absent|no specific|without|fails? to|never)\b", re.I)
 REQ_GENERIC = {"essay", "describe", "explain", "discuss", "student", "your", "would", "should", "must", "the", "and", "how", "what", "why", "with", "that", "this", "about"}
+VERDICT_FALLBACK = "MARGIN couldn't verify its summary of this draft against your text, so it isn't shown. The notes below are each checked against your essay."
 # The worked example in prompt rule 7; small models copy it verbatim instead of asking about the passage.
 TEMPLATE_QUESTION_RE = re.compile(r"actually said,? seen,? or decided", re.I)
 
@@ -401,9 +402,16 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     for sc in scores:
         sc["rubric"] = SCORE_RUBRIC[sc["score"]]
     out["scores"] = scores
-    names = invented_names(out["verdict"] + " " + out["readiness"]["explanation"], text, context)
-    if names:
-        stats["verdict_unverified_names"] = names
+    # The verdict and readiness explanation are shown first and can't be demoted, so sentences in them that mention
+    # people, places or names the essay doesn't contain are removed.
+    for path in (("verdict",), ("readiness", "explanation")):
+        holder = out if len(path) == 1 else out[path[0]]
+        key = path[-1]
+        sentences = re.split(r"(?<=[.!?])\s+", holder[key].strip())
+        keep = [x for x in sentences if not (invented_names(x, text, context) or invented_referents(x, text, context))]
+        if len(keep) < len(sentences):
+            stats["verdict_sentences_removed"] = stats.get("verdict_sentences_removed", 0) + len(sentences) - len(keep)
+            holder[key] = " ".join(keep) or VERDICT_FALLBACK
     out["uncertain"] = uncertain
     return out, stats
 

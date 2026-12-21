@@ -315,3 +315,10 @@ def test_requirement_cannot_be_met_while_a_critique_says_it_is_missing():
     assert a["addressed"] == "partly" and a["note"]
     assert b["addressed"] == "yes"
     assert stats["requirements_contradicted"] == 1
+
+
+def test_verdict_sentence_with_an_invented_setting_is_removed():
+    rep = base_report(verdict="A quiet reflection on life in a small town. The P2 detail about forty-two pots of rice is concrete.")
+    out, stats = validate_report(rep, ESSAY, set())
+    assert "small town" not in out["verdict"] and "forty-two pots" in out["verdict"]
+    assert stats["verdict_sentences_removed"] == 1
