@@ -35,7 +35,9 @@ COMMON_CAPS = set("""I I'm I've I'd I'll The A An In On At For But And Or If Whe
 Our Their His Her We You They He She Consider Try Instead Also Even Still So Yet Because Although Though However Here There What Why How Where
 Who Which Paragraph Opening Ending Conclusion Introduction Essay Readers Reader Admissions Officer Officers Common App Application English
 Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December
-Mr Mrs Ms Dr P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 Note Notes Show Tell Replace Rewrite Cut Add Remove Move Keep Use Let Make Start End Open Close""".split())
+Mr Mrs Ms Dr P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 Note Notes Show Tell Replace Rewrite Cut Add Remove Move Keep Use Let Make Start End Open Close
+Sentence Sentences Line Lines Word Words Phrase Phrases Paragraphs Body Hook Title Prompt Draft Verb Verbs Noun Nouns Tone Voice Detail Details
+Example Examples Overall Both Each Every Some Many One Two Three First Second Third Last Finally Later Now Today Grammar Structure Reflection""".split())
 
 
 def _stem(w: str) -> str:

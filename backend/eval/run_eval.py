@@ -237,6 +237,7 @@ async def main():
     ap.add_argument("--only", default=None, help="comma-separated fixture ids")
     ap.add_argument("--label", default="")
     ap.add_argument("--rescore", default=None, help="re-score a stored results file (no model calls)")
+    ap.add_argument("--resume", default=None, help="continue a results file, skipping fixtures already in it")
     a = ap.parse_args()
     fixtures = {f["id"]: f for f in json.loads(FIX.read_text())}
     if a.rescore:
@@ -252,8 +253,19 @@ async def main():
         return
     only = set(a.only.split(",")) if a.only else None
     runs = []
+    if a.resume:
+        path = Path(a.resume)
+        runs = [x for x in json.loads(path.read_text())["runs"] if not x.get("error")]
+    else:
+        d = get_settings().data_dir / "evals"
+        d.mkdir(parents=True, exist_ok=True)
+        path = d / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{a.model.replace(':', '_')}{'-' + a.label if a.label else ''}.json"
+    done = {x["fixture"] for x in runs}
+
+    def save():  # written after every essay so an interruption loses at most one run
+        path.write_text(json.dumps({"summary": summarise(runs, a.model) | {"label": a.label}, "runs": runs}, indent=1))
     for fid, fx in fixtures.items():
-        if only and fid not in only:
+        if (only and fid not in only) or fid in done:
             continue
         mode = a.mode or fx["mode"]
         fx = dict(fx, mode=mode)
@@ -269,14 +281,11 @@ async def main():
             x |= {"error": f"{type(e).__name__}: {str(e)[:300]}"}
         x["seconds"] = round(time.time() - t0)
         runs.append(x)
+        save()
         print_run(x)
         print(flush=True)
-    summary = summarise(runs, a.model) | {"label": a.label}
-    d = get_settings().data_dir / "evals"
-    d.mkdir(exist_ok=True)
-    path = d / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{a.model.replace(':', '_')}{'-' + a.label if a.label else ''}.json"
-    path.write_text(json.dumps({"summary": summary, "runs": runs}, indent=1))
-    print("SUMMARY", json.dumps(summary))
+    save()
+    print("SUMMARY", json.dumps(json.loads(path.read_text())["summary"]))
     print("wrote", path)
 
 

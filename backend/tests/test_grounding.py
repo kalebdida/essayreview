@@ -182,3 +182,8 @@ def test_every_mode_strips_invention_from_hard_essays(monkeypatch, mode):
         assert r["corrections"] == [], (mode, kind)
         # nothing invented reaches the main report, and the student still gets a real next step
         assert any("name the change" in x["action"] for x in r["recommendations"]), (mode, kind)
+
+
+def test_writing_terms_are_not_names():
+    from app.analysis.grounding import invented_names
+    assert not invented_names("In P2 the Sentence beginning 'I ran' drags; the Hook in P1 works.", "I ran home. It rained.")
