@@ -253,6 +253,11 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         kept.append(w)
     out["weaknesses"] = kept
 
+    # An "analysis" of a few words ("Entire draft", "P1, P2, P4") says nothing and must not become a score's explanation.
+    thin = [a for a in out["analyses"] if len(re.findall(r"[A-Za-z]{2,}", a.get("assessment", ""))) < 3]
+    if thin:
+        stats["empty_analyses_dropped"] = len(thin)
+        out["analyses"] = [a for a in out["analyses"] if a not in thin]
     # Analyses stay (one per dimension) but carry a confidence and lose unverifiable quotes.
     for a in out["analyses"]:
         r = check(a.get("quote", ""))
@@ -341,7 +346,9 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         if not r or item["corrected"].strip() == r["text"].strip():
             stats["items_dropped"] += 1
             continue
-        if not correction_is_minimal(r["text"], item["corrected"]) or is_style_explanation(item.get("explanation", "")) or adds_unsupported_detail(item["corrected"], r["text"], text, context)[1].get("names"):
+        starts_sentence = not text[:r["start"]].strip() or text[:r["start"]].rstrip()[-1] in ".!?\n\"”"
+        decapitalises = starts_sentence and r["text"][:1].isupper() and item["corrected"][:1].islower()
+        if decapitalises or not correction_is_minimal(r["text"], item["corrected"]) or is_style_explanation(item.get("explanation", "")) or adds_unsupported_detail(item["corrected"], r["text"], text, context)[1].get("names"):
             stats["corrections_rejected"] += 1
             continue
         span = (r["start"], r["end"])
@@ -495,7 +502,13 @@ def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: d
         if not mk.get("fix") or mk.get("start") is None or len(result.get("corrections", [])) >= mode["corrections"][1]:
             continue
         a, b = mk["start"], mk["end"]
-        if any(s < b and a < e for s, e in have):
+        clash = [c for c in result.get("corrections", []) if c.get("quote_ref") and c["quote_ref"]["start"] < b and a < c["quote_ref"]["end"]]
+        for c in clash:
+            # Same span, different fix: the rule's fix is the unambiguous one ("their are" -> "there are", not "their is").
+            if (c["quote_ref"]["start"], c["quote_ref"]["end"]) == (a, b) and c["corrected"].strip().lower() != mk["fix"].lower():
+                c["corrected"], c["explanation"], c["source"] = mk["fix"], mk["issue"] + ".", "rule"
+                stats["rule_corrections_overrode"] = stats.get("rule_corrections_overrode", 0) + 1
+        if clash:
             continue
         para = next((i for i, p in enumerate(paras, 1) if p["start"] <= a < p["end"] + 1), None)
         result.setdefault("corrections", []).append({

@@ -1,10 +1,10 @@
 {
  "summary": {
   "model": "qwen3:1.7b",
-  "date": "2026-12-21T14:40+00:00",
+  "date": "2026-12-21T15:02+00:00",
   "fixtures": 8,
   "completed": 8,
-  "overall": 0.828,
+  "overall": 0.83,
   "by_dimension": {
    "grounding": 0.99,
    "specificity": 0.416,
@@ -13,7 +13,7 @@
    "voice_preservation": 0.647,
    "reflection": 0.857,
    "structure": 1.0,
-   "grammar": 0.76,
+   "grammar": 0.774,
    "prompt_fit": 1.0,
    "actionability": 0.894
   },
@@ -21,7 +21,7 @@
   "mean_seconds": 208,
   "label": "v3",
   "revalidated": true,
-  "rescored": "2026-12-21T14:40+00:00"
+  "rescored": "2026-12-21T15:02+00:00"
  },
  "runs": [
   {
@@ -1076,8 +1076,8 @@
       "detail": "structure assessed"
      },
      "grammar": {
-      "score": 0.33,
-      "detail": "caught 3/9 planted errors; 6 corrections shown"
+      "score": 0.44,
+      "detail": "caught 4/9 planted errors; 6 corrections shown"
      },
      "prompt_fit": {
       "score": null,
@@ -1088,7 +1088,7 @@
       "detail": "2/5 notes give a rewrite/question or point to a paragraph"
      }
     },
-    "overall": 0.733,
+    "overall": 0.746,
     "extra": {}
    },
    "validation": {
@@ -1130,6 +1130,7 @@
      "validation_ms": 17
     },
     "questions_repeated": 3,
+    "rule_corrections_overrode": 1,
     "rule_corrections_added": 2
    },
    "output": {
@@ -1316,14 +1317,15 @@
       },
       {
        "quote": "wasnt",
-       "corrected": "was not",
-       "explanation": "This is a grammatical error where 'wasnt' should be 'was not' to correct the spelling.",
+       "corrected": "wasn't",
+       "explanation": "Missing apostrophe (wasn't).",
        "quote_ref": {
         "start": 746,
         "end": 751,
         "text": "wasnt",
         "paragraph": 3
-       }
+       },
+       "source": "rule"
       },
       {
        "quote": "forty two",
@@ -1468,6 +1470,7 @@
       "validation_ms": 17
      },
      "questions_repeated": 3,
+     "rule_corrections_overrode": 1,
      "rule_corrections_added": 2
     }
    },

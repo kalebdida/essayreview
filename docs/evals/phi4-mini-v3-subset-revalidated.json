@@ -1,7 +1,7 @@
 {
  "summary": {
   "model": "phi4-mini",
-  "date": "2026-12-21T14:41+00:00",
+  "date": "2026-12-21T15:02+00:00",
   "fixtures": 4,
   "completed": 4,
   "overall": 0.822,
@@ -21,7 +21,7 @@
   "mean_seconds": 256,
   "label": "v3-subset",
   "revalidated": true,
-  "rescored": "2026-12-21T14:41+00:00"
+  "rescored": "2026-12-21T15:02+00:00"
  },
  "runs": [
   {

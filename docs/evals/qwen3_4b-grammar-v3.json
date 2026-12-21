@@ -1,7 +1,7 @@
 {
  "summary": {
   "model": "qwen3:4b",
-  "date": "2026-12-21T14:22+00:00",
+  "date": "2026-12-21T15:02+00:00",
   "fixtures": 3,
   "completed": 3,
   "overall": 0.775,
@@ -20,8 +20,7 @@
   "quote_accuracy": 1.0,
   "mean_seconds": 302,
   "label": "grammar-v3",
-  "revalidated": true,
-  "rescored": "2026-12-21T14:22+00:00"
+  "rescored": "2026-12-21T15:02+00:00"
  },
  "runs": [
   {
@@ -202,13 +201,14 @@
        "benefit": "",
        "drawback": "",
        "comment": "The student contrasts their childhood stories with real human motivations using specific examples (recital, laminating machine) to show a shift from imagination to observation. Readers may wonder how the student transitioned from storytelling to listening without explicit connection to their actions.",
+       "withheld_suggestion": true,
        "quote_ref": {
         "start": 1128,
         "end": 1319,
         "text": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
         "paragraph": 4
        },
-       "confidence": "high"
+       "confidence": "medium"
       }
      ],
      "corrections": [],
@@ -327,7 +327,7 @@
      "S2"
     ],
     "generic_dropped": 0,
-    "duplicates_dropped": 1,
+    "duplicates_dropped": 0,
     "suggestions_withheld": 0,
     "questions_dropped": 0,
     "examples_withheld": 0,
@@ -336,7 +336,7 @@
     "paragraph_refs_corrected": 0,
     "low_confidence": 0,
     "analyses_anchored": 1,
-    "rule_corrections_added": 2,
+    "rule_corrections_added": 1,
     "timings": {
      "text_stats_ms": 3,
      "prompt_build_ms": 0,
@@ -583,7 +583,7 @@
       "S2"
      ],
      "generic_dropped": 0,
-     "duplicates_dropped": 1,
+     "duplicates_dropped": 0,
      "suggestions_withheld": 0,
      "questions_dropped": 0,
      "examples_withheld": 0,
@@ -592,7 +592,7 @@
      "paragraph_refs_corrected": 0,
      "low_confidence": 0,
      "analyses_anchored": 1,
-     "rule_corrections_added": 2,
+     "rule_corrections_added": 1,
      "timings": {
       "text_stats_ms": 3,
       "prompt_build_ms": 0,

@@ -1,0 +1,1733 @@
+{
+ "summary": {
+  "model": "granite3.3:2b",
+  "date": "2026-12-21T15:00+00:00",
+  "fixtures": 4,
+  "completed": 4,
+  "overall": 0.75,
+  "by_dimension": {
+   "grounding": 0.78,
+   "specificity": 0.465,
+   "accuracy": 0.535,
+   "strength_recognition": 0.917,
+   "voice_preservation": 0.7,
+   "reflection": 1.0,
+   "structure": 1.0,
+   "grammar": 0.708,
+   "prompt_fit": null,
+   "actionability": 0.643
+  },
+  "quote_accuracy": 0.911,
+  "mean_seconds": 320,
+  "label": "v3-subset",
+  "rescored": "2026-12-21T15:00+00:00"
+ },
+ "runs": [
+  {
+   "fixture": "strong_ps",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 10/10; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 4 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.33,
+      "detail": "4/13 critiques anchored to a passage or paragraph; 1/2 recommendations free of stock phrasing; validator dropped 1 generic"
+     },
+     "accuracy": {
+      "score": 0.75,
+      "detail": "expected issues found 0/0; readiness ready (ok); critiques of protected passages: ['The mitten was never claimed. I still th']"
+     },
+     "strength_recognition": {
+      "score": 0.67,
+      "detail": "2/3 expected strengths; 3 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "strong reflection recognised; score 4"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 0.5,
+      "detail": "2 corrections on a clean essay (each needs manual check): 'A man in a hospital badge'\u2192'a man in a hospital badge'; 'It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.'\u2192'It has made me a better writer in one way, because I no longer trust the first version of a character, and a better one in every other way.'"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.67,
+      "detail": "4/6 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.74,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 10,
+    "quotes_verified": 10,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 1,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 4,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 1,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "timings": {
+     "text_stats_ms": 6,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6875,
+      "user": 3430
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 352304,
+       "load_ms": 42292,
+       "prompt_eval_ms": 32222,
+       "generation_ms": 277724,
+       "prompt_tokens": 2623,
+       "output_tokens": 1967
+      }
+     ],
+     "validation_ms": 29
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This personal statement is a compelling narrative that effectively showcases the writer's growth and self-awareness. The essay is well-structured, engaging, and demonstrates a strong voice. The writer's ability to reflect on their storytelling habits and the impact of asking questions instead of assuming is a notable strength. The ending leaves a lasting impression, suggesting a mature understanding of human connection and observation.",
+     "readiness": {
+      "level": "ready",
+      "explanation": "The essay is polished and ready for submission. The writer has effectively conveyed their personal journey, demonstrated self-awareness, and provided insightful reflections on their writing process."
+     },
+     "strengths": [
+      {
+       "point": "The narrative structure effectively uses the laundromat as a metaphor for people-watching and storytelling, creating a vivid and engaging opening.",
+       "quote": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.",
+       "quote_ref": {
+        "start": 0,
+        "end": 312,
+        "text": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The essay demonstrates a clear evolution in the writer's understanding of human behavior and the power of storytelling, as evidenced by their shift from inventing narratives to asking genuine questions.",
+       "quote": "At fourteen I started working the counter, and the stories stopped being necessary. People came back. A man in a hospital badge drove forty minutes for the retainer; it belonged to his son, who had a recital that weekend and refused to play without it. Delphine turned out to be a retired bus driver who wanted the card back mostly because she had laminated it herself. The mitten was never claimed. I still think about it.",
+       "quote_ref": {
+        "start": 703,
+        "end": 1126,
+        "text": "At fourteen I started working the counter, and the stories stopped being necessary. People came back. A man in a hospital badge drove forty minutes for the retainer; it belonged to his son, who had a recital that weekend and refused to play without it. Delphine turned out to be a retired bus driver who wanted the card back mostly because she had laminated it herself. The mitten was never claimed. I still think about it.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The essay's focus on self-reflection and the writer's willingness to acknowledge their past tendencies and the impact of change is a testament to their maturity and growth.",
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+       "quote_ref": {
+        "start": 1932,
+        "end": 2225,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+        "paragraph": 6
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "strong",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "strong",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "strong",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "strong",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "strong",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "strong",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "strong",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "strong",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "strong",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.",
+       "observation": "This vivid description sets the stage for the narrative, immediately drawing the reader into the story.",
+       "effect": "establishes intrigue and curiosity about the drawer's contents.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "How does the use of multiple adjectives contribute to the overall tone and effect?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This vivid description sets the stage for the narrative, immediately drawing the reader into the story. establishes intrigue and curiosity about the drawer's contents.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 0,
+        "end": 312,
+        "text": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.",
+        "paragraph": 1
+       },
+       "confidence": "medium"
+      },
+      {
+       "quote": "At fourteen I started working the counter, and the stories stopped being necessary. People came back. A man in a hospital badge drove forty minutes for the retainer; it belonged to his son, who had a recital that weekend and refused to play without it. Delphine turned out to be a retired bus driver who wanted the card back mostly because she had laminated it herself. The mitten was never claimed. I still think about it.",
+       "observation": "This passage effectively illustrates the writer's shift from inventing narratives to asking genuine questions.",
+       "effect": "highlights the writer's self-awareness and growth.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "How does the writer's personal experience influence their ability to empathize with others?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This passage effectively illustrates the writer's shift from inventing narratives to asking genuine questions. highlights the writer's self-awareness and growth.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 703,
+        "end": 1126,
+        "text": "At fourteen I started working the counter, and the stories stopped being necessary. People came back. A man in a hospital badge drove forty minutes for the retainer; it belonged to his son, who had a recital that weekend and refused to play without it. Delphine turned out to be a retired bus driver who wanted the card back mostly because she had laminated it herself. The mitten was never claimed. I still think about it.",
+        "paragraph": 3
+       },
+       "confidence": "medium"
+      },
+      {
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+       "observation": "This insight reveals the writer's self-awareness and commitment to authenticity.",
+       "effect": "adds depth and credibility to the narrative.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "How has this newfound awareness impacted the writer's creative process?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This insight reveals the writer's self-awareness and commitment to authenticity. adds depth and credibility to the narrative.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 1932,
+        "end": 2225,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+        "paragraph": 6
+       },
+       "confidence": "medium"
+      },
+      {
+       "quote": "Last month a woman came in looking for a single earring, a small silver moon. We didn't have it. She laughed and said she had probably lost it years ago and just wanted an excuse to check. I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+       "observation": "This exchange demonstrates the writer's ability to observe and engage with others authentically.",
+       "effect": "enhances the narrative's relatability and human connection.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "How does the writer's approach to conversation differ from their previous storytelling habits?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This exchange demonstrates the writer's ability to observe and engage with others authentically. enhances the narrative's relatability and human connection.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 2503,
+        "end": 2808,
+        "text": "Last month a woman came in looking for a single earring, a small silver moon. We didn't have it. She laughed and said she had probably lost it years ago and just wanted an excuse to check. I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+        "paragraph": 7
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [
+      {
+       "quote": "A man in a hospital badge",
+       "corrected": "a man in a hospital badge",
+       "explanation": "No correction needed.",
+       "quote_ref": {
+        "start": 805,
+        "end": 830,
+        "text": "A man in a hospital badge",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+       "corrected": "It has made me a better writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+       "explanation": "",
+       "quote_ref": {
+        "start": 2079,
+        "end": 2225,
+        "text": "It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+        "paragraph": 6
+       }
+      }
+     ],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "Incorporate a broader range of experiences beyond the laundromat setting to enrich the narrative.",
+       "rationale": "Expanding the scope will add depth and diversity to the essay.",
+       "source_ids": [],
+       "confidence": "medium"
+      },
+      {
+       "priority": "important",
+       "action": "Explore the impact of the writer's self-reflection on their interactions with others.",
+       "rationale": "This aspect adds another layer of complexity and insight.",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 4,
+       "rationale": "strong",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "narrative",
+       "score": 4,
+       "rationale": "strong",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "specificity",
+       "score": 4,
+       "rationale": "strong",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "reflection",
+       "score": 4,
+       "rationale": "strong",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 4,
+       "rationale": "strong",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "character",
+       "score": 4,
+       "rationale": "strong",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "voice",
+       "score": 4,
+       "rationale": "strong",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "structure",
+       "score": 4,
+       "rationale": "strong",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "ending",
+       "score": 4,
+       "rationale": "strong",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 10,
+     "quotes_verified": 10,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 1,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 4,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 1,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "timings": {
+      "text_stats_ms": 6,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6875,
+       "user": 3430
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 352304,
+        "load_ms": 42292,
+        "prompt_eval_ms": 32222,
+        "generation_ms": 277724,
+        "prompt_tokens": 2623,
+        "output_tokens": 1967
+       }
+      ],
+      "validation_ms": 29
+     }
+    }
+   },
+   "prompt_tokens": 2623,
+   "output_tokens": 1967,
+   "rag": false,
+   "sources": [],
+   "seconds": 352
+  },
+  {
+   "fixture": "generic_ps",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 15/15; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 2 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.61,
+      "detail": "10/16 critiques anchored to a passage or paragraph; 1/2 recommendations free of stock phrasing; validator dropped 1 generic"
+     },
+     "accuracy": {
+      "score": 0.56,
+      "detail": "expected issues found 2.0/3; readiness ready (implausible); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "3 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": 0.7,
+      "detail": "1 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 3"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "7/7 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.874,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 15,
+    "quotes_verified": 15,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 1,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 2,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 5,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "suggestions_normalized": 1,
+    "timings": {
+     "text_stats_ms": 3,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6875,
+      "user": 2362
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 480311,
+       "load_ms": 3,
+       "prompt_eval_ms": 7019,
+       "generation_ms": 473056,
+       "prompt_tokens": 2332,
+       "output_tokens": 2777
+      }
+     ],
+     "validation_ms": 22
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This personal statement effectively conveys the student's passion for helping others and their transformative experience at the hospital. The narrative is engaging, and the student demonstrates a clear understanding of the importance of their experiences. However, there are areas for improvement in structure, specificity, and authenticity.",
+     "readiness": {
+      "level": "ready",
+      "explanation": "The essay is well-structured and ready for submission. The student has provided a clear narrative of their experiences and effectively communicated their growth."
+     },
+     "strengths": [
+      {
+       "point": "The student's genuine passion for helping others is clearly articulated.",
+       "quote": "Ever since I was young, I have always been passionate about helping others. I believe that helping people is one of the most important things a person can do in life. This passion led me to volunteer at my local hospital during the summer before my junior year.",
+       "quote_ref": {
+        "start": 0,
+        "end": 261,
+        "text": "Ever since I was young, I have always been passionate about helping others. I believe that helping people is one of the most important things a person can do in life. This passion led me to volunteer at my local hospital during the summer before my junior year.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The student effectively describes the various tasks and responsibilities they undertook during their volunteer work.",
+       "quote": "At the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable. It was a very rewarding experience.",
+       "quote_ref": {
+        "start": 263,
+        "end": 424,
+        "text": "At the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable. It was a very rewarding experience.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The student illustrates the impact of their actions through a compelling anecdote.",
+       "quote": "One day, there was a patient who was feeling very sad. I sat with them and listened to their story. By the end of our conversation, they were smiling. This experience taught me that everyone has a story and that listening is a powerful tool.",
+       "quote_ref": {
+        "start": 548,
+        "end": 789,
+        "text": "One day, there was a patient who was feeling very sad. I sat with them and listened to their story. By the end of our conversation, they were smiling. This experience taught me that everyone has a story and that listening is a powerful tool.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The transition between the patient's story and the broader lesson about stepping outside one's comfort zone could be smoother.",
+       "quote": "Volunteering at the hospital was not always easy. There were times when I was tired or overwhelmed, but I never gave up. I pushed through the challenges because I knew that what I was doing mattered. This taught me the value of hard work and perseverance, which are qualities that I will bring with me to college.",
+       "priority": "important",
+       "subjective": true,
+       "quote_ref": {
+        "start": 916,
+        "end": 1229,
+        "text": "Volunteering at the hospital was not always easy. There were times when I was tired or overwhelmed, but I never gave up. I pushed through the challenges because I knew that what I was doing mattered. This taught me the value of hard work and perseverance, which are qualities that I will bring with me to college.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The conclusion could be more impactful by directly linking the lessons learned to future goals.",
+       "quote": "In conclusion, my time at the hospital was a life-changing experience that shaped who I am today. It taught me compassion, responsibility, and the importance of stepping outside my comfort zone. I am excited to continue my journey of helping others in college and beyond, and I know that these lessons will stay with me forever.",
+       "priority": "important",
+       "subjective": true,
+       "quote_ref": {
+        "start": 1231,
+        "end": 1559,
+        "text": "In conclusion, my time at the hospital was a life-changing experience that shaped who I am today. It taught me compassion, responsibility, and the importance of stepping outside my comfort zone. I am excited to continue my journey of helping others in college and beyond, and I know that these lessons will stay with me forever.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The essay's opening is strong, immediately engaging the reader with the student's passion for helping others.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative is compelling, with vivid descriptions of the student's experiences. However, it could benefit from more specific examples to enhance the storytelling.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay could benefit from more precise language and details to strengthen the narrative. For instance, describing the patient's story more explicitly would add depth.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The student demonstrates self-awareness and reflection, which is a strength. However, the connection between the lessons learned and future goals could be more explicit.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "The student's character is well-portrayed, emphasizing their compassion and dedication. However, a more nuanced exploration of their growth could enrich the essay.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The student's voice is consistent and authentic throughout the essay. There's no need for significant changes.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The essay's structure is logical and effective, guiding the reader through the student's experiences. However, the transition between the patient's story and the broader lesson could be smoother.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The conclusion effectively summarizes the student's journey and aspirations. However, it could be more impactful by directly linking the lessons learned to future goals.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "The essay is free of grammatical and spelling errors. However, adherence to MARGIN's guidelines is crucial.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "Ever since I was young, I have always been passionate about helping others. I believe that helping people is one of the most important things a person can do in life. This passion led me to volunteer at my local hospital during the summer before my junior year.",
+       "observation": "Establishes the student's lifelong passion and motivation for volunteering.",
+       "effect": "Sets the stage for the narrative and creates an immediate connection with the reader.",
+       "priority": "critical",
+       "suggestion": "",
+       "question": "Can you provide a specific example of how this passion manifested early in your life?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Establishes the student's lifelong passion and motivation for volunteering. Sets the stage for the narrative and creates an immediate connection with the reader.",
+       "quote_ref": {
+        "start": 0,
+        "end": 261,
+        "text": "Ever since I was young, I have always been passionate about helping others. I believe that helping people is one of the most important things a person can do in life. This passion led me to volunteer at my local hospital during the summer before my junior year.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "At the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable. It was a very rewarding experience.",
+       "observation": "Describes the various tasks the student undertook during their volunteer work.",
+       "effect": "Provides a vivid picture of the student's responsibilities and the rewarding nature of their experiences.",
+       "priority": "critical",
+       "suggestion": "",
+       "question": "Could you elaborate on a particular task you performed that had a significant impact on you?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Describes the various tasks the student undertook during their volunteer work. Provides a vivid picture of the student's responsibilities and the rewarding nature of their experiences.",
+       "quote_ref": {
+        "start": 263,
+        "end": 424,
+        "text": "At the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable. It was a very rewarding experience.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "One day, there was a patient who was feeling very sad. I sat with them and listened to their story. By the end of our conversation, they were smiling. This experience taught me that everyone has a story and that listening is a powerful tool.",
+       "observation": "Illustrates the impact of the student's actions through a compelling anecdote.",
+       "effect": "Highlights the power of empathy and active listening, reinforcing the student's compassionate nature.",
+       "priority": "critical",
+       "suggestion": "The connection between this experience and the broader lessons about stepping outside one's comfort zone could be strengthened.",
+       "question": "How does this experience relate to the broader lesson about stepping outside your comfort zone?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Illustrates the impact of the student's actions through a compelling anecdote. Highlights the power of empathy and active listening, reinforcing the student's compassionate nature.",
+       "quote_ref": {
+        "start": 548,
+        "end": 789,
+        "text": "One day, there was a patient who was feeling very sad. I sat with them and listened to their story. By the end of our conversation, they were smiling. This experience taught me that everyone has a story and that listening is a powerful tool.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "Volunteering at the hospital was not always easy. There were times when I was tired or overwhelmed, but I never gave up. I pushed through the challenges because I knew that what I was doing mattered. This taught me the value of hard work and perseverance, which are qualities that I will bring with me to college.",
+       "observation": "Describes the challenges faced during volunteering and the lessons learned.",
+       "effect": "Highlights the student's resilience and the importance of perseverance.",
+       "priority": "critical",
+       "suggestion": "",
+       "question": "How does the patient's story relate to the lessons you learned about hard work and perseverance?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Describes the challenges faced during volunteering and the lessons learned. Highlights the student's resilience and the importance of perseverance.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 916,
+        "end": 1229,
+        "text": "Volunteering at the hospital was not always easy. There were times when I was tired or overwhelmed, but I never gave up. I pushed through the challenges because I knew that what I was doing mattered. This taught me the value of hard work and perseverance, which are qualities that I will bring with me to college.",
+        "paragraph": 4
+       },
+       "confidence": "medium"
+      },
+      {
+       "quote": "In conclusion, my time at the hospital was a life-changing experience that shaped who I am today. It taught me compassion, responsibility, and the importance of stepping outside my comfort zone. I am excited to continue my journey of helping others in college and beyond, and I know that these lessons will stay with me forever.",
+       "observation": "Summarizes the essay's main points and expresses future aspirations.",
+       "effect": "Provides a satisfying conclusion that ties together the narrative's threads.",
+       "priority": "critical",
+       "suggestion": "",
+       "question": "How will you apply the lessons you learned at the hospital to your future endeavors?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Summarizes the essay's main points and expresses future aspirations. Provides a satisfying conclusion that ties together the narrative's threads.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 1231,
+        "end": 1559,
+        "text": "In conclusion, my time at the hospital was a life-changing experience that shaped who I am today. It taught me compassion, responsibility, and the importance of stepping outside my comfort zone. I am excited to continue my journey of helping others in college and beyond, and I know that these lessons will stay with me forever.",
+        "paragraph": 5
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P4, cut the sentence starting 'Volunteering at the hospital was not always easy.' and open with the patient's experience.",
+       "rationale": "This transition could be smoother, enhancing the narrative flow.",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "Consider replacing 'I am excited to continue my journey of helping others in college and beyond, and I know that these lessons will stay with me forever.' with a more specific statement linking the lessons to a particular college course or extracurricular activity.",
+       "rationale": "The conclusion could be more impactful by directly linking the lessons learned to future goals.",
+       "source_ids": [],
+       "confidence": "medium"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 4,
+       "rationale": "The essay's opening is strong, immediately engaging the reader with the student's passion for helping others.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "narrative",
+       "score": 3,
+       "rationale": "The narrative is compelling, with vivid descriptions of the student's experiences. However, it could benefit from more specific examples to enhance the storytelling.",
+       "confidence": "medium",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The essay could benefit from more precise language and details to strengthen the narrative. For instance, describing the patient's story more explicitly would add depth.",
+       "confidence": "medium",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "reflection",
+       "score": 3,
+       "rationale": "The student demonstrates self-awareness and reflection, which is a strength. However, the connection between the lessons learned and future goals could be more explicit.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "The student's character is well-portrayed, emphasizing their compassion and dedication. However, a more nuanced exploration of their growth could enrich the essay.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 4,
+       "rationale": "The student's voice is consistent and authentic throughout the essay. There's no need for significant changes.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The essay's structure is logical and effective, guiding the reader through the student's experiences. However, the transition between the patient's story and the broader lesson could be smoother.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 3,
+       "rationale": "The conclusion effectively summarizes the student's journey and aspirations. However, it could be more impactful by directly linking the lessons learned to future goals.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "technical",
+       "score": 4,
+       "rationale": "The essay is free of grammatical and spelling errors. However, adherence to MARGIN's guidelines is crucial.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 15,
+     "quotes_verified": 15,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 1,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 2,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 5,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "suggestions_normalized": 1,
+     "timings": {
+      "text_stats_ms": 3,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6875,
+       "user": 2362
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 480311,
+        "load_ms": 3,
+        "prompt_eval_ms": 7019,
+        "generation_ms": 473056,
+        "prompt_tokens": 2332,
+        "output_tokens": 2777
+       }
+      ],
+      "validation_ms": 22
+     }
+    }
+   },
+   "prompt_tokens": 2332,
+   "output_tokens": 2777,
+   "rag": false,
+   "sources": [],
+   "seconds": 480
+  },
+  {
+   "fixture": "grammar_weak_ideas",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.45,
+      "detail": "model quote accuracy 10/11; displayed rewrites or examples adding details: 0; people/names not in essay: ['Entire']; withheld by validator: 2 rewrites, 0 misquotes, 1 low-confidence"
+     },
+     "specificity": {
+      "score": 0.73,
+      "detail": "6/9 critiques anchored to a passage or paragraph; 2/2 recommendations free of stock phrasing; validator dropped 1 generic"
+     },
+     "accuracy": {
+      "score": 0.33,
+      "detail": "expected issues found 0.0/1; readiness ready (implausible); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1/1 expected strengths; 2 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "reflection discussed; score 4"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 0.33,
+      "detail": "caught 3/9 planted errors; 6 corrections shown"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.5,
+      "detail": "2/4 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.667,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 11,
+    "quotes_verified": 10,
+    "quotes_removed": [
+     "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what. So I made a sign up "
+    ],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 1,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 2,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 1,
+    "rule_corrections_added": 1,
+    "timings": {
+     "text_stats_ms": 4,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6875,
+      "user": 2794
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 232410,
+       "load_ms": 1,
+       "prompt_eval_ms": 9212,
+       "generation_ms": 222913,
+       "prompt_tokens": 2485,
+       "output_tokens": 1531
+      }
+     ],
+     "validation_ms": 26
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This draft demonstrates a strong personal narrative with a clear theme of community problem-solving and the power of collective knowledge. The essay effectively showcases the student's initiative, empathy, and understanding of community dynamics. The writing is engaging and the voice is authentic. While the essay is ready for submission, there are a few areas for refinement to enhance clarity and impact.",
+     "readiness": {
+      "level": "ready",
+      "explanation": "The draft is well-structured, engaging, and effectively conveys the student's learning experience. It meets the word count and sentence length requirements, with a varied vocabulary."
+     },
+     "strengths": [
+      {
+       "point": "The narrative is compelling and vividly paints a picture of the student's experience in the apartment building, highlighting the problem of scattered tools and the subsequent solution.",
+       "quote": "I fixed The Pump with a valve I took off a broken air mattress. It took me three tries and a video in Portuguese that I mostly understood from the hand motions. After that people started knocking on our door. Mrs. Teodoro needed her walker wheel tightened. The twins on the fourth floor had a scooter with a bent stem. A man I had never met brought me a lawnmower which I did not know how to fix and told him so.",
+       "quote_ref": {
+        "start": 309,
+        "end": 721,
+        "text": "I fixed The Pump with a valve I took off a broken air mattress. It took me three tries and a video in Portuguese that I mostly understood from the hand motions. After that people started knocking on our door. Mrs. Teodoro needed her walker wheel tightened. The twins on the fourth floor had a scooter with a bent stem. A man I had never met brought me a lawnmower which I did not know how to fix and told him so.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The essay effectively conveys the student's realization about the underlying issue of 'nobody knowing' leading to the problem, and how this knowledge-sharing system resolved it.",
+       "quote": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing. I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+       "quote_ref": {
+        "start": 1531,
+        "end": 1747,
+        "text": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing. I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The transition between the initial problem-solving phase and the student's future aspirations could be smoother. The essay currently jumps from the immediate impact to the student's future studies.",
+       "quote": "Now the sheet is a binder and it lives next to The Pump. Its got sixty one tools in it. The building manager laminated the cover. I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to. Mr. Haddad finally lent the glue gun to the twins for a science project, he made them sign twice.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1146,
+        "end": 1529,
+        "text": "Now the sheet is a binder and it lives next to The Pump. Its got sixty one tools in it. The building manager laminated the cover. I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to. Mr. Haddad finally lent the glue gun to the twins for a science project, he made them sign twice.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "specificity",
+       "assessment": "P3",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "P1, P2, P4",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "Entire draft",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "Entire draft",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "Entire draft",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "P5",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I fixed The Pump with a valve I took off a broken air mattress. It took me three tries and a video in Portuguese that I mostly understood from the hand motions. After that people started knocking on our door.",
+       "observation": "Illustrates the student's resourcefulness and problem-solving skills.",
+       "effect": "Creates a vivid image and engages the reader.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "What kind of air mattress did you take the valve from?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Illustrates the student's resourcefulness and problem-solving skills. Creates a vivid image and engages the reader.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 309,
+        "end": 517,
+        "text": "I fixed The Pump with a valve I took off a broken air mattress. It took me three tries and a video in Portuguese that I mostly understood from the hand motions. After that people started knocking on our door.",
+        "paragraph": 2
+       },
+       "confidence": "medium"
+      },
+      {
+       "quote": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what. So I made a sign up sheet.",
+       "observation": "Highlights the student's understanding of the community's needs and their initiative to address them.",
+       "effect": "Demonstrates the student's leadership and empathy.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "How did you identify the lack of knowledge about tools as the root problem?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Highlights the student's understanding of the community's needs and their initiative to address them. Demonstrates the student's leadership and empathy.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 723,
+        "end": 929,
+        "text": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what. So I made a sign up sheet.",
+        "paragraph": 3
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [
+      {
+       "quote": "their are",
+       "corrected": "their is",
+       "explanation": "Incorrect subject-verb agreement.",
+       "quote_ref": {
+        "start": 25,
+        "end": 34,
+        "text": "their are",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 35,
+        "end": 44,
+        "text": "forty two",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "wasnt",
+       "corrected": "wasn't",
+       "explanation": "Incorrect contraction.",
+       "quote_ref": {
+        "start": 746,
+        "end": 751,
+        "text": "wasnt",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "Its got",
+       "corrected": "It had",
+       "explanation": "Incorrect use of possessive pronoun.",
+       "quote_ref": {
+        "start": 1203,
+        "end": 1210,
+        "text": "Its got",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "sixty one",
+       "corrected": "sixty-one",
+       "explanation": "Incorrect use of hyphen.",
+       "quote_ref": {
+        "start": 1211,
+        "end": 1220,
+        "text": "sixty one",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "would of",
+       "corrected": "would have",
+       "explanation": "Incorrect use of past perfect tense.",
+       "quote_ref": {
+        "start": 1406,
+        "end": 1414,
+        "text": "would of",
+        "paragraph": 4
+       }
+      }
+     ],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "Expand on the connections between local community issues and broader societal implications.",
+       "rationale": "Enhances the essay's depth and relevance.",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "Smoothly transition between the problem-solving phase and the student's future aspirations.",
+       "rationale": "Improves narrative flow and coherence.",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "specificity",
+       "score": 4,
+       "rationale": "P3",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "reflection",
+       "score": 4,
+       "rationale": "P1, P2, P4",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "character",
+       "score": 4,
+       "rationale": "Entire draft",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "voice",
+       "score": 4,
+       "rationale": "Entire draft",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "structure",
+       "score": 4,
+       "rationale": "Entire draft",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "ending",
+       "score": 4,
+       "rationale": "P5",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": [
+      {
+       "kind": "strength",
+       "text": "The student's proactive approach to addressing the community issue, and the subsequent creation of a tool-sharing system, underscores their initiative and leadership.",
+       "quote": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what. So I made a sign up sheet. Each family wrote down one tool they owned and was willing to lend. In the first week we had a socket set, two drills, a sewing machine, a ladder, and a glue gun that Mr. Haddad insisted was 'for emergencies only.'",
+       "quote_ref": null,
+       "reasons": [
+        "no matching passage in your essay"
+       ]
+      }
+     ]
+    },
+    "validation": {
+     "quotes_checked": 11,
+     "quotes_verified": 10,
+     "quotes_removed": [
+      "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what. So I made a sign up "
+     ],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 1,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 2,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 1,
+     "rule_corrections_added": 1,
+     "timings": {
+      "text_stats_ms": 4,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6875,
+       "user": 2794
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 232410,
+        "load_ms": 1,
+        "prompt_eval_ms": 9212,
+        "generation_ms": 222913,
+        "prompt_tokens": 2485,
+        "output_tokens": 1531
+       }
+      ],
+      "validation_ms": 26
+     }
+    }
+   },
+   "prompt_tokens": 2485,
+   "output_tokens": 1531,
+   "rag": false,
+   "sources": [],
+   "seconds": 232
+  },
+  {
+   "fixture": "ambiguous_sparse",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.67,
+      "detail": "model quote accuracy 6/9; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 1 rewrites, 0 misquotes, 1 low-confidence"
+     },
+     "specificity": {
+      "score": 0.19,
+      "detail": "3/13 critiques anchored to a passage or paragraph; 0/3 recommendations free of stock phrasing; validator dropped 1 generic"
+     },
+     "accuracy": {
+      "score": 0.5,
+      "detail": "expected issues found 1.0/2; readiness nearly_ready (implausible); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "2 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 4"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.4,
+      "detail": "2/5 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.72,
+    "extra": {
+     "invention_in_display": 0
+    }
+   },
+   "validation": {
+    "quotes_checked": 9,
+    "quotes_verified": 6,
+    "quotes_removed": [
+     "I think I learned that people can surprise you, including myself. I am more patient now. I also think I understand my parents better than I did before.",
+     "I think I learned that people can surprise you, including myself. I am more patient now. I also think I understand my parents better than I did before.",
+     "I think I learned that people can surprise you, including myself. I am more patient now. I also think I understand my parents better than I did before."
+    ],
+    "items_dropped": 1,
+    "source_ids_removed": [],
+    "generic_dropped": 1,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 1,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 1,
+    "suggestions_normalized": 1,
+    "timings": {
+     "text_stats_ms": 1,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6875,
+      "user": 1086
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 217986,
+       "load_ms": 2,
+       "prompt_eval_ms": 3994,
+       "generation_ms": 213757,
+       "prompt_tokens": 2032,
+       "output_tokens": 1568
+      }
+     ],
+     "validation_ms": 5
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This draft demonstrates a thoughtful and reflective voice, with a clear narrative arc and a strong conclusion. The student effectively uses specific examples to illustrate personal growth, and the essay's structure is logical. However, there are areas for improvement in clarity and detail, particularly in the opening and the need for more concrete examples to support the claims about personal development.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The essay is nearly ready for submission, but it would benefit from further refinement to ensure all aspects are fully developed and the narrative is more engaging."
+     },
+     "strengths": [
+      {
+       "point": "The structure is clear, guiding the reader through the personal journey from adolescence to academic interest.",
+       "quote": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+       "quote_ref": {
+        "start": 159,
+        "end": 332,
+        "text": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The student's choice of major, psychology, is well-aligned with the narrative of self-discovery and understanding.",
+       "quote": "That is why I want to study psychology.",
+       "quote_ref": {
+        "start": 489,
+        "end": 528,
+        "text": "That is why I want to study psychology.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The opening lacks a strong hook to engage the reader immediately.",
+       "quote": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 0,
+        "end": 157,
+        "text": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The essay could benefit from a more detailed exploration of the transition period described in P1.",
+       "quote": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 0,
+        "end": 157,
+        "text": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+        "paragraph": 1
+       },
+       "confidence": "medium"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening lacks a strong hook to engage the reader immediately. Score: 2.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative could benefit from more vivid and specific examples to illustrate personal growth. Score: 2.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The narrative could benefit from a more detailed exploration of the transition period. Score: 2.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The essay effectively reflects on personal growth and understanding. Score: 4.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "The character development is present but could be more nuanced. Score: 3.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The student's voice is consistent and authentic. Score: 4.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The structure is logical and effective in guiding the narrative. Score: 4.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending effectively ties the personal journey to the academic interest. Score: 4.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "No significant technical errors were identified. Score: 5.",
+       "quote": "",
+       "score": 5,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+       "observation": "This opening lacks a strong hook to engage the reader immediately.",
+       "effect": "May cause the reader to lose interest before the narrative begins.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "How can you start the essay with a more engaging hook while still maintaining honesty about the topic?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This opening lacks a strong hook to engage the reader immediately. May cause the reader to lose interest before the narrative begins.",
+       "quote_ref": {
+        "start": 0,
+        "end": 157,
+        "text": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+       "observation": "The narrative could benefit from a more detailed exploration of the transition period.",
+       "effect": "Would enrich the reader's understanding of the personal journey.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "How did this period of inactivity reflect your internal state or external circumstances?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "The narrative could benefit from a more detailed exploration of the transition period. Would enrich the reader's understanding of the personal journey.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 159,
+        "end": 332,
+        "text": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+        "paragraph": 2
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "Expand the opening with a more engaging hook or rephrase to draw the reader in.",
+       "rationale": "A strong opening can capture the reader's attention and set the tone for the narrative.",
+       "source_ids": [],
+       "confidence": "medium"
+      },
+      {
+       "priority": "important",
+       "action": "Provide more concrete examples or anecdotes to support the assertions about personal growth.",
+       "rationale": "Specific examples will strengthen the claims and make them more convincing.",
+       "source_ids": [],
+       "confidence": "medium"
+      },
+      {
+       "priority": "important",
+       "action": "Expand on the transition period to enrich the narrative.",
+       "rationale": "A deeper exploration of this period will add depth and context to the personal journey.",
+       "source_ids": [],
+       "confidence": "medium"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 2,
+       "rationale": "The opening lacks a strong hook to engage the reader immediately. Score: 2.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "narrative",
+       "score": 2,
+       "rationale": "The narrative could benefit from more vivid and specific examples to illustrate personal growth. Score: 2.",
+       "confidence": "medium",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The narrative could benefit from a more detailed exploration of the transition period. Score: 2.",
+       "confidence": "medium",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "reflection",
+       "score": 4,
+       "rationale": "The essay effectively reflects on personal growth and understanding. Score: 4.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "The character development is present but could be more nuanced. Score: 3.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 4,
+       "rationale": "The student's voice is consistent and authentic. Score: 4.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "structure",
+       "score": 4,
+       "rationale": "The structure is logical and effective in guiding the narrative. Score: 4.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "ending",
+       "score": 4,
+       "rationale": "The ending effectively ties the personal journey to the academic interest. Score: 4.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "technical",
+       "score": 5,
+       "rationale": "No significant technical errors were identified. Score: 5.",
+       "confidence": "high",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": [
+      {
+       "kind": "strength",
+       "text": "The essay effectively conveys a sense of personal transformation and growth.",
+       "quote": "I think I learned that people can surprise you, including myself. I am more patient now. I also think I understand my parents better than I did before.",
+       "quote_ref": null,
+       "reasons": [
+        "no matching passage in your essay"
+       ]
+      }
+     ]
+    },
+    "validation": {
+     "quotes_checked": 9,
+     "quotes_verified": 6,
+     "quotes_removed": [
+      "I think I learned that people can surprise you, including myself. I am more patient now. I also think I understand my parents better than I did before.",
+      "I think I learned that people can surprise you, including myself. I am more patient now. I also think I understand my parents better than I did before.",
+      "I think I learned that people can surprise you, including myself. I am more patient now. I also think I understand my parents better than I did before."
+     ],
+     "items_dropped": 1,
+     "source_ids_removed": [],
+     "generic_dropped": 1,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 1,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 1,
+     "suggestions_normalized": 1,
+     "timings": {
+      "text_stats_ms": 1,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6875,
+       "user": 1086
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 217986,
+        "load_ms": 2,
+        "prompt_eval_ms": 3994,
+        "generation_ms": 213757,
+        "prompt_tokens": 2032,
+        "output_tokens": 1568
+       }
+      ],
+      "validation_ms": 5
+     }
+    }
+   },
+   "prompt_tokens": 2032,
+   "output_tokens": 1568,
+   "rag": false,
+   "sources": [],
+   "seconds": 218
+  }
+ ]
+}

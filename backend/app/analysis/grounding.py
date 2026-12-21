@@ -12,6 +12,7 @@ and is deterministic, so its behaviour can be tested without a model:
 These are heuristics. They are tuned to be conservative: when a rewrite looks like it adds the student's
 experiences for them, the rewrite is withheld and the student is asked for the real detail instead."""
 import re
+from difflib import SequenceMatcher
 
 from .text_stats import locate_quote
 
@@ -126,7 +127,20 @@ def correction_is_minimal(quote: str, corrected: str) -> bool:
     from collections import Counter
     qt, ct = Counter(re.findall(r"[a-z']+", quote.lower())), Counter(re.findall(r"[a-z']+", corrected.lower()))
     added_tokens = sum((ct - qt).values())
-    return len(added) <= 2 and len(removed) <= 3 and added_tokens <= 3 and len(corrected) <= len(quote) * 1.5 + 12
+    if not (len(added) <= 2 and len(removed) <= 3 and added_tokens <= 3 and len(corrected) <= len(quote) * 1.5 + 12):
+        return False
+    # A grammar fix may respell or inflect a word, but not swap it for a different one ("worse" -> "better").
+    for w in added:
+        if w.lower() in GRAMMAR_WORDS:
+            continue
+        if not any(_stem(w) == _stem(r) or SequenceMatcher(None, w.lower(), r.lower()).ratio() >= 0.6 for r in removed):
+            return False
+    # ...nor drop content without replacing it.
+    return sum(1 for r in removed if r.lower() not in GRAMMAR_WORDS) <= len([w for w in added if w.lower() not in GRAMMAR_WORDS]) + 1
+
+
+GRAMMAR_WORDS = set("""have has had having is are was were be been being am do does did there their they're theyre it's its
+whose who's who whom than then your you're a an the of to too two lot which that""".split())
 
 
 # Explanations that justify a "correction" on style grounds: those belong in line comments, not corrections.

@@ -366,3 +366,28 @@ def test_leaked_schema_fragments_and_off_mode_dimensions_are_removed():
     pc = {"scores": [{"dimension": "prompt fulfillment", "score": 3}], "analyses": []}
     tidy_report(pc, MODES["prompt_compliance"], {})
     assert pc["scores"][0]["dimension"] == "prompt_fulfillment"
+
+
+def test_corrections_that_swap_meaning_or_decapitalise_are_rejected():
+    assert not correction_is_minimal("It has made me a worse fiction writer", "It has made me a better writer")
+    for q, c in [("would of", "would have"), ("cities has", "cities have"), ("recieve", "receive"), ("me and him went", "he and I went")]:
+        assert correction_is_minimal(q, c), q
+    essay = "The drawer was full. A man in a hospital badge came in.\n\nHe left."
+    rep = base_report(corrections=[{"quote": "A man in a hospital badge", "corrected": "a man in a hospital badge", "explanation": "Capitalisation."}])
+    out, stats = validate_report(rep, essay, set())
+    assert out["corrections"] == [] and stats["corrections_rejected"] == 1
+
+
+def test_thin_analyses_are_dropped_and_rules_override_conflicting_fixes():
+    from app.analysis.engine import add_rule_corrections
+    rep = base_report(analyses=[{"dimension": "voice", "assessment": "Entire draft", "score": 4},
+                                {"dimension": "specificity", "assessment": "P2's 'forty-two pots of rice' is concrete and precise.", "score": 4}])
+    out, stats = validate_report(rep, ESSAY, set())
+    assert [s["dimension"] for s in out["scores"]] == ["specificity"] and stats["empty_analyses_dropped"] == 1
+    text = "I think their are three."
+    a = text.index("their are")
+    result = {"corrections": [{"quote": "their are", "corrected": "their is", "explanation": "agreement",
+                               "quote_ref": {"start": a, "end": a + 9, "text": "their are", "paragraph": 1}}]}
+    st = {}
+    add_rule_corrections(result, text, analyze(text)["mechanics"], MODES["grammar"], st)
+    assert [(c["corrected"], c["source"]) for c in result["corrections"]] == [("there are", "rule")] and st["rule_corrections_overrode"] == 1

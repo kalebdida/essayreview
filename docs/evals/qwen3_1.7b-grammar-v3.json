@@ -1,10 +1,10 @@
 {
  "summary": {
   "model": "qwen3:1.7b",
-  "date": "2026-12-21T14:07+00:00",
+  "date": "2026-12-21T15:02+00:00",
   "fixtures": 3,
   "completed": 3,
-  "overall": 0.766,
+  "overall": 0.755,
   "by_dimension": {
    "grounding": 0.96,
    "specificity": 0.69,
@@ -13,15 +13,14 @@
    "voice_preservation": null,
    "reflection": 1.0,
    "structure": 0.667,
-   "grammar": 0.48,
+   "grammar": 0.407,
    "prompt_fit": null,
    "actionability": 0.833
   },
   "quote_accuracy": 0.957,
   "mean_seconds": 156,
   "label": "grammar-v3",
-  "revalidated": true,
-  "rescored": "2026-12-21T14:07+00:00"
+  "rescored": "2026-12-21T15:02+00:00"
  },
  "runs": [
   {
@@ -187,13 +186,14 @@
        "benefit": "",
        "drawback": "",
        "comment": "This sentence sets up the central theme of the essay but could be more vividly described to enhance the reader's emotional connection. The reader may feel a sense of nostalgia and wonder, but the sentence is somewhat generic.",
+       "withheld_suggestion": true,
        "quote_ref": {
         "start": 314,
         "end": 374,
         "text": "When I was nine, I started writing stories about the owners.",
         "paragraph": 2
        },
-       "confidence": "high"
+       "confidence": "medium"
       },
       {
        "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
@@ -205,13 +205,14 @@
        "benefit": "",
        "drawback": "",
        "comment": "This sentence is powerful and reflects the essay's central theme, but it could be more explicitly tied to the broader idea of listening and connection. The reader is reminded of the importance of listening, but the sentence is somewhat abstract.",
+       "withheld_suggestion": true,
        "quote_ref": {
         "start": 1932,
         "end": 2078,
         "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
         "paragraph": 6
        },
-       "confidence": "high"
+       "confidence": "medium"
       }
      ],
      "corrections": [],
@@ -313,8 +314,8 @@
       "detail": "structure not assessed"
      },
      "grammar": {
-      "score": 0.44,
-      "detail": "caught 4/9 planted errors; 6 corrections shown"
+      "score": 0.22,
+      "detail": "caught 2/9 planted errors; 2 corrections shown"
      },
      "prompt_fit": {
       "score": null,
@@ -325,7 +326,7 @@
       "detail": "2/4 notes give a rewrite/question or point to a paragraph"
      }
     },
-    "overall": 0.6,
+    "overall": 0.569,
     "extra": {}
    },
    "validation": {
@@ -365,8 +366,7 @@
       }
      ],
      "validation_ms": 14
-    },
-    "rule_corrections_added": 4
+    }
    },
    "output": {
     "result": {
@@ -455,6 +455,7 @@
        "benefit": "",
        "drawback": "",
        "comment": "This sentence shows the process of fixing the pump, but it could be more vivid to highlight the effort and the community's involvement. It demonstrates the community's effort but lacks the emotional impact needed to fully convey the significance of the situation.",
+       "withheld_suggestion": true,
        "quote_ref": {
         "start": 309,
         "end": 372,
@@ -474,54 +475,6 @@
         "end": 34,
         "text": "their are",
         "paragraph": 1
-       }
-      },
-      {
-       "quote": "forty two",
-       "corrected": "forty-two",
-       "explanation": "Compound number needs a hyphen.",
-       "source": "rule",
-       "quote_ref": {
-        "start": 35,
-        "end": 44,
-        "text": "forty two",
-        "paragraph": 1
-       }
-      },
-      {
-       "quote": "wasnt",
-       "corrected": "wasn't",
-       "explanation": "Missing apostrophe (wasn't).",
-       "source": "rule",
-       "quote_ref": {
-        "start": 746,
-        "end": 751,
-        "text": "wasnt",
-        "paragraph": 3
-       }
-      },
-      {
-       "quote": "forty two",
-       "corrected": "forty-two",
-       "explanation": "Compound number needs a hyphen.",
-       "source": "rule",
-       "quote_ref": {
-        "start": 852,
-        "end": 861,
-        "text": "forty two",
-        "paragraph": 3
-       }
-      },
-      {
-       "quote": "sixty one",
-       "corrected": "sixty-one",
-       "explanation": "Compound number needs a hyphen.",
-       "source": "rule",
-       "quote_ref": {
-        "start": 1211,
-        "end": 1220,
-        "text": "sixty one",
-        "paragraph": 4
        }
       },
       {
@@ -604,8 +557,7 @@
        }
       ],
       "validation_ms": 14
-     },
-     "rule_corrections_added": 4
+     }
     }
    },
    "prompt_tokens": 2107,
@@ -797,13 +749,14 @@
        "benefit": "",
        "drawback": "",
        "comment": "This line is a powerful metaphor that ties the personal experience to a broader societal observation. It adds depth and meaning to the essay and connects the reader to the larger theme of the route.",
+       "withheld_suggestion": true,
        "quote_ref": {
         "start": 1584,
         "end": 1693,
         "text": "I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
         "paragraph": 7
        },
-       "confidence": "high"
+       "confidence": "medium"
       }
      ],
      "corrections": [],
