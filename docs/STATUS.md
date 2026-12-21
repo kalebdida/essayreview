@@ -15,17 +15,18 @@ Every report passes through a validator after the model writes it (`backend/app/
 | Quotes | Every quoted passage must exist verbatim in the essay (whitespace- and punctuation-tolerant). Otherwise the note is dropped. |
 | Misquotes inside commentary | Snippets presented as the student's words that aren't in the essay cause the note to be dropped. |
 | Rewrites | Rewrites that add names, numbers, dialogue or new material are withheld and replaced by a question for the student. |
-| Corrections | Must be minimal: at most 3 added words, no new content, and no style justification such as "too vague". |
+| Corrections | Must be minimal: at most 3 added words, words may be respelled or inflected but not swapped ("worse" → "better" is rejected), no lowercasing of sentence starts, and no style justification such as "too vague". |
 | Invented people and places | Commentary that refers to a coach, a patient, a kitchen and so on that the essay never mentions is marked low-confidence and removed from the main report. Related words count as mentions ("class" licenses "classroom"). |
 | Questions | Questions that presuppose people or events not in the essay are dropped. |
 | Made-up examples in advice | Proposed "e.g. '…'" wording that supplies events the essay doesn't contain is cut, and the advice around it stays. |
 | Names and paragraph references | Verified against the essay. Wrong paragraph numbers are corrected. |
 | Prompt evidence | Claimed evidence that a prompt requirement is met must exist in the essay. |
 | Confidence | Each note is high, medium or low. Medium notes are labelled **Tentative**. Low notes move to a collapsed "Less certain" list. A score whose explanation is low-confidence shows the number without the unverified explanation. |
-| Mechanics | Common errors (would of, their/there, missing apostrophes, its/it's, unhyphenated compound numbers, alot) are found deterministically and given to the model as hints to verify. |
+| Mechanics | Common errors are found deterministically. Unambiguous ones (would of, their are, missing apostrophes, unhyphenated compound numbers, alot) are fixed by rule when the model misses them, marked "Rule check", and override a conflicting model fix. Meaning-dependent ones (its/it's) are hints for the model. |
+| Report consistency | A prompt requirement can't be marked met while the report's own critique says it is missing. Verdict sentences that mention invented people, places or names are removed. Template or repeated questions, leaked schema text, off-list dimensions and empty analyses are removed. |
 
 **Evidence.**
-- 100 fast backend tests, including regression tests for every fabrication found in eval runs: the copied "patient" question, an invented "e.g." event, a style rewrite posing as a correction, and a low-confidence explanation shown as fact.
+- 108 fast backend tests, including regression tests for every fabrication found in eval runs: the copied "patient" question, an invented "e.g." event, a style rewrite posing as a correction, a low-confidence explanation shown as fact, a "small town" verdict for a city essay, and a meaning-reversing correction.
 - An eight-essay eval suite. On qwen3:4b the grounding score went from 0.19 (old engine: invented material in 7 of 8 reviews) to 1.00 (current engine: none shown).
 - A manual read of every rewrite, question and recommendation in the current run. See [evals/README.md](evals/README.md).
 
@@ -50,7 +51,7 @@ Profiling came first ([PERFORMANCE.md](PERFORMANCE.md)). It showed that 97% of a
 
 ### Models
 
-qwen3:4b stays the default ("full" tier). Measured comparisons with qwen3:1.7b, phi4-mini and granite3.3:2b are in [MODEL_COMPARISON.md](MODEL_COMPARISON.md). MODELS_TBD
+qwen3:4b stays the default ("full" tier). Measured comparisons with qwen3:1.7b, phi4-mini and granite3.3:2b are in [MODEL_COMPARISON.md](MODEL_COMPARISON.md). In short: qwen3:4b was the only model that judged readiness correctly on every essay. qwen3:1.7b is 1.9× faster but generic, and it stays a light tier for grammar and proofreading. phi4-mini and granite3.3:2b were evaluated and not recommended. The eval also exposed validator gaps that any model could trigger: template questions, self-contradicting prompt analysis, invented settings in the verdict, leaked schema text, and meaning-changing corrections. All of them are now caught and covered by tests.
 
 ### Errors, privacy, startup
 

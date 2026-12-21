@@ -38,9 +38,10 @@ test.describe.serial("MARGIN end-to-end", () => {
     await page.goto("/admin/models");
     await expect(page.getByText(/Ollama .* running/)).toBeVisible();
     // Use the fast model for the E2E run
-    const row = page.locator("tr", { hasText: "qwen3:1.7b" });
+    // Match the model's own name cell: other rows' notes may mention it.
+    const row = page.locator("tr").filter({ has: page.locator("td.font-mono", { hasText: /^qwen3:1\.7b/ }) });
     await row.getByRole("button", { name: "Use" }).click();
-    await expect(page.locator("tr", { hasText: "qwen3:1.7b" }).getByText("active")).toBeVisible();
+    await expect(row.getByText("active")).toBeVisible();
     // Upload a markdown guide through the UI
     const f = path.join(__dirname, "fixture-guide.md");
     fs.writeFileSync(f, "# Openings\n\nA strong opening creates curiosity and points somewhere. It need not be dramatic; a precise, concrete first line often works best.\n\n# Reflection\n\nReflection should be earned by specific moments rather than announced as a moral.\n");
