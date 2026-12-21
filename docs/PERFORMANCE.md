@@ -63,11 +63,28 @@ A multi-call pipeline (e.g. outline first, then comments, then a rewrite pass) r
 |---|---|---|---|
 | strong_ps, comprehensive, qwen3:4b | 675.5 s, 2,434 output tokens | 570.9 s, 1,818 output tokens | **−15% time, −25% tokens** |
 
-The time fell by less than the tokens because decoding in this run was slower per token (3.35 vs 3.71 tok/s). The prompt is about 290 tokens longer because of the new grounding rules, and per-run variance on a shared vCPU is several percent. Eval-suite timings across all eight essays are in [evals/](evals/).
+The time fell by less than the tokens because decoding in this run was slower per token (3.35 vs 3.71 tok/s). The prompt is about 290 tokens longer because of the new grounding rules, and per-run variance on a shared vCPU is several percent.
+
+### Across the whole eval suite (8 essays, 100–518 words, qwen3:4b)
+
+The same eight fictional essays were run through the old engine and the current one. The old engine's file is `docs/evals/qwen3_4b-baseline-oldcode.json`; the current one's is `qwen3_4b-v3.json`.
+
+| | Old engine (`9bd3774`) | Current engine | Change |
+|---|---|---|---|
+| Mean time per review | 578 s (9.6 min) | 395 s (6.6 min) | **−32%** |
+| Median time per review | 566 s | 408 s | −28% |
+| Fastest / slowest essay | 346 s / 775 s | 232 s / 506 s | |
+| Mean output tokens | 2,178 | 1,388 | −36% |
+| Mean prompt tokens | 1,752 | 2,098 | +20% (grounding rules) |
+| Decoding speed | 3.77 tok/s | 3.51 tok/s | |
+| Overall quality score | 0.74 | 0.83 | +0.09 |
+| Grounding (no invented material shown) | 0.19 | 1.00 | |
+
+Quality went up while time went down. Full results and a manual read of the outputs are in [evals/](evals/README.md).
 
 ## Honest assessment
 
-- A full comprehensive review on qwen3:4b still takes **about 6–10 minutes** on this hardware, depending on essay length. The brief's ~9-minute figure is now the upper end rather than the typical case. It is not fast.
+- A comprehensive review on qwen3:4b took **4–8.5 minutes** across the suite (mean 6.6 min). The suite's essays are shorter than most real personal statements (100–518 words). The longest, strong_ps at 518 words, took 7.7 min, so **expect roughly 8–9 minutes for a full 650-word essay** on this hardware. That is faster than before, but still not fast.
 - Going meaningfully faster on CPU requires a smaller model. qwen3:1.7b writes about 2.3× faster, but its feedback is shallower (see [MODEL_COMPARISON.md](MODEL_COMPARISON.md)). Analysis quality was not traded for speed, so qwen3:4b stays the default.
 - Focused modes (grammar, proofread, a single dimension) write far fewer tokens and finish in a fraction of the time.
 - A GPU, or a machine with more fast cores, is the real speed fix. Nothing in the code assumes CPU.

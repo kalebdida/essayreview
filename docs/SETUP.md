@@ -84,6 +84,10 @@ If a review was running when the server stopped, it is marked "interrupted" on t
 | `MARGIN_MAX_ESSAY_WORDS` | `2500` | Longest essay accepted |
 | `MARGIN_REQUIRE_INVITE_CODE` | `false` | Require an invite code to register |
 | `MARGIN_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | unset | Create an admin on first start |
+| `MARGIN_ACCESS_TOKEN_MINUTES` | `10080` (7 days) | How long a login lasts |
+| `MARGIN_MAX_UPLOAD_MB` | `25` | Largest file accepted for essay or knowledge uploads |
+| `MARGIN_RATE_LIMIT_PER_MINUTE` | `120` | API requests per IP address per minute (login and register are fixed at 10) |
+| `MARGIN_LLM_PROVIDER` | `ollama` | Only `ollama` is implemented. There is no cloud provider. |
 
 Startup variables (not in `.env`): `MARGIN_API_PORT`, `MARGIN_WEB_PORT`, `MARGIN_SKIP_MODEL_PULL`.
 
