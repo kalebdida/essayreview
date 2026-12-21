@@ -135,6 +135,8 @@ def _lower(a: str, b: str) -> str:
 
 
 GENERIC_QUESTION = "This passage needs a detail only you know. What actually happened here, in your own words?"
+# The worked example in prompt rule 7; small models copy it verbatim instead of asking about the passage.
+TEMPLATE_QUESTION_RE = re.compile(r"actually said,? seen,? or decided", re.I)
 
 
 def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str], context: str = "") -> tuple[dict, dict]:
@@ -272,7 +274,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
             a["confidence_reasons"] = reasons
 
     # Line comments: verified passage, separated observation/effect, no invented details in rewrites.
-    kept, seen = [], set()
+    kept, seen, asked = [], set(), set()
     for item in out["line_comments"]:
         r = check(item["quote"])
         if not r:
@@ -297,6 +299,14 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
                                      or misquotes(item["question"], text)):
             stats["questions_dropped"] += 1
             item["question"] = GENERIC_QUESTION if item.get("withheld_suggestion") else ""
+        if item.get("question") and item["question"] != GENERIC_QUESTION:
+            # A question copied from the prompt's own example, or asked twice in one report, is a template, not a reading.
+            qkey = re.sub(r"\W+", " ", item["question"].lower()).strip()
+            if TEMPLATE_QUESTION_RE.search(item["question"]) or qkey in asked:
+                stats["questions_repeated"] = stats.get("questions_repeated", 0) + 1
+                item["question"] = ""
+            else:
+                asked.add(qkey)
         actionable = item.get("suggestion", "") or item.get("question", "")
         if is_generic(item["comment"], r["text"], actionable) or restates_quote(item["comment"], r["text"]):
             stats["generic_dropped"] += 1

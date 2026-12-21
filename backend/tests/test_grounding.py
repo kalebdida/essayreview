@@ -291,3 +291,14 @@ def test_unclosed_proposed_quote_is_still_checked():
     assert inner_quotes(rec) == [("One night my coach Dana drove me to the regional final in Denver", True)]
     text, removed = strip_invented_examples(rec, "I started going on long walks in the evenings.")
     assert removed == 1 and "Dana" not in text
+
+
+def test_template_and_repeated_questions_are_removed():
+    q = "What was actually said, seen, or decided at this moment?"
+    rep = base_report(line_comments=[
+        {"quote": "tested it with forty-two pots of rice", "comment": "", "observation": "P2 lists the trials but not what changed.", "effect": "The reader can't see the turning point.", "question": q, "suggestion": "", "priority": "important"},
+        {"quote": "tested it with forty-two pots of rice", "comment": "", "observation": "P2 gives a count without a result.", "effect": "The number carries no stakes.", "question": "Which of the forty-two pots finally worked?", "suggestion": "", "priority": "important"},
+    ])
+    out, stats = validate_report(rep, ESSAY, set())
+    assert all(TEMPLATE not in (c.get("question") or "") for c in out["line_comments"] for TEMPLATE in ["actually said, seen"])
+    assert stats["questions_repeated"] == 1
