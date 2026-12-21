@@ -1,10 +1,10 @@
 {
  "summary": {
   "model": "qwen3:4b",
-  "date": "2026-12-21T14:04+00:00",
+  "date": "2026-12-21T14:07+00:00",
   "fixtures": 8,
   "completed": 8,
-  "overall": 0.834,
+  "overall": 0.837,
   "by_dimension": {
    "grounding": 1.0,
    "specificity": 0.623,
@@ -13,7 +13,7 @@
    "voice_preservation": 0.815,
    "reflection": 0.857,
    "structure": 0.833,
-   "grammar": 0.791,
+   "grammar": 0.82,
    "prompt_fit": 1.0,
    "actionability": 0.851
   },
@@ -21,7 +21,7 @@
   "mean_seconds": 395,
   "label": "v3",
   "revalidated": true,
-  "rescored": "2026-12-21T14:04+00:00"
+  "rescored": "2026-12-21T14:07+00:00"
  },
  "runs": [
   {
@@ -1241,8 +1241,8 @@
       "detail": "structure assessed"
      },
      "grammar": {
-      "score": 0.33,
-      "detail": "caught 3/9 planted errors; 3 corrections shown"
+      "score": 0.56,
+      "detail": "caught 5/9 planted errors; 6 corrections shown"
      },
      "prompt_fit": {
       "score": null,
@@ -1253,7 +1253,7 @@
       "detail": "5/5 notes give a rewrite/question or point to a paragraph"
      }
     },
-    "overall": 0.831,
+    "overall": 0.857,
     "extra": {}
    },
    "validation": {
@@ -1289,7 +1289,8 @@
       }
      ],
      "validation_ms": 17
-    }
+    },
+    "rule_corrections_added": 3
    },
    "output": {
     "result": {
@@ -1512,6 +1513,42 @@
        }
       },
       {
+       "quote": "wasnt",
+       "corrected": "wasn't",
+       "explanation": "Missing apostrophe (wasn't).",
+       "source": "rule",
+       "quote_ref": {
+        "start": 746,
+        "end": 751,
+        "text": "wasnt",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 852,
+        "end": 861,
+        "text": "forty two",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "would of",
+       "corrected": "would have",
+       "explanation": "'would of' should be 'would have'.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 1406,
+        "end": 1414,
+        "text": "would of",
+        "paragraph": 4
+       }
+      },
+      {
        "quote": "has",
        "corrected": "have",
        "explanation": "The verb 'has' is incorrect for the plural subject 'cities'; it should be 'have'.",
@@ -1638,7 +1675,8 @@
        }
       ],
       "validation_ms": 17
-     }
+     },
+     "rule_corrections_added": 3
     }
    },
    "prompt_tokens": 2214,

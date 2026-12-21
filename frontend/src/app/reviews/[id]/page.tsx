@@ -21,7 +21,7 @@ type Ref = { start: number; end: number; text: string; paragraph?: number | null
 type Note = {
   id: string; kind: Kind; priority: string; title: string; quote: string; ref: Ref | null; para: number | null;
   suggestion?: string; benefit?: string; drawback?: string; subjective?: boolean; sug?: any;
-  observation?: string; effect?: string; question?: string; withheld?: boolean; confidence?: string;
+  observation?: string; effect?: string; question?: string; withheld?: boolean; confidence?: string; rule?: boolean;
 };
 
 const KIND: Record<Kind, { label: string; plural: string; color: string; soft: string }> = {
@@ -61,7 +61,7 @@ function buildNotes(r: any): Note[] {
     suggestion: c.suggestion, benefit: c.benefit, drawback: c.drawback, sug: findSug(c.quote_ref, "line"),
     observation: c.observation, effect: c.effect, question: c.question, withheld: c.withheld_suggestion, confidence: c.confidence }));
   res.corrections.forEach((c: any, i: number) => out.push({ id: `x${i}`, kind: "fix", priority: "important", title: c.explanation || "", quote: c.quote, ref: c.quote_ref, para: paraOf(c.quote_ref),
-    suggestion: c.corrected, sug: findSug(c.quote_ref, "fix") }));
+    suggestion: c.corrected, sug: findSug(c.quote_ref, "fix"), rule: c.source === "rule" }));
   res.strengths.forEach((s: any, i: number) => out.push({ id: `s${i}`, kind: "strength", priority: "optional", title: s.point, quote: s.quote, ref: s.quote_ref, para: paraOf(s.quote_ref), confidence: s.confidence }));
   return out;
 }
@@ -134,6 +134,7 @@ function NoteCard({ n, active, onLocate, onAct, busy }: { n: Note; active: boole
         {n.para && <button onClick={onLocate} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{n.para}</button>}
         {n.subjective && <Badge>Matter of taste</Badge>}
         {n.confidence === "medium" && <span title="MARGIN is less sure about this note: check it against your own reading before acting on it."><Badge tone="ochre">Tentative</Badge></span>}
+        {n.rule && <span title="Found by a fixed spelling and punctuation rule, not the AI model."><Badge tone="sky">Rule check</Badge></span>}
         {done && <Badge tone="green"><Check size={11} /> Applied</Badge>}
         {status === "rejected" && <Badge>Dismissed</Badge>}
         {status === "stale" && <Badge tone="ochre">Passage changed</Badge>}
@@ -234,6 +235,7 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
                 {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
                 {n.subjective && <Badge>Matter of taste</Badge>}
         {n.confidence === "medium" && <span title="MARGIN is less sure about this note: check it against your own reading before acting on it."><Badge tone="ochre">Tentative</Badge></span>}
+        {n.rule && <span title="Found by a fixed spelling and punctuation rule, not the AI model."><Badge tone="sky">Rule check</Badge></span>}
               </div>
               {n.kind === "fix" ? <Diff a={n.quote} b={n.suggestion || ""} className="font-serif text-2xl leading-relaxed" /> :
                 <p className="font-display text-2xl font-semibold leading-snug tracking-[-.01em] text-ink md:text-[1.7rem]">{n.title}</p>}

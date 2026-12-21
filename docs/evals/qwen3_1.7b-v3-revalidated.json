@@ -1,7 +1,7 @@
 {
  "summary": {
   "model": "qwen3:1.7b",
-  "date": "2026-12-21T14:04+00:00",
+  "date": "2026-12-21T14:07+00:00",
   "fixtures": 8,
   "completed": 8,
   "overall": 0.828,
@@ -21,7 +21,7 @@
   "mean_seconds": 208,
   "label": "v3",
   "revalidated": true,
-  "rescored": "2026-12-21T14:04+00:00"
+  "rescored": "2026-12-21T14:07+00:00"
  },
  "runs": [
   {
@@ -1077,7 +1077,7 @@
      },
      "grammar": {
       "score": 0.33,
-      "detail": "caught 3/9 planted errors; 4 corrections shown"
+      "detail": "caught 3/9 planted errors; 6 corrections shown"
      },
      "prompt_fit": {
       "score": null,
@@ -1129,7 +1129,8 @@
      ],
      "validation_ms": 17
     },
-    "questions_repeated": 3
+    "questions_repeated": 3,
+    "rule_corrections_added": 2
    },
    "output": {
     "result": {
@@ -1325,6 +1326,30 @@
        }
       },
       {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 852,
+        "end": 861,
+        "text": "forty two",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "sixty one",
+       "corrected": "sixty-one",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 1211,
+        "end": 1220,
+        "text": "sixty one",
+        "paragraph": 4
+       }
+      },
+      {
        "quote": "would of",
        "corrected": "would have",
        "explanation": "This is a grammatical error where 'would of' should be 'would have' to maintain proper tense.",
@@ -1442,7 +1467,8 @@
       ],
       "validation_ms": 17
      },
-     "questions_repeated": 3
+     "questions_repeated": 3,
+     "rule_corrections_added": 2
     }
    },
    "prompt_tokens": 2223,

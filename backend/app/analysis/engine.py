@@ -437,6 +437,39 @@ def _progress_reporter(progress, mode: dict, attempt: int):
     return report
 
 
+def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: dict, stats: dict) -> None:
+    """Add unambiguous mechanical fixes the model missed (would of, alot, missing apostrophes, compound numbers).
+
+    These come from fixed patterns, not the model, and are marked source="rule" so the student can tell."""
+    if not mode["corrections"][1]:
+        return
+    from .text_stats import paragraphs
+    paras = paragraphs(text)
+    have = [(c["quote_ref"]["start"], c["quote_ref"]["end"]) for c in result.get("corrections", []) if c.get("quote_ref")]
+    added = 0
+    # Within the mode's limit, one of each kind of error first, then repeats.
+    seen_kind: set[str] = set()
+    firsts, repeats = [], []
+    for mk in mechanics:
+        (repeats if mk["issue"] in seen_kind else firsts).append(mk)
+        seen_kind.add(mk["issue"])
+    for mk in firsts + repeats:
+        if not mk.get("fix") or mk.get("start") is None or len(result.get("corrections", [])) >= mode["corrections"][1]:
+            continue
+        a, b = mk["start"], mk["end"]
+        if any(s < b and a < e for s, e in have):
+            continue
+        para = next((i for i, p in enumerate(paras, 1) if p["start"] <= a < p["end"] + 1), None)
+        result.setdefault("corrections", []).append({
+            "quote": text[a:b], "corrected": mk["fix"], "explanation": mk["issue"] + ".", "source": "rule",
+            "quote_ref": {"start": a, "end": b, "text": text[a:b], "paragraph": para}})
+        have.append((a, b))
+        added += 1
+    if added:
+        result["corrections"].sort(key=lambda c: c["quote_ref"]["start"])
+        stats["rule_corrections_added"] = added
+
+
 def _cap(result: dict, mode: dict, stats: dict) -> None:
     """Fewer, better notes: keep the most important, most certain items when the model returns more than asked."""
     order = {"critical": 0, "important": 1, "optional": 2}
@@ -512,6 +545,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     context = " ".join(filter(None, [essay.prompt, essay.institution, getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
                                      getattr(essay, "research_notes", "")]))
     result, vstats = validate_report(report, text, allowed, context)
+    add_rule_corrections(result, text, stats.get("mechanics", []), m, vstats)
     _cap(result, m, vstats)
     timings["validation_ms"] = _ms(t)
     vstats["timings"] = timings

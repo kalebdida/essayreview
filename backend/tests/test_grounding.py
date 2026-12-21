@@ -322,3 +322,28 @@ def test_verdict_sentence_with_an_invented_setting_is_removed():
     out, stats = validate_report(rep, ESSAY, set())
     assert "small town" not in out["verdict"] and "forty-two pots" in out["verdict"]
     assert stats["verdict_sentences_removed"] == 1
+
+
+def test_rule_fixes_only_for_unambiguous_errors():
+    from app.analysis.text_stats import rule_fix
+    assert rule_fix("Would of") == "Would have"
+    assert rule_fix("forty two") == "forty-two"
+    assert rule_fix("wasnt") == "wasn't" and rule_fix("alot") == "a lot" and rule_fix("their are") == "there are"
+    assert rule_fix("its a") is None and rule_fix("cant") is None and rule_fix("wont") is None
+
+
+def test_rule_corrections_fill_gaps_the_model_left_without_duplicating():
+    from app.analysis.engine import add_rule_corrections
+    text = "We would of won. It took forty two tries.\n\nI learned alot."
+    mech = analyze(text)["mechanics"]
+    a = text.index("would of")
+    result = {"corrections": [{"quote": "would of", "corrected": "would have", "explanation": "x",
+                               "quote_ref": {"start": a, "end": a + 8, "text": "would of", "paragraph": 1}}]}
+    stats = {}
+    add_rule_corrections(result, text, mech, MODES["grammar"], stats)
+    fixes = [(c["quote"], c["corrected"], c.get("source")) for c in result["corrections"]]
+    assert fixes == [("would of", "would have", None), ("forty two", "forty-two", "rule"), ("alot", "a lot", "rule")]
+    assert result["corrections"][2]["quote_ref"]["paragraph"] == 2 and stats["rule_corrections_added"] == 2
+    none = {"corrections": []}
+    add_rule_corrections(none, text, mech, MODES["structural"], {})
+    assert none["corrections"] == []  # modes that give no corrections get none

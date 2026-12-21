@@ -278,6 +278,9 @@ async def main():
                 res, st = validate_report(ReviewReport.model_validate(x["output"]["result"]), f["text"],
                                           {s["id"] for s in x.get("sources", [])}, context=ctx)
                 res["uncertain"] = kept_uncertain + res.get("uncertain", [])
+                from app.analysis.engine import add_rule_corrections
+                from app.analysis.text_stats import analyze
+                add_rule_corrections(res, f["text"], analyze(f["text"])["mechanics"], MODES[x["mode"]], st)
                 x["output"]["result"] = res
                 v = x["output"]["validation"]
                 for k, val in st.items():  # quote counts are the model's own; keep the original ones

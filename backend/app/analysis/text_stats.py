@@ -91,6 +91,26 @@ _CONTRACTIONS = {"wasnt": "wasn't", "isnt": "isn't", "dont": "don't", "doesnt": 
                  "werent": "weren't", "havent": "haven't", "hasnt": "hasn't", "hadnt": "hadn't", "ive": "I've", "youre": "you're",
                  "theyre": "they're"}
 # High-precision patterns only: each is shown to the student and the model as a flag to verify, never applied automatically.
+def _keep_case(src: str, dst: str) -> str:
+    return dst[0].upper() + dst[1:] if src[:1].isupper() else dst
+
+
+def rule_fix(found: str) -> str | None:
+    """The fix for an unambiguous mechanical error, or None when the right fix depends on meaning ('its a' may be fine)."""
+    low = found.lower()
+    if m := re.fullmatch(r"(would|could|should|must|might) of", low):
+        return _keep_case(found, f"{m.group(1)} have")
+    if m := re.fullmatch(r"their (is|are|was|were)", low):
+        return _keep_case(found, f"there {m.group(1)}")
+    if low in _CONTRACTIONS and low not in ("cant", "wont"):  # "cant" and "wont" are also words
+        return _keep_case(found, _CONTRACTIONS[low])
+    if re.fullmatch(r"(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety) (one|two|three|four|five|six|seven|eight|nine)", low):
+        return found.replace(" ", "-")
+    if low == "alot":
+        return _keep_case(found, "a lot")
+    return None
+
+
 COMMON_ERRORS = [
     (r"\b(would|could|should|must|might) of\b", lambda m: f"'{m.group(1)} of' should be '{m.group(1)} have'"),
     (r"\btheir (is|are|was|were)\b", "'their' where 'there' is meant"),
@@ -149,7 +169,11 @@ def analyze(text: str, word_limit: int | None = None) -> dict:
         mechanics.append({"issue": "Sentence may not start with a capital letter", "text": m.group(), "start": m.start(), "end": m.end()})
     for pat, issue in COMMON_ERRORS:
         for m in re.finditer(pat, text, re.I):
-            mechanics.append({"issue": issue(m) if callable(issue) else issue, "text": m.group(), "start": m.start(), "end": m.end()})
+            item = {"issue": issue(m) if callable(issue) else issue, "text": m.group(), "start": m.start(), "end": m.end()}
+            fix = rule_fix(m.group())
+            if fix:
+                item["fix"] = fix
+            mechanics.append(item)
     if text.count('"') % 2:
         mechanics.append({"issue": "Unbalanced straight double quotes", "text": '"', "start": None, "end": None})
 
