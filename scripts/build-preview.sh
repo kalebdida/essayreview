@@ -14,6 +14,9 @@ trap 'rm -rf "$WORK"' EXIT
 # Copy the frontend without build artefacts, then keep only the landing route.
 tar -C "$ROOT/frontend" --exclude=./node_modules --exclude=./.next --exclude=./test-results --exclude=./out --exclude=./.preview-build --exclude=./e2e --exclude=./tsconfig.tsbuildinfo -cf - . | tar -C "$WORK" -xf -
 find "$WORK/src/app" -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+# The preview isn't the app, so it can't be installed as one. Its icon has to include the base path.
+rm -f "$WORK/src/app/manifest.ts" "$WORK/public/sw.js" "$WORK/public/offline.html" "$WORK/public/icon-maskable-512.png"
+sed -i.bak "s|\"/icon-192.png\"|\"$BASE/icon-192.png\"|g" "$WORK/src/app/layout.tsx" && rm -f "$WORK/src/app/layout.tsx.bak"
 cat > "$WORK/next.config.ts" <<CFG
 import type { NextConfig } from "next";
 const config: NextConfig = { output: "export", basePath: "$BASE", trailingSlash: true, images: { unoptimized: true }, turbopack: { root: "$ROOT/frontend" } };
