@@ -19,16 +19,16 @@ export default function Library() {
     <AppShell>
       <PageHeader eyebrow="Library" title="Writing knowledge">Principle Cards, annotated example essays, and search across the curated knowledge base.</PageHeader>
       <div className="mb-6 flex flex-wrap gap-1 text-sm">{([["principles", "Principle Cards"], ["examples", "Example essays"], ["search", "Search sources"], ["saved", "Saved"]] as const).map(([k, l]) => (
-        <button key={k} onClick={() => setTab(k)} className={cn("rounded-full px-4 py-1.5", tab === k ? "bg-ink text-paper" : "text-ink-2 hover:bg-paper-2")}>{l}</button>))}</div>
+        <button key={k} onClick={() => setTab(k)} className={cn("rounded-full px-4 py-1.5", tab === k ? "bg-hi text-paper" : "text-ink-2 hover:bg-paper-2")}>{l}</button>))}</div>
       {tab === "principles" && (!cards ? <Spinner /> : !cards.length ? <Empty title="No approved Principle Cards yet" /> : Object.entries(cats).map(([c, list]) => (
         <section key={c} className="mb-8"><h2 className="mb-3 font-display text-xl capitalize">{c.replace(/_/g, " ")}</h2>
-          <div className="grid gap-3 md:grid-cols-2">{list.map((p) => (
-            <Link key={p.id} href={`/library/principles/${p.id}`} className="rounded-2xl border border-rule bg-card p-5 hover:border-ink-3">
+          <div className="stagger grid gap-3 md:grid-cols-2">{list.map((p) => (
+            <Link key={p.id} href={`/library/principles/${p.id}`} className="rounded-2xl border border-rule bg-card p-5 lift">
               <p className="font-display text-lg">{p.name}</p><p className="mt-1 line-clamp-2 text-sm text-ink-2">{p.description}</p>
               <p className="mt-3 text-xs text-ink-3">{p.confidence.replace(/_/g, " ")} · {p.source_label}</p></Link>))}</div></section>)))}
       {tab === "examples" && (!examples ? <Spinner /> : !examples.length ? <Empty title="No example essays published yet">The library will grow as permissioned, annotated examples are added. Examples are for learning, never copying.</Empty> : (
-        <div className="grid gap-4 md:grid-cols-2">{examples.map((e) => (
-          <Link key={e.id} href={`/library/examples/${e.id}`} className="rounded-2xl border border-rule bg-card p-5 hover:border-ink-3">
+        <div className="stagger grid gap-4 md:grid-cols-2">{examples.map((e) => (
+          <Link key={e.id} href={`/library/examples/${e.id}`} className="rounded-2xl border border-rule bg-card p-5 lift">
             <Badge>{CATEGORY_LABELS[e.category] || e.category}</Badge><p className="mt-2 font-display text-xl">{e.title}</p><p className="mt-2 line-clamp-3 font-serif text-ink-2">{e.excerpt}</p></Link>))}</div>))}
       {tab === "search" && (<div>
         <form onSubmit={search} className="relative mb-6"><Search size={15} className="absolute left-3 top-3 text-ink-3" /><Input className="pl-9" placeholder="e.g. how to end a personal essay without moralising" value={q} onChange={(e) => setQ(e.target.value)} /></form>

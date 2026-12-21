@@ -28,7 +28,7 @@ export default function Onboarding() {
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-6 py-10">
       <Logo />
       <div className="mt-14 flex gap-2">{STEPS.map((s, i) => <div key={s} className={cn("h-1 flex-1 rounded-full", i <= step ? "bg-margin" : "bg-rule")} />)}</div>
-      <p className="mt-3 text-xs font-semibold uppercase tracking-[.16em] text-ink-3">Step {step + 1} of 3 · {STEPS[step]}</p>
+      <p className="mt-3 text-xs font-semibold text-ink-3">Step {step + 1} of 3 · {STEPS[step]}</p>
       <Card className="mt-6 p-8">
         {step === 0 && (<div className="space-y-5">
           <h1 className="font-display text-3xl">Welcome{user.name ? `, ${user.name}` : ""}.</h1>

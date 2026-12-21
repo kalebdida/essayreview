@@ -24,7 +24,7 @@ export default function Models() {
       <ErrorNote error={err} />{msg && <p className="mb-4 rounded-lg bg-sage-soft px-3 py-2 text-sm text-sage">{msg}</p>}
       <h2 className="mb-3 font-display text-2xl">Model catalog</h2>
       <div className="overflow-x-auto rounded-2xl border border-rule bg-card"><table className="w-full text-sm">
-        <thead className="text-left text-xs uppercase tracking-wider text-ink-3"><tr><th className="px-4 py-3">Model</th><th>License</th><th>RAM</th><th>Notes</th><th /></tr></thead>
+        <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">Model</th><th>License</th><th>RAM</th><th>Notes</th><th /></tr></thead>
         <tbody>{data.catalog.map((m: any) => (
           <tr key={m.name} className="border-t border-rule align-top">
             <td className="px-4 py-3 font-mono">{m.name}{m.name === data.active_model && <Badge tone="ink" className="ml-2">active</Badge>}</td>

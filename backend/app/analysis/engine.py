@@ -9,7 +9,7 @@ from ..llm.registry import get_provider
 from .modes import MODES, SCORE_RUBRIC
 from .prompts import build_prompts
 from .schema import ReviewReport, ollama_schema
-from .text_stats import analyze, locate_quote
+from .text_stats import analyze, locate_quote, paragraphs
 
 
 class ReviewError(Exception):
@@ -37,18 +37,46 @@ def _sanity(report: ReviewReport) -> None:
         raise ReviewError("The report contains no actionable feedback.")
 
 
+VAGUE_RE = re.compile(r"\b(add (more )?(detail|depth|specifics|examples?)|more (specific|detail(ed)?|vivid|descriptive|engaging)|be (more )?specific|elaborate( on| further)?|expand (on )?(this|it)|show,? (don'?t|do not) tell|strengthen (this|it|the)|make (this|it) (more )?(engaging|compelling|interesting|stronger|better|clearer)|consider (revising|rephrasing|rewording|improving)|could be (improved|stronger|better|clearer)|needs? (work|improvement|polish)|good job|well done|nice (job|imagery|work)|great (job|work|essay))\b", re.I)
+STOP = set("the a an and or but of to in on at for with is are was were be been it this that these those i my me we our you your as by from not so very just".split())
+
+
+def _content_words(s: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z']{3,}", (s or "").lower()) if w not in STOP}
+
+
+def is_generic(comment: str, quote: str = "", suggestion: str = "") -> bool:
+    """A comment is generic if it is mostly a stock phrase and engages with nothing in the quoted passage."""
+    c = (comment or "").strip()
+    if not c:
+        return True
+    words = c.split()
+    if VAGUE_RE.search(c):
+        anchored = bool(_content_words(c) & _content_words(quote)) or bool(re.search(r"\[?P\d+\]?|['\"“‘]", c))
+        if not anchored and not suggestion.strip():
+            return True
+        if len(words) < 7 and not suggestion.strip():
+            return True
+    return len(words) < 4 and not suggestion.strip()
+
+
 def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str]) -> tuple[dict, dict]:
     """Attach offsets to every quote; drop fabricated quotes; record what was removed."""
-    stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": []}
+    from .prompts import strip_labels
+    stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": [], "generic_dropped": 0, "duplicates_dropped": 0}
+
+    paras = paragraphs(text)
 
     def check(q: str):
+        q = strip_labels(q)
         if not q:
             return None
         stats["quotes_checked"] += 1
         loc = locate_quote(text, q)
         if loc:
             stats["quotes_verified"] += 1
-            return {"start": loc[0], "end": loc[1], "text": text[loc[0]:loc[1]]}
+            para = next((i for i, p in enumerate(paras, 1) if p["start"] <= loc[0] < p["end"] + 1), None)
+            return {"start": loc[0], "end": loc[1], "text": text[loc[0]:loc[1]], "paragraph": para}
         stats["quotes_removed"].append(q[:200])
         return False
 
@@ -57,17 +85,35 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         for item in out[key]:
             r = check(item.get("quote", ""))
             item["quote_ref"] = r or None
+            if r:
+                item["quote"] = r["text"]
             if r is False:
                 item["quote"] = ""
                 item["quote_unverified"] = True
+    # Weaknesses must be specific: drop stock critiques that don't engage with a verified passage.
+    kept_w = []
+    for w in out["weaknesses"]:
+        if is_generic(w["point"], w.get("quote", "")) and not w.get("quote_ref"):
+            stats["generic_dropped"] += 1
+            continue
+        kept_w.append(w)
+    out["weaknesses"] = kept_w
     # Line comments and corrections are meaningless without a real passage: drop if unverifiable.
     for key in ("line_comments", "corrections"):
-        kept = []
+        kept, seen = [], set()
         for item in out[key]:
             r = check(item["quote"])
             if not r:
                 stats["items_dropped"] += 1
                 continue
+            if key == "line_comments" and is_generic(item["comment"], r["text"], item.get("suggestion", "")):
+                stats["generic_dropped"] += 1
+                continue
+            span = (r["start"], r["end"])
+            if span in seen:
+                stats["duplicates_dropped"] += 1
+                continue
+            seen.add(span)
             item["quote_ref"] = r
             item["quote"] = r["text"]
             if key == "corrections" and item["corrected"].strip() == r["text"].strip():
@@ -140,4 +186,4 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
             "model": res.model, "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens, "duration_ms": res.duration_ms}
 
 
-__all__ = ["run_review", "ReviewError", "LLMUnavailable", "validate_report"]
+__all__ = ["run_review", "ReviewError", "LLMUnavailable", "validate_report", "is_generic"]

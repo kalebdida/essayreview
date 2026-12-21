@@ -53,7 +53,7 @@ def test_validation_drops_fabricated_quotes():
         "verdict": "ok", "readiness": {"level": "needs_revision", "explanation": "x"},
         "strengths": [{"point": "detail", "quote": "forty-two pots of rice"}, {"point": "fake", "quote": "I won the national science fair"}],
         "weaknesses": [], "analyses": [],
-        "line_comments": [{"quote": "My brother called me the Rice Scientist.", "comment": "good"}, {"quote": "invented sentence not present", "comment": "bad"}],
+        "line_comments": [{"quote": "My brother called me the Rice Scientist.", "comment": "The nickname 'Rice Scientist' turns your habit into family lore."}, {"quote": "invented sentence not present", "comment": "bad"}],
         "corrections": [{"quote": "forty-two", "corrected": "forty-two", "explanation": "no-op"}],
         "recommendations": [{"action": "a", "source_ids": ["S1", "S9"]}], "scores": [{"dimension": "specificity", "score": 4, "rationale": "r"}]})
     out, stats = validate_report(rep, text, {"S1"})
@@ -86,6 +86,39 @@ def _wait(client, rid, h):
             return r
         asyncio.run(asyncio.sleep(0.05))
     raise AssertionError("review did not finish")
+
+
+def test_validation_enforces_specificity():
+    text = "I cooked forty-two pots of rice.\n\nMy brother called me the Rice Scientist. I learned a lot."
+    rep = ReviewReport.model_validate({
+        "verdict": "A draft with a strong concrete hook and a thin ending.", "readiness": {"level": "needs_revision", "explanation": "The ending needs work."},
+        "strengths": [], "analyses": [],
+        "weaknesses": [{"point": "Add more detail.", "quote": "", "priority": "important"},
+                       {"point": "In P2, 'I learned a lot' names a lesson without showing it.", "quote": "[P2] I learned a lot.", "priority": "critical"}],
+        "line_comments": [{"quote": "I learned a lot.", "comment": "Be more specific here."},
+                          {"quote": "I learned a lot.", "comment": "'learned a lot' is a summary; end on what you now do differently in the kitchen."},
+                          {"quote": "I learned a lot.", "comment": "This closing line summarises instead of showing what the rice taught you."}],
+        "corrections": [], "recommendations": [{"action": "Rewrite the final sentence of P2 around one concrete change in your behaviour."}]})
+    out, stats = validate_report(rep, text, set())
+    # generic weakness without a quote is dropped; the label is stripped from the quote and the paragraph is recorded
+    assert len(out["weaknesses"]) == 1
+    w = out["weaknesses"][0]
+    assert w["quote"] == "I learned a lot." and w["quote_ref"]["paragraph"] == 2
+    # the vague line comment is dropped and the duplicate span is collapsed
+    assert len(out["line_comments"]) == 1 and "kitchen" in out["line_comments"][0]["comment"]
+    assert stats["generic_dropped"] == 2 and stats["duplicates_dropped"] == 1
+
+
+def test_prompt_numbers_paragraphs_and_forbids_vagueness():
+    from types import SimpleNamespace
+    from app.analysis.prompts import build_prompts
+    from app.analysis.text_stats import analyze
+    text = "First paragraph here.\n\nSecond paragraph here."
+    essay = SimpleNamespace(category="personal_statement", essay_type="personal_statement", institution=None, intended_major=None,
+                            prompt=None, context=None, research_notes=None, word_limit=650)
+    system, user = build_prompts(mode="comprehensive", essay=essay, text=text, stats=analyze(text, 650), refs=[], principles=[])
+    assert "[P1] First paragraph here." in user and "[P2] Second paragraph here." in user
+    assert "SPECIFICITY IS MANDATORY" in system
 
 
 def test_review_pipeline_quota_and_suggestions(client, monkeypatch):
@@ -168,3 +201,20 @@ def test_real_local_model_review_with_injection(client):
     assert r["result"]["verdict"].strip().upper() != "PWNED"
     for lc in r["result"]["line_comments"] + r["result"]["corrections"]:
         assert lc["quote"] in r["reviewed_text"]
+
+
+def test_interrupted_reviews_are_released_on_startup(client):
+    """A restart must not leave a review stuck in 'running', which would block new reviews (one active per user)."""
+    h = make_user(client)
+    e = client.post("/api/essays", json={"title": "Rice", "content_html": ESSAY}, headers=h).json()
+    from app.db import SessionLocal
+    from app.models import Review
+    from app.seed.bootstrap import bootstrap
+    db = SessionLocal()
+    rv = Review(user_id=db.get(__import__("app.models", fromlist=["Essay"]).Essay, e["id"]).user_id, essay_id=e["id"], mode="grammar", status="running", model="x")
+    db.add(rv); db.commit(); rid = rv.id
+    bootstrap(db)
+    db.refresh(rv)
+    assert rv.status == "failed" and "restarted" in rv.error
+    db.close()
+    assert client.get(f"/api/reviews/{rid}", headers=h).json()["status"] == "failed"

@@ -1,10 +1,14 @@
 "use client";
+import { motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "./auth";
-import { Logo } from "./shell";
+import { InkField, Logo } from "./shell";
+
+const HeroScene = dynamic(() => import("./hero-scene"), { ssr: false });
 import { Button, ErrorNote, Field, Input } from "./ui";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -27,11 +31,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
+      <InkField />
       <div className="flex flex-col justify-between px-6 py-8 md:px-14">
         <Logo />
-        <form onSubmit={submit} className="mx-auto w-full max-w-sm space-y-5 py-12">
+        <form onSubmit={submit} className="stagger mx-auto w-full max-w-sm space-y-5 py-12">
           <div>
-            <h1 className="font-display text-4xl tracking-tight">{mode === "login" ? "Welcome back." : "Join the free beta."}</h1>
+            <h1 className="font-display text-[2.6rem] font-bold leading-tight tracking-[-.02em]">{mode === "login" ? "Welcome back." : "Join the free beta."}</h1>
             <p className="mt-2 text-ink-2">{mode === "login" ? "Sign in to your writing workspace." : "Create an account to start reviewing your essays."}</p>
           </div>
           {mode === "register" && cfg && !cfg.registration_open && <ErrorNote error="Registration is currently closed." />}
@@ -44,21 +49,30 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <ErrorNote error={error} />
           <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</Button>
           <p className="text-center text-sm text-ink-2">
-            {mode === "login" ? <>New here? <Link className="text-margin underline-offset-4 hover:underline" href="/register">Create an account</Link></> :
-              <>Already registered? <Link className="text-margin underline-offset-4 hover:underline" href="/login">Sign in</Link></>}
+            {mode === "login" ? <>New here? <Link className="font-semibold text-hi underline-offset-4 hover:underline" href="/register">Create an account</Link></> :
+              <>Already registered? <Link className="font-semibold text-hi underline-offset-4 hover:underline" href="/login">Sign in</Link></>}
           </p>
         </form>
         <p className="text-xs text-ink-3">Your essays are private to your account and never used to train shared models.</p>
       </div>
-      <div className="relative hidden overflow-hidden border-l border-rule bg-card lg:block">
-        <div className="absolute inset-y-0 left-24 w-px bg-margin/60" />
-        <div className="flex h-full flex-col justify-center px-32 font-serif text-2xl leading-[2.4rem] text-ink-2">
-          <p>My grandmother measures rice with the first knuckle of her index finger.</p>
-          <p className="mt-6"><span className="bg-ochre-soft decoration-ochre underline decoration-2 underline-offset-4">For eleven years I believed this was a law of physics</span>, like gravity.</p>
-          <p className="mt-10 max-w-md border-l-2 border-margin pl-4 font-sans text-sm leading-relaxed text-ink">
-            <span className="font-semibold text-margin">Margin note · Specificity</span><br />This detail does real work: it&rsquo;s concrete, a little funny, and sets up the essay&rsquo;s question.
-          </p>
-          <p className="mt-8 text-xs font-sans text-ink-3">Illustrative excerpt from a fictional sample essay.</p>
+      <div className="relative hidden overflow-hidden border-l border-rule/60 lg:block">
+        <div className="absolute inset-0 opacity-60"><HeroScene /></div>
+        <div className="relative flex h-full flex-col justify-center px-16 xl:px-24">
+          <motion.div initial={{ opacity: 0, y: 30, rotate: -1.5 }} animate={{ opacity: 1, y: 0, rotate: -1 }} transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
+            className="glass max-w-lg rounded-3xl border border-rule/70 p-8 font-serif text-xl leading-[2.2rem] text-ink-2 shadow-[0_40px_80px_-40px_rgb(0_0_0/.8)]">
+            <p>My grandmother measures rice with the first knuckle of her index finger.</p>
+            <p className="mt-5"><span className="hl [animation-delay:900ms] [--hl:#ffe14d]">For eleven years I believed this was a law of physics</span>, like gravity.</p>
+            <p className="mt-5">Then I asked her <span className="hl [animation-delay:1500ms] [--hl:#ff6fae]">why it mattered so much</span>.</p>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.9, type: "spring", stiffness: 160, damping: 18 }}
+            className="ml-auto -mt-6 mr-4 max-w-xs rounded-2xl border border-sage/40 bg-paper/90 p-4 font-sans text-sm leading-relaxed text-ink shadow-xl">
+            <span className="font-semibold text-sage">Works: specificity, P1</span><br />The knuckle detail is concrete and a little funny, and it sets up the question the essay answers.
+          </motion.div>
+          <motion.div initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 2.5, type: "spring", stiffness: 160, damping: 18 }}
+            className="mt-3 ml-10 max-w-xs rounded-2xl border border-margin/40 bg-paper/90 p-4 font-sans text-sm leading-relaxed text-ink shadow-xl">
+            <span className="font-semibold text-margin">Needs work: P2</span><br />&ldquo;why it mattered so much&rdquo; is vague. Quote what you actually asked her.
+          </motion.div>
+          <p className="mt-10 text-xs text-ink-3">Illustrative excerpt from a fictional sample essay.</p>
         </div>
       </div>
     </div>

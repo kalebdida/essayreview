@@ -36,7 +36,7 @@ export const READINESS: Record<string, { label: string; tone: string }> = {
   not_ready: { label: "Not ready", tone: "bg-margin-soft text-margin" },
   needs_revision: { label: "Needs revision", tone: "bg-ochre-soft text-ochre" },
   nearly_ready: { label: "Nearly ready", tone: "bg-sage-soft text-sage" },
-  ready: { label: "Ready", tone: "bg-sage text-white" },
+  ready: { label: "Ready", tone: "bg-sage text-paper" },
 };
 export function countWords(text: string) {
   return (text.match(/[A-Za-z0-9\u00C0-\u024F]+(?:['’\-][A-Za-z0-9\u00C0-\u024F]+)*/g) || []).length;

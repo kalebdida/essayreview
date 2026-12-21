@@ -31,7 +31,7 @@ export default function Project() {
         <div className="space-y-6">{Object.entries(byInst).map(([inst, es]) => (
           <div key={inst}><h2 className="mb-2 font-display text-xl">{inst}</h2>
             <div className="overflow-x-auto rounded-2xl border border-rule bg-card"><table className="w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wider text-ink-3"><tr><th className="px-4 py-2">Essay</th><th>Category</th><th>Words</th><th>Deadline</th><th>Status</th></tr></thead>
+              <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-2">Essay</th><th>Category</th><th>Words</th><th>Deadline</th><th>Status</th></tr></thead>
               <tbody>{es.map((e) => (
                 <tr key={e.id} className="border-t border-rule"><td className="px-4 py-3"><Link className="font-serif text-base hover:underline" href={`/essays/${e.id}`}>{e.title}</Link>{e.prompt && <p className="line-clamp-1 max-w-md text-xs text-ink-3">{e.prompt}</p>}</td>
                   <td>{CATEGORY_LABELS[e.category]}</td><td className={e.word_limit && e.word_count > e.word_limit ? "text-margin" : ""}>{e.word_count}{e.word_limit ? `/${e.word_limit}` : ""}</td><td>{e.deadline || "—"}</td>
@@ -48,8 +48,8 @@ export default function Project() {
           {map.notes.length > 0 && <Card className="mt-4 space-y-1 p-5 text-sm">{map.notes.map((n: string, i: number) => <p key={i}>• {n}</p>)}</Card>}
           <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{map.essays.map((e: any) => (
             <Card key={e.id} className="p-5 text-sm"><p className="font-display text-lg">{e.title}</p><p className="text-xs text-ink-3">{e.institution} · {e.word_count} words</p>
-              <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-ink-3">Themes</p><div className="mt-1 flex flex-wrap gap-1">{e.themes.length ? e.themes.map((t: string) => <Badge key={t} tone="green">{t}</Badge>) : <span className="text-ink-3">—</span>}</div>
-              <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-ink-3">People & places</p><p className="text-ink-2">{e.names_places.join(", ") || "—"}</p>
+              <p className="mt-3 text-xs font-semibold text-ink-3">Themes</p><div className="mt-1 flex flex-wrap gap-1">{e.themes.length ? e.themes.map((t: string) => <Badge key={t} tone="green">{t}</Badge>) : <span className="text-ink-3">—</span>}</div>
+              <p className="mt-3 text-xs font-semibold text-ink-3">People & places</p><p className="text-ink-2">{e.names_places.join(", ") || "—"}</p>
             </Card>))}</div>
           <h3 className="mt-8 font-display text-xl">Overlap between essays</h3>
           <div className="mt-3 space-y-2">{map.pairs.map((pr: any, i: number) => (

@@ -17,7 +17,7 @@ export default function AdminHome() {
           <Card className="p-5"><Stat label="Reviews · 7 days" value={o.reviews_last_7_days} hint={o.avg_review_seconds ? `avg ${o.avg_review_seconds}s` : undefined} /></Card>
           <Card className="p-5"><Stat label="Errors · 7 days" value={o.errors_last_7_days} hint={<Link href="/admin/errors" className="underline">view</Link>} /></Card>
         </div>
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="stagger grid gap-4 lg:grid-cols-3">
           <Card className="p-5 text-sm"><p className="font-display text-xl">Local AI</p>
             <p className="mt-2"><Badge tone={o.ai.ok ? "green" : "red"}>{o.ai.ok ? `Ollama ${o.ai.version}` : "Unavailable"}</Badge></p>
             {o.ai.ok ? <><p className="mt-2">Active model: <span className="font-mono">{o.active_model}</span></p><p className="text-ink-2">Loaded: {o.ai.loaded.map((l: any) => l.name).join(", ") || "none (loads on first request)"}</p></> : <p className="mt-2 text-margin">{o.ai.error}</p>}

@@ -72,18 +72,18 @@ test.describe.serial("MARGIN end-to-end", () => {
     await page.reload();
     await expect(page.locator(".ProseMirror")).toContainText("Every pot taught me something.");
     // run a real review (grammar mode is the fastest)
-    await page.locator("select").first().selectOption("grammar");
+    await page.getByRole("radio", { name: /^Grammar/ }).click();
     await page.getByRole("button", { name: /Run Grammar Review/ }).click();
     await expect(page.getByText(/Reviewing|Queued/)).toBeVisible();
     await expect(page.getByText("Review complete →")).toBeVisible({ timeout: 12 * 60_000 });
     await page.getByText("Review complete →").click();
     await page.waitForURL(/\/reviews\/\d+/);
-    await expect(page.getByRole("heading", { name: "Review report" })).toBeVisible();
-    await expect(page.getByText(/quotations were verified against your text/)).toBeVisible();
+    await expect(page.getByText(/quotations verified against your text/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Walk through notes/ })).toBeVisible();
     await page.screenshot({ path: "test-results/report.png", fullPage: true });
     // every highlighted mark text must be in the essay
     const marks = await page.locator("mark").allTextContents();
-    const essayText = (await page.locator(".whitespace-pre-wrap").first().textContent()) || "";
+    const essayText = (await page.locator('[aria-label="Your essay with annotations"]').textContent()) || "";
     for (const m of marks) expect(essayText).toContain(m);
   });
 

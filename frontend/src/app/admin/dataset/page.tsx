@@ -40,7 +40,7 @@ export default function Dataset() {
           {item && (
             <Card className="space-y-4 p-6">
               <p className="whitespace-pre-wrap font-serif text-[15px] leading-relaxed">{item.text}</p>
-              <p className="text-xs font-semibold uppercase tracking-wider text-ink-3">Your labels (1–5)</p>
+              <p className="text-xs font-semibold text-ink-3">Your labels (1–5)</p>
               <div className="grid grid-cols-2 gap-3">{LABELS.map((l) => <Field key={l} label={l.replace(/_/g, " ")}><Select value={labels[l] ?? ""} onChange={(e) => setLabels({ ...labels, [l]: e.target.value ? Number(e.target.value) : undefined })}><option value="">—</option>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</Select></Field>)}</div>
               <Field label="Identified weaknesses / reasoning"><Textarea rows={3} value={reasoning} onChange={(e) => setReasoning(e.target.value)} /></Field>
               <Button onClick={async () => { await api(`/admin/dataset/${item.id}/annotation`, { method: "PUT", json: { labels, reasoning } }); open(item.id); reload(); }}>Save my annotation</Button>

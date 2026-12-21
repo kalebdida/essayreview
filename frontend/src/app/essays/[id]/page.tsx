@@ -4,6 +4,8 @@ import Highlight from "@tiptap/extension-highlight";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Check, Download, Heading2, History, Italic, ListChecks, Loader2, Pencil, Quote, Redo2, Save, Sparkles, Undo2, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
@@ -11,6 +13,8 @@ import { useAuth, useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea } from "@/components/ui";
 import { api, CATEGORY_LABELS, cn, countWords, fmtDate } from "@/lib/api";
+
+const ReadingScene = dynamic(() => import("@/components/three/reading-scene"), { ssr: false });
 
 type Tab = "review" | "suggestions" | "history" | "details" | "stats";
 
@@ -86,7 +90,7 @@ export default function Workspace() {
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[.16em] text-margin">{CATEGORY_LABELS[essay.category]}{essay.institution ? ` · ${essay.institution}` : ""}</p>
+              <p className="text-xs font-semibold text-margin">{CATEGORY_LABELS[essay.category]}{essay.institution ? ` · ${essay.institution}` : ""}</p>
               <h1 className="mt-1 truncate font-display text-3xl tracking-tight">{essay.title}</h1>
             </div>
             <div className="flex items-center gap-2 text-xs text-ink-3">
@@ -109,22 +113,29 @@ export default function Workspace() {
             </div>
             {limit && wc > limit && <p className="border-b border-margin/20 bg-margin-soft/50 px-5 py-2 text-sm text-margin">{wc - limit} words over the limit.</p>}
             <div className="relative px-6 py-8 md:px-14 md:py-12">
-              <div className="pointer-events-none absolute inset-y-0 left-3 w-px bg-margin/30 md:left-8" />
+              <div className="pointer-events-none absolute inset-y-0 left-3 w-px bg-hi/25 md:left-8" />
               <EditorContent editor={editor} />
             </div>
           </Card>
         </div>
 
         <aside className="xl:sticky xl:top-6 xl:h-[calc(100vh-3rem)] xl:overflow-y-auto">
-          <div className="mb-4 flex flex-wrap gap-1 rounded-full border border-rule bg-card p-1 text-sm">
+          <div className="glass mb-4 flex flex-wrap gap-1 rounded-full border border-rule/70 p-1 text-sm" role="tablist">
             {([["review", "Review"], ["suggestions", "Suggestions"], ["history", "History"], ["details", "Details"], ["stats", "Stats"]] as [Tab, string][]).map(([k, l]) => (
-              <button key={k} onClick={() => setTab(k)} className={cn("flex-1 rounded-full px-3 py-1.5", tab === k ? "bg-ink text-paper" : "text-ink-2 hover:text-ink")}>{l}</button>))}
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("relative flex-1 rounded-full px-3 py-1.5 font-semibold transition-colors", tab === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
+                {tab === k && <motion.span layoutId="ws-tab" className="absolute inset-0 rounded-full bg-hi" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                <span className="relative">{l}</span>
+              </button>))}
           </div>
+          <AnimatePresence mode="wait">
+          <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>
           {tab === "review" && <ReviewPanel essayId={id} essay={essay} modes={modes.modes} beforeRun={flush} onDone={refreshUser} />}
           {tab === "suggestions" && <SuggestionsPanel essayId={id} locate={locate} beforeAct={flush} onApplied={(html) => { replaceContent(html); }} />}
           {tab === "history" && <HistoryPanel essayId={id} onRestore={(e) => { replaceContent(e.content_html); setEssay(e); }} beforeRestore={flush} />}
           {tab === "details" && <DetailsPanel essay={essay} onSaved={setEssay} onDeleted={() => router.push("/essays")} />}
           {tab === "stats" && <StatsPanel essayId={id} key={essay.content_text?.length} locate={locate} />}
+          </motion.div>
+          </AnimatePresence>
         </aside>
       </div>
     </AppShell>
@@ -158,29 +169,39 @@ function ReviewPanel({ essayId, essay, modes, beforeRun, onDone }: { essayId: st
   return (
     <div className="space-y-4">
       <Card className="space-y-4 p-5">
-        <Field label="Review mode">
-          <Select value={mode} onChange={(e) => setMode(e.target.value)} disabled={running}>
-            {modes.map((x) => <option key={x.key} value={x.key} disabled={x.needs_prompt && !essay.prompt}>{x.label}{x.needs_prompt && !essay.prompt ? " (add a prompt first)" : ""}</option>)}
-          </Select>
-        </Field>
-        {m && <p className="text-sm leading-relaxed text-ink-2">{m.description}</p>}
+        <div role="radiogroup" aria-label="Review mode">
+          <p className="mb-2 text-[13px] font-semibold text-ink-2">Choose a lens</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {modes.map((x) => {
+              const off = (x.needs_prompt && !essay.prompt) || running, on = mode === x.key;
+              return (
+                <button key={x.key} role="radio" aria-checked={on} disabled={off} onClick={() => setMode(x.key)} title={x.needs_prompt && !essay.prompt ? "Add the essay prompt in Details first" : x.description}
+                  className={cn("relative rounded-xl border px-3 py-2 text-left text-[13px] font-semibold leading-tight transition-all active:scale-[.97] disabled:opacity-40", on ? "border-hi text-paper" : "border-rule/70 bg-paper/40 text-ink-2 hover:border-hi/50 hover:text-ink")}>
+                  {on && <motion.span layoutId="mode-pill" className="absolute inset-0 rounded-[11px] bg-hi" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                  <span className="relative">{x.label.replace(/ Review$/, "")}</span>
+                </button>);
+            })}
+          </div>
+        </div>
+        <AnimatePresence mode="wait">{m && <motion.p key={m.key} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-sm leading-relaxed text-ink-2">{m.description}</motion.p>}</AnimatePresence>
         <ErrorNote error={error} />
         {running ? (
-          <div className="rounded-xl bg-paper-2/70 p-4 text-sm">
-            <p className="flex items-center gap-2 font-medium"><Loader2 size={15} className="animate-spin text-margin" /> {review.status === "queued" ? `Queued${review.queue_position ? ` · position ${review.queue_position}` : ""}` : "Reviewing"}</p>
+          <div className="overflow-hidden rounded-xl bg-paper-2/70 p-4 text-sm">
+            <div className="-mx-4 -mt-4 mb-3 h-44" aria-hidden><ReadingScene /></div>
+            <p className="flex items-center gap-2 font-medium"><Loader2 size={15} className="animate-spin text-hi" /> {review.status === "queued" ? `Queued${review.queue_position ? `, position ${review.queue_position}` : ""}` : "Reviewing"}</p>
             <p className="mt-1 text-ink-2">{review.progress}</p>
             <p className="mt-2 text-xs text-ink-3">The model runs on local hardware, so this may take a few minutes. You can keep editing — the review uses the snapshot taken when you started.</p>
             <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await api(`/reviews/${review.id}/cancel`, { method: "POST" }); setReview(await api(`/reviews/${review.id}`)); reload(); }}><X size={14} /> Cancel</Button>
           </div>
         ) : <Button className="w-full" onClick={run}><Sparkles size={15} /> Run {m?.label}</Button>}
         {review?.status === "failed" && <ErrorNote error={review.error} />}
-        {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="block rounded-xl bg-ink p-4 text-sm text-paper"><span className="font-semibold">Review complete →</span> <span className="text-paper/70">Open the full report. Line-level suggestions are in the Suggestions tab.</span></Link>}
+        {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="pulse-ring block rounded-xl bg-hi p-4 text-sm text-paper transition hover:-translate-y-0.5"><span className="font-semibold">Review complete →</span> <span className="text-paper/70">Open the full report. Line-level suggestions are in the Suggestions tab.</span></Link>}
       </Card>
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[.14em] text-ink-3">Past reviews</p>
+        <p className="mb-2 text-xs font-semibold text-ink-3">Past reviews</p>
         {(past || []).length === 0 ? <p className="text-sm text-ink-3">None yet.</p> : (
           <ul className="space-y-1.5">{past!.map((r) => (
-            <li key={r.id}><Link href={`/reviews/${r.id}`} className="flex items-center justify-between rounded-lg border border-rule bg-card px-3 py-2 text-sm hover:border-ink-3">
+            <li key={r.id}><Link href={`/reviews/${r.id}`} className="flex items-center justify-between rounded-lg border border-rule/70 bg-card/70 px-3 py-2 text-sm transition hover:translate-x-0.5 hover:border-hi/50">
               <span className="capitalize">{r.mode.replace(/_/g, " ")}</span><span className="text-xs text-ink-3">{r.status === "completed" ? fmtDate(r.created_at) : r.status}</span></Link></li>))}</ul>)}
       </div>
     </div>
@@ -296,7 +317,7 @@ function StatsPanel({ essayId, locate }: { essayId: string; locate: (t: string) 
     <div className="space-y-4 text-sm">
       <Card className="grid grid-cols-3 gap-3 p-4 text-center">
         {[["Words", data.word_count], ["Sentences", data.sentence_count], ["Paragraphs", data.paragraph_count], ["Avg sentence", `${data.avg_sentence_length}w`], ["Variation (sd)", data.sentence_length_sd], ["Reading ease", data.flesch_reading_ease ?? "—"]].map(([l, v]) => (
-          <div key={l as string}><p className="font-display text-2xl">{v}</p><p className="text-[11px] uppercase tracking-wider text-ink-3">{l}</p></div>))}
+          <div key={l as string}><p className="font-display text-2xl">{v}</p><p className="text-[11px] text-ink-3">{l}</p></div>))}
       </Card>
       <p className="text-xs text-ink-3">Automated, model-free measurements. They describe the draft; they are not grades.</p>
       {data.cliches.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Commonly overused phrases</p><div className="flex flex-wrap gap-1.5">{data.cliches.map((c: any, i: number) => <button key={i} onClick={() => locate(c.phrase)} className="rounded-full bg-ochre-soft px-2.5 py-1 text-xs text-ochre">{c.phrase}</button>)}</div><p className="mt-2 text-xs text-ink-3">Not errors — but worth checking whether your own words would be more precise.</p></Card>}

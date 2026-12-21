@@ -1,194 +1,510 @@
 "use client";
-import { AlertTriangle, ArrowLeft, BookMarked, Check, Info, Printer, Star } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertTriangle, ArrowLeft, ArrowRight, BookMarked, Check, ChevronDown, Copy, Info, Play, Printer, Star, Wand2, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { useFetch } from "@/components/auth";
+import { Diff } from "@/components/diff";
+import { AnimatedNumber, FillBar } from "@/components/motion";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, ErrorNote, PriorityBadge, Spinner, Textarea } from "@/components/ui";
+import { Badge, Button, ErrorNote, PriorityBadge, Spinner, Textarea } from "@/components/ui";
 import { api, cn, READINESS } from "@/lib/api";
 
-type Span = { start: number; end: number; kind: "strength" | "weakness" | "comment"; label: string; id: string };
+const ReadinessOrb = dynamic(() => import("@/components/three/readiness-orb"), { ssr: false });
+const ReadingScene = dynamic(() => import("@/components/three/reading-scene"), { ssr: false });
 
-function AnnotatedEssay({ text, spans, active, onPick }: { text: string; spans: Span[]; active: string | null; onPick: (id: string) => void }) {
-  const sorted = [...spans].sort((a, b) => a.start - b.start || b.end - a.end);
-  const out: React.ReactNode[] = []; let pos = 0;
-  for (const s of sorted) {
-    if (s.start < pos) continue; // skip overlaps; the first (longest) wins
-    if (s.start > pos) out.push(text.slice(pos, s.start));
-    const tone = s.kind === "strength" ? "bg-sage-soft border-sage" : s.kind === "weakness" ? "bg-margin-soft border-margin" : "bg-ochre-soft border-ochre";
-    out.push(<mark key={s.id} id={`span-${s.id}`} onClick={() => onPick(s.id)} title={s.label}
-      className={cn("cursor-pointer rounded-sm border-b-2 px-0.5 text-ink transition", tone, active === s.id && "ring-2 ring-ink/40")}>{text.slice(s.start, s.end)}</mark>);
-    pos = s.end;
-  }
-  out.push(text.slice(pos));
-  return <div className="whitespace-pre-wrap font-serif text-[1.08rem] leading-[1.85]">{out}</div>;
+type Kind = "strength" | "issue" | "line" | "fix";
+type Ref = { start: number; end: number; text: string; paragraph?: number | null };
+type Note = {
+  id: string; kind: Kind; priority: string; title: string; quote: string; ref: Ref | null; para: number | null;
+  suggestion?: string; benefit?: string; drawback?: string; subjective?: boolean; sug?: any;
+};
+
+const KIND: Record<Kind, { label: string; plural: string; color: string; soft: string }> = {
+  issue: { label: "Issue", plural: "Issues", color: "#ff6fae", soft: "rgb(255 111 174 / .22)" },
+  line: { label: "Line note", plural: "Line notes", color: "#ffa34d", soft: "rgb(255 163 77 / .22)" },
+  fix: { label: "Fix", plural: "Fixes", color: "#7cc4ff", soft: "rgb(124 196 255 / .22)" },
+  strength: { label: "Strength", plural: "Strengths", color: "#5fe8b5", soft: "rgb(95 232 181 / .2)" },
+};
+const PORDER: Record<string, number> = { critical: 0, important: 1, optional: 2 };
+const DIM_LABEL = (d: string) => d.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+const PARA_RE = /[^\n]+(?:\n(?!\s*\n)[^\n]+)*/g;
+
+function paragraphSpans(text: string) {
+  const out: { start: number; end: number }[] = [];
+  for (const m of text.matchAll(PARA_RE)) if (m[0].trim()) out.push({ start: m.index!, end: m.index! + m[0].length });
+  return out;
 }
 
-const DIM_LABEL = (d: string) => d.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+/* ---------- data shaping ---------- */
+function buildNotes(r: any): Note[] {
+  const res = r.result, text: string = r.reviewed_text || "";
+  const paras = paragraphSpans(text);
+  const paraOf = (ref: Ref | null) => {
+    if (!ref) return null;
+    if (ref.paragraph) return ref.paragraph;
+    let p = 0; paras.forEach((x, i) => { if (x.start <= ref.start) p = i + 1; });
+    return p || null;
+  };
+  const sugs: any[] = r.suggestions || [];
+  const findSug = (ref: Ref | null, kind: string) => ref ? sugs.find((s) => s.start === ref.start && s.end === ref.end && (kind === "fix" ? s.kind === "correction" : s.kind !== "correction")) : undefined;
+  const out: Note[] = [];
+  res.weaknesses.forEach((w: any, i: number) => out.push({ id: `w${i}`, kind: "issue", priority: w.priority, title: w.point, quote: w.quote, ref: w.quote_ref, para: paraOf(w.quote_ref), subjective: w.subjective }));
+  res.line_comments.forEach((c: any, i: number) => out.push({ id: `c${i}`, kind: "line", priority: c.priority, title: c.comment, quote: c.quote, ref: c.quote_ref, para: paraOf(c.quote_ref),
+    suggestion: c.suggestion, benefit: c.benefit, drawback: c.drawback, sug: findSug(c.quote_ref, "line") }));
+  res.corrections.forEach((c: any, i: number) => out.push({ id: `x${i}`, kind: "fix", priority: "important", title: c.explanation || "", quote: c.quote, ref: c.quote_ref, para: paraOf(c.quote_ref),
+    suggestion: c.corrected, sug: findSug(c.quote_ref, "fix") }));
+  res.strengths.forEach((s: any, i: number) => out.push({ id: `s${i}`, kind: "strength", priority: "optional", title: s.point, quote: s.quote, ref: s.quote_ref, para: paraOf(s.quote_ref) }));
+  return out;
+}
+
+/* ---------- annotated essay ---------- */
+function AnnotatedEssay({ text, notes, active, onPick, hidden }: { text: string; notes: Note[]; active: string | null; onPick: (id: string) => void; hidden: Set<Kind> }) {
+  const [hover, setHover] = React.useState<{ n: Note; x: number; y: number } | null>(null);
+  const box = React.useRef<HTMLDivElement>(null);
+  const spans = notes.filter((n) => n.ref && !hidden.has(n.kind)).sort((a, b) => a.ref!.start - b.ref!.start || (b.ref!.end - b.ref!.start) - (a.ref!.end - a.ref!.start));
+  const paras = paragraphSpans(text);
+  let k = 0;
+  return (
+    <div ref={box} className="relative" onMouseLeave={() => setHover(null)}>
+      {paras.map((p, pi) => {
+        const out: React.ReactNode[] = []; let pos = p.start;
+        for (const s of spans) {
+          const st = Math.max(s.ref!.start, p.start), en = Math.min(s.ref!.end, p.end);
+          if (en <= st || st < pos) continue;
+          if (st > pos) out.push(text.slice(pos, st));
+          const c = KIND[s.kind], on = active === s.id, idx = k++;
+          out.push(
+            <mark key={s.id + st} id={st === s.ref!.start ? `span-${s.id}` : undefined} onClick={() => onPick(s.id)} data-kind={s.kind}
+              onMouseEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(), pr = box.current!.getBoundingClientRect(); setHover({ n: s, x: Math.min(r.left - pr.left, pr.width - 300), y: r.bottom - pr.top }); }}
+              className="cursor-pointer rounded-[3px] px-[1px] text-ink transition-[color,box-shadow] duration-300"
+              style={{
+                backgroundImage: `linear-gradient(${on ? c.color : c.soft}, ${on ? c.color : c.soft})`, backgroundRepeat: "no-repeat", backgroundPosition: "0 100%",
+                backgroundSize: "100% 100%", color: on ? "#0e1433" : undefined, boxShadow: `inset 0 -2px 0 ${c.color}`,
+                animation: `swipe .8s ${200 + Math.min(idx, 25) * 70}ms cubic-bezier(.65,0,.35,1) both`, WebkitBoxDecorationBreak: "clone", boxDecorationBreak: "clone",
+              }}>{text.slice(st, en)}</mark>);
+          pos = en;
+        }
+        out.push(text.slice(pos, p.end));
+        return (
+          <div key={pi} className="group relative grid grid-cols-[2.2rem_1fr] gap-2">
+            <span className="select-none pt-[.4rem] text-right font-sans text-[11px] font-bold text-ink-3 transition-colors group-hover:text-hi">P{pi + 1}</span>
+            <p className="mb-5 whitespace-pre-wrap font-serif text-[1.06rem] leading-[1.95] text-ink/95">{out}</p>
+          </div>
+        );
+      })}
+      <AnimatePresence>
+        {hover && (
+          <motion.div key={hover.n.id} initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}
+            className="pointer-events-none absolute z-20 w-[min(20rem,90%)] rounded-2xl border bg-paper/95 p-3.5 text-sm shadow-2xl backdrop-blur"
+            style={{ left: Math.max(0, hover.x), top: hover.y + 8, borderColor: KIND[hover.n.kind].color + "77" }}>
+            <p className="text-xs font-bold" style={{ color: KIND[hover.n.kind].color }}>{KIND[hover.n.kind].label}{hover.n.kind === "issue" || hover.n.kind === "line" ? `, ${hover.n.priority}` : ""}</p>
+            <p className="mt-1 line-clamp-4 leading-snug text-ink">{hover.n.kind === "fix" ? `Change to: ${hover.n.suggestion}` : hover.n.title}</p>
+            <p className="mt-1.5 text-[11px] text-ink-3">Click to open the note</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ---------- note card ---------- */
+function NoteCard({ n, active, onLocate, onAct, busy }: { n: Note; active: boolean; onLocate: () => void; onAct: (n: Note, action: "accept" | "reject" | "reset") => void; busy: boolean }) {
+  const c = KIND[n.kind];
+  const [copied, setCopied] = React.useState(false);
+  const status = n.sug?.status;
+  const done = status === "accepted" || status === "edited";
+  return (
+    <motion.article layout id={`item-${n.id}`} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
+      className={cn("group relative overflow-hidden rounded-2xl border bg-card/80 p-5 pl-6 transition-shadow duration-300", active ? "shadow-[0_0_0_2px_var(--ring),0_20px_50px_-25px_var(--ring)]" : "border-rule/70 hover:border-rule")}
+      style={{ ["--ring" as any]: c.color, borderColor: active ? c.color : undefined }}>
+      <span className="absolute inset-y-0 left-0 w-1" style={{ background: c.color }} />
+      <div className="mb-2.5 flex flex-wrap items-center gap-2">
+        {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
+        {n.para && <button onClick={onLocate} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{n.para}</button>}
+        {n.subjective && <Badge>Matter of taste</Badge>}
+        {done && <Badge tone="green"><Check size={11} /> Applied</Badge>}
+        {status === "rejected" && <Badge>Dismissed</Badge>}
+        {status === "stale" && <Badge tone="ochre">Passage changed</Badge>}
+      </div>
+      {n.kind === "fix" ? (
+        <>
+          <Diff a={n.quote} b={n.suggestion || ""} className="font-serif text-[15.5px] leading-relaxed" />
+          {n.title && <p className="mt-2 text-[13px] text-ink-2">{n.title}</p>}
+        </>
+      ) : (
+        <>
+          <p className="text-[15px] leading-relaxed text-ink">{n.title}</p>
+          {n.quote ? (
+            <button onClick={onLocate} className="mt-3 block w-full rounded-xl border-l-2 bg-paper/50 px-3.5 py-2 text-left font-serif text-[14.5px] italic leading-relaxed text-ink-2 transition hover:bg-paper-2/80"
+              style={{ borderColor: c.color }}>&ldquo;{n.quote}&rdquo;</button>
+          ) : n.kind !== "strength" && <p className="mt-2 text-xs text-ink-3">No verifiable quotation for this point.</p>}
+        </>
+      )}
+      {n.kind === "line" && n.suggestion && (
+        <div className="mt-4 rounded-xl bg-paper-2/60 p-3.5">
+          <p className="mb-1.5 text-xs font-semibold text-ink-3">Suggested revision, shown as changes to your sentence</p>
+          <Diff a={n.quote} b={n.suggestion} className="font-serif text-[15px] leading-relaxed" />
+          {(n.benefit || n.drawback) && (
+            <div className="mt-3 grid gap-2 text-[13px] sm:grid-cols-2">
+              {n.benefit && <p><span className="font-semibold text-sage">Gains: </span><span className="text-ink-2">{n.benefit}</span></p>}
+              {n.drawback && <p><span className="font-semibold text-margin">Costs: </span><span className="text-ink-2">{n.drawback}</span></p>}
+            </div>
+          )}
+        </div>
+      )}
+      {n.suggestion && n.sug && (
+        <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+          {!done && status !== "stale" && <Button size="sm" disabled={busy} onClick={() => onAct(n, "accept")}><Wand2 size={13} /> Apply to essay</Button>}
+          {status === "pending" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => onAct(n, "reject")}><X size={13} /> Dismiss</Button>}
+          {status === "rejected" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => onAct(n, "reset")}>Undo dismiss</Button>}
+          <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard?.writeText(n.suggestion!); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+            {copied ? <><Check size={13} /> Copied</> : <><Copy size={13} /> Copy</>}
+          </Button>
+        </div>
+      )}
+    </motion.article>
+  );
+}
+
+/* ---------- walkthrough ---------- */
+function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note[]; text: string; start: number; onClose: () => void; onAct: (n: Note, a: "accept" | "reject" | "reset") => void; busy: boolean }) {
+  const [i, setI] = React.useState(start);
+  const [dir, setDir] = React.useState(1);
+  const n = notes[i];
+  const go = React.useCallback((d: number) => { setDir(d); setI((x) => Math.max(0, Math.min(notes.length - 1, x + d))); }, [notes.length]);
+  React.useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", k); document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = ""; };
+  }, [go, onClose]);
+  if (!n) return null;
+  const c = KIND[n.kind];
+  let ctx: React.ReactNode = null;
+  if (n.ref) {
+    const p = paragraphSpans(text).find((x) => x.start <= n.ref!.start && n.ref!.start < x.end) || { start: 0, end: text.length };
+    const from = Math.max(p.start, n.ref.start - 420), to = Math.min(p.end, n.ref.end + 420);
+    ctx = (<>
+      {from > p.start ? "… " : ""}{text.slice(from, n.ref.start)}
+      <mark className="rounded px-0.5 text-paper" style={{ background: c.color }}>{text.slice(n.ref.start, n.ref.end)}</mark>
+      {text.slice(n.ref.end, to)}{to < p.end ? " …" : ""}
+    </>);
+  }
+  return createPortal(
+    <motion.div className="fixed inset-0 z-50 flex flex-col bg-paper/95 backdrop-blur-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal aria-label="Walk through review notes">
+      <div className="h-1 bg-paper-2"><motion.div className="h-full bg-hi" animate={{ width: `${((i + 1) / notes.length) * 100}%` }} transition={{ type: "spring", stiffness: 200, damping: 30 }} /></div>
+      <div className="flex items-center justify-between px-5 py-4 md:px-10">
+        <p className="text-sm text-ink-2"><span className="font-bold tabular-nums text-ink">{i + 1}</span> of {notes.length}<span className="ml-3 hidden text-ink-3 sm:inline">Use ← and → to move, Esc to close</span></p>
+        <button onClick={onClose} className="focus-ring rounded-full p-2 text-ink-2 transition hover:bg-paper-2 hover:text-ink" aria-label="Close walkthrough"><X size={20} /></button>
+      </div>
+      <div className="flex flex-1 items-center justify-center overflow-y-auto px-5 pb-6 md:px-10">
+        <AnimatePresence mode="wait" custom={dir}>
+          <motion.div key={n.id} initial={{ opacity: 0, x: dir * 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -60 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+            className="grid w-full max-w-6xl gap-8 lg:grid-cols-[1.15fr_1fr]">
+            <div className="rounded-3xl border border-rule/70 bg-card/70 p-7 md:p-9">
+              <p className="mb-4 text-xs font-bold text-ink-3">{n.para ? `Paragraph ${n.para}` : "Whole essay"}</p>
+              <p className="whitespace-pre-wrap font-serif text-lg leading-[2] text-ink-2">{ctx || <span className="italic text-ink-3">This point is about the essay as a whole rather than one passage.</span>}</p>
+            </div>
+            <div className="flex flex-col justify-center">
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <span className="rounded-full px-3 py-1 text-xs font-bold text-paper" style={{ background: c.color }}>{c.label}</span>
+                {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
+                {n.subjective && <Badge>Matter of taste</Badge>}
+              </div>
+              {n.kind === "fix" ? <Diff a={n.quote} b={n.suggestion || ""} className="font-serif text-2xl leading-relaxed" /> :
+                <p className="font-display text-2xl font-semibold leading-snug tracking-[-.01em] text-ink md:text-[1.7rem]">{n.title}</p>}
+              {n.kind === "fix" && n.title && <p className="mt-3 text-ink-2">{n.title}</p>}
+              {n.kind === "line" && n.suggestion && (
+                <div className="mt-6 rounded-2xl bg-paper-2/70 p-5">
+                  <p className="mb-2 text-xs font-semibold text-ink-3">Suggested revision</p>
+                  <Diff a={n.quote} b={n.suggestion} className="font-serif text-lg leading-relaxed" />
+                  {n.benefit && <p className="mt-3 text-sm"><span className="font-semibold text-sage">Gains: </span><span className="text-ink-2">{n.benefit}</span></p>}
+                  {n.drawback && <p className="mt-1 text-sm"><span className="font-semibold text-margin">Costs: </span><span className="text-ink-2">{n.drawback}</span></p>}
+                </div>
+              )}
+              {n.sug && n.suggestion && (
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {n.sug.status === "pending" && <><Button disabled={busy} onClick={() => onAct(n, "accept")}><Wand2 size={15} /> Apply to essay</Button>
+                    <Button variant="outline" disabled={busy} onClick={() => { onAct(n, "reject"); go(1); }}>Dismiss and continue</Button></>}
+                  {(n.sug.status === "accepted" || n.sug.status === "edited") && <Badge tone="green" className="px-3 py-1.5 text-sm"><Check size={14} /> Applied to your essay</Badge>}
+                  {n.sug.status === "rejected" && <Badge className="px-3 py-1.5 text-sm">Dismissed</Badge>}
+                  {n.sug.status === "stale" && <Badge tone="ochre" className="px-3 py-1.5 text-sm">The passage has changed since this review</Badge>}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t border-rule/60 px-5 py-4 md:px-10">
+        <Button variant="outline" onClick={() => go(-1)} disabled={i === 0}><ArrowLeft size={15} /> Previous</Button>
+        <div className="hidden flex-wrap justify-center gap-1 md:flex">{notes.map((x, j) => (
+          <button key={x.id} onClick={() => { setDir(j > i ? 1 : -1); setI(j); }} aria-label={`Note ${j + 1}`}
+            className={cn("h-2 rounded-full transition-all", j === i ? "w-6" : "w-2 opacity-40 hover:opacity-100")} style={{ background: KIND[x.kind].color }} />))}</div>
+        {i < notes.length - 1 ? <Button onClick={() => go(1)}>Next <ArrowRight size={15} /></Button> : <Button onClick={onClose}><Check size={15} /> Finish</Button>}
+      </div>
+    </motion.div>, document.body);
+}
+
+/* ---------- page ---------- */
+const SECTIONS = [["issues", "Issues"], ["lines", "Line notes"], ["fixes", "Fixes"], ["plan", "Revision plan"], ["strengths", "Strengths"], ["scores", "Scores"], ["analysis", "Analysis"], ["prompt", "Prompt"], ["sources", "Sources"]] as const;
 
 export default function ReviewReport() {
   const { id } = useParams<{ id: string }>();
   const { data: r, reload, error } = useFetch<any>(`/reviews/${id}`);
   const [active, setActive] = React.useState<string | null>(null);
+  const [hidden, setHidden] = React.useState<Set<Kind>>(new Set());
+  const [prio, setPrio] = React.useState<string>("all");
+  const [walk, setWalk] = React.useState<number | null>(null);
+  const [section, setSection] = React.useState<string>("issues");
+  const [busy, setBusy] = React.useState(false);
+  const [toast, setToast] = React.useState<{ msg: string; bad?: boolean } | null>(null);
+  const [plan, setPlan] = React.useState<Record<number, boolean>>({});
+  const [openDim, setOpenDim] = React.useState<number | null>(0);
   const [rating, setRating] = React.useState(0);
   const [comment, setComment] = React.useState("");
   const [sent, setSent] = React.useState(false);
+
   React.useEffect(() => { if (r && ["queued", "running"].includes(r.status)) { const t = setTimeout(reload, 3000); return () => clearTimeout(t); } }, [r, reload]);
+  React.useEffect(() => { try { setPlan(JSON.parse(localStorage.getItem(`margin-plan-${id}`) || "{}")); } catch {} }, [id]);
+  React.useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); } }, [toast]);
+  React.useEffect(() => {
+    if (r?.status !== "completed") return;
+    const obs = new IntersectionObserver((es) => { const v = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (v) setSection(v.target.id.replace("sec-", "")); },
+      { rootMargin: "-15% 0px -70% 0px" });
+    document.querySelectorAll("[id^=sec-]").forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, [r?.status]);
+
+  const notes = React.useMemo(() => (r?.status === "completed" ? buildNotes(r) : []), [r]);
+
   if (error) return <AppShell><ErrorNote error={error} /></AppShell>;
-  if (!r) return <AppShell><Spinner /></AppShell>;
+  if (!r) return <AppShell><div className="space-y-4"><div className="skeleton h-12 w-2/3 rounded-xl" /><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-72 rounded-2xl" /></div></AppShell>;
+
   if (r.status !== "completed") return (
     <AppShell>
-      <Link href={`/essays/${r.essay_id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Back to essay</Link>
-      <Card className="p-8"><h1 className="font-display text-3xl">{r.mode_label}</h1>
-        {r.status === "failed" ? <div className="mt-4"><ErrorNote error={r.error} /></div> : <p className="mt-3 flex items-center gap-2 text-ink-2"><Spinner /> {r.status === "cancelled" ? "Cancelled." : r.progress}</p>}
-      </Card>
+      <Link href={`/essays/${r.essay_id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink"><ArrowLeft size={14} /> Back to essay</Link>
+      <div className="grid items-center gap-8 lg:grid-cols-[1fr_1fr]">
+        <div>
+          <p className="text-sm font-medium text-ink-3">{r.mode_label}</p>
+          <h1 className="mt-2 font-display text-5xl font-bold tracking-[-.02em]">{r.status === "failed" ? "This review didn’t finish." : r.status === "cancelled" ? "Review cancelled." : "Reading your essay…"}</h1>
+          {r.status === "failed" ? <div className="mt-5"><ErrorNote error={r.error} /></div> : r.status !== "cancelled" && (
+            <div className="mt-6 space-y-3 text-ink-2">
+              <p className="flex items-center gap-3"><Spinner /> {r.status === "queued" ? `Waiting in line${r.queue_position ? ` (position ${r.queue_position})` : ""}` : r.progress}</p>
+              <p className="max-w-md text-sm text-ink-3">The local model reads every sentence, then each quote it cites is checked against your text. On a laptop CPU this usually takes 1–8 minutes. You can leave this page; the report will be here when you come back.</p>
+            </div>)}
+        </div>
+        {["queued", "running"].includes(r.status) && <div className="h-[360px]" aria-hidden><ReadingScene /></div>}
+      </div>
     </AppShell>);
+
   const res = r.result;
-  const spans: Span[] = [];
-  res.strengths.forEach((s: any, i: number) => s.quote_ref && spans.push({ ...s.quote_ref, kind: "strength", label: s.point, id: `s${i}` }));
-  res.weaknesses.forEach((s: any, i: number) => s.quote_ref && spans.push({ ...s.quote_ref, kind: "weakness", label: s.point, id: `w${i}` }));
-  res.line_comments.forEach((s: any, i: number) => spans.push({ ...s.quote_ref, kind: "comment", label: s.comment, id: `c${i}` }));
-  const pick = (sid: string) => { setActive(sid); document.getElementById(`item-${sid}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
-  const focus = (sid: string) => { setActive(sid); document.getElementById(`span-${sid}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
-  const rd = READINESS[res.readiness.level];
+  const rd = READINESS[res.readiness.level] || READINESS.needs_revision;
   const v = r.validation || {};
   const sourceById: Record<string, any> = Object.fromEntries((r.sources || []).map((s: any) => [s.id, s]));
+  const byKind = (k: Kind) => notes.filter((n) => n.kind === k);
+  const issues = byKind("issue").filter((n) => prio === "all" || n.priority === prio);
+  const lines = byKind("line").filter((n) => prio === "all" || n.priority === prio);
+  const walkOrder = [...byKind("issue"), ...byKind("line"), ...byKind("fix")].sort((a, b) => (PORDER[a.priority] - PORDER[b.priority]) || ((a.ref?.start ?? 1e9) - (b.ref?.start ?? 1e9))).concat(byKind("strength"));
+  const planDone = res.recommendations.filter((_: any, i: number) => plan[i]).length;
+  const counts = { issue: byKind("issue").length, line: byKind("line").length, fix: byKind("fix").length, strength: byKind("strength").length };
+  const sectionCount: Record<string, number> = { issues: counts.issue, lines: counts.line, fixes: counts.fix, plan: res.recommendations.length, strengths: counts.strength,
+    scores: res.scores?.length || 0, analysis: res.analyses.length, prompt: res.prompt_analysis ? 1 : 0, sources: r.sources?.length || 0 };
+  const SEC_OF: Record<Kind, string> = { issue: "issues", line: "lines", fix: "fixes", strength: "strengths" };
+
+  const scrollTo = (sec: string) => document.getElementById(`sec-${sec}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const pick = (nid: string) => { setActive(nid); document.getElementById(`item-${nid}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  const locate = (nid: string) => { setActive(nid); document.getElementById(`span-${nid}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  const act = async (n: Note, action: "accept" | "reject" | "reset") => {
+    if (!n.sug) return;
+    setBusy(true);
+    try {
+      await api(`/suggestions/${n.sug.id}`, { method: "POST", json: { action } });
+      setToast({ msg: action === "accept" ? "Applied to your essay. The previous version is saved in history." : action === "reject" ? "Dismissed." : "Restored." });
+      await reload();
+    } catch (e: any) { setToast({ msg: e.message, bad: true }); } finally { setBusy(false); }
+  };
+  const togglePlan = (i: number) => { const p = { ...plan, [i]: !plan[i] }; setPlan(p); localStorage.setItem(`margin-plan-${id}`, JSON.stringify(p)); };
+  const card = (n: Note) => <NoteCard key={n.id} n={n} active={active === n.id} onLocate={() => locate(n.id)} onAct={act} busy={busy} />;
+
   return (
     <AppShell wide>
-      <div className="mx-auto max-w-[1400px]">
+      <div className="mx-auto max-w-[1440px]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <Link href={`/essays/${r.essay_id}`} className="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink"><ArrowLeft size={14} /> Back to essay</Link>
-          <Button size="sm" variant="outline" onClick={() => window.print()}><Printer size={14} /> Print / PDF</Button>
-        </div>
-        <header className="mb-8 border-b border-rule pb-8">
-          <p className="text-xs font-semibold uppercase tracking-[.18em] text-margin">{r.mode_label}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-4">
-            <h1 className="font-display text-4xl tracking-tight md:text-5xl">Review report</h1>
-            <span className={cn("rounded-full px-3 py-1 text-sm font-semibold", rd.tone)}>{rd.label}</span>
+          <Link href={`/essays/${r.essay_id}`} className="inline-flex items-center gap-1 text-sm text-ink-2 transition hover:-translate-x-0.5 hover:text-ink"><ArrowLeft size={14} /> Back to essay</Link>
+          <div className="flex gap-2">
+            {walkOrder.length > 0 && <Button size="sm" onClick={() => setWalk(0)}><Play size={13} /> Walk through notes</Button>}
+            <Button size="sm" variant="outline" onClick={() => window.print()}><Printer size={14} /> Print</Button>
           </div>
-          <p className="mt-4 max-w-3xl font-serif text-xl leading-relaxed text-ink-2">{res.verdict}</p>
-          <p className="mt-3 max-w-3xl text-sm text-ink-2"><span className="font-semibold">Readiness:</span> {res.readiness.explanation}</p>
-          <p className="mt-4 text-xs text-ink-3">Model {r.model} · {r.duration_ms ? `${Math.round(r.duration_ms / 1000)}s` : ""} · {new Date(r.created_at).toLocaleString()} · Reviewed the snapshot saved when the review started.</p>
+        </div>
+
+        <header className="relative mb-10 grid items-center gap-6 overflow-hidden rounded-[2rem] border border-rule/70 bg-card/60 p-6 md:p-10 lg:grid-cols-[1fr_340px]">
+          <div className="relative z-10">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium text-ink-3">{r.mode_label}</span>
+              <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", delay: 0.3 }} className={cn("rounded-full px-3 py-1 text-sm font-bold", rd.tone)}>{rd.label}</motion.span>
+            </div>
+            <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}
+              className="mt-5 max-w-3xl font-serif text-[1.4rem] leading-[1.6] text-ink md:text-[1.65rem]">{res.verdict}</motion.p>
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-2">
+              <span className="font-semibold text-ink">Before you submit: </span>{res.readiness.explanation}</motion.p>
+            <div className="stagger mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {(["issue", "line", "fix", "strength"] as Kind[]).map((k) => (
+                <button key={k} onClick={() => counts[k] && scrollTo(SEC_OF[k])} className="lift rounded-2xl border border-rule/70 bg-paper/50 px-4 py-3 text-left">
+                  <p className="font-display text-3xl font-extrabold" style={{ color: KIND[k].color }}><AnimatedNumber value={counts[k]} /></p>
+                  <p className="text-[13px] text-ink-2">{KIND[k].plural}</p>
+                </button>))}
+            </div>
+            <p className="mt-6 flex items-start gap-1.5 text-xs leading-relaxed text-ink-3"><Info size={13} className="mt-0.5 shrink-0" />
+              <span>{v.quotes_verified ?? 0} of {v.quotes_checked ?? 0} quotations verified against your text.
+                {(v.quotes_removed?.length || v.items_dropped) ? ` ${v.quotes_removed?.length || 0} unverifiable quotation(s) removed and ${v.items_dropped || 0} note(s) discarded.` : ""}
+                {v.generic_dropped ? ` ${v.generic_dropped} generic comment(s) filtered out for not being specific to your essay.` : ""}
+                {` Model ${r.model}${r.duration_ms ? `, ${Math.round(r.duration_ms / 1000)}s` : ""}. Reviewed the version saved when the review started.`}</span></p>
+          </div>
+          <div className="relative h-[260px] lg:h-[320px] print:hidden" role="img" aria-label={`Readiness: ${rd.label}. ${counts.strength} strengths, ${counts.issue + counts.line} issues and line notes.`}>
+            <ReadinessOrb level={res.readiness.level} strengths={counts.strength} issues={counts.issue + counts.line} />
+            <p className="absolute inset-x-0 bottom-1 text-center text-[11px] text-ink-3">Mint beads are strengths, pink beads are issues and line notes</p>
+          </div>
         </header>
 
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
-            <Card className="p-6 md:p-8">
-              <div className="mb-4 flex flex-wrap gap-3 text-xs text-ink-2">
-                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-sage-soft ring-1 ring-sage" /> Strength</span>
-                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-margin-soft ring-1 ring-margin" /> Weakness</span>
-                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-ochre-soft ring-1 ring-ochre" /> Line comment</span>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+          <section className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pr-2" aria-label="Your essay with annotations">
+            <div className="rounded-3xl border border-rule/70 bg-card/70 p-5 md:p-8">
+              <div className="mb-6 flex flex-wrap items-center gap-2 print:hidden">
+                <span className="mr-1 text-xs font-semibold text-ink-3">Show</span>
+                {(["issue", "line", "fix", "strength"] as Kind[]).filter((k) => counts[k]).map((k) => {
+                  const off = hidden.has(k);
+                  return (
+                    <button key={k} onClick={() => { const h = new Set(hidden); if (off) h.delete(k); else h.add(k); setHidden(h); }} aria-pressed={!off}
+                      className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all active:scale-95", off ? "border-rule text-ink-3 opacity-60" : "text-ink")}
+                      style={{ borderColor: off ? undefined : KIND[k].color + "88", background: off ? undefined : KIND[k].soft }}>
+                      <span className="h-2 w-2 rounded-full" style={{ background: KIND[k].color }} />{KIND[k].plural} {counts[k]}
+                    </button>);
+                })}
               </div>
-              <AnnotatedEssay text={r.reviewed_text} spans={spans} active={active} onPick={pick} />
-            </Card>
-            <p className="mt-3 flex items-start gap-1.5 text-xs text-ink-3"><Info size={13} className="mt-0.5 shrink-0" />
-              {v.quotes_verified ?? 0} of {v.quotes_checked ?? 0} quotations were verified against your text.{(v.quotes_removed?.length || v.items_dropped) ? ` ${v.quotes_removed.length} unverifiable quotation(s) were removed and ${v.items_dropped} comment(s) discarded because they didn't match your essay.` : ""}</p>
+              <AnnotatedEssay text={r.reviewed_text} notes={notes} active={active} onPick={pick} hidden={hidden} />
+            </div>
           </section>
 
-          <section className="space-y-10">
-            <Block title="Strengths">
-              {res.strengths.map((s: any, i: number) => (
-                <Item key={i} id={`s${i}`} active={active} onClick={() => s.quote_ref && focus(`s${i}`)} accent="border-sage">
-                  <p>{s.point}</p>{s.quote && <Q>{s.quote}</Q>}
-                </Item>))}
-            </Block>
-            <Block title="Weaknesses">
-              {res.weaknesses.map((s: any, i: number) => (
-                <Item key={i} id={`w${i}`} active={active} onClick={() => s.quote_ref && focus(`w${i}`)} accent="border-margin">
-                  <div className="mb-1 flex gap-2"><PriorityBadge p={s.priority} />{s.subjective && <Badge>matter of taste</Badge>}</div>
-                  <p>{s.point}</p>{s.quote && <Q>{s.quote}</Q>}
-                </Item>))}
-            </Block>
-            {res.prompt_analysis && (
-              <Block title="Prompt analysis">
-                <Card className="space-y-3 p-5 text-sm">
-                  <p><span className="font-semibold">Central question:</span> {res.prompt_analysis.central_question}</p>
-                  <ul className="space-y-2">{res.prompt_analysis.requirements.map((q: any, i: number) => (
-                    <li key={i} className="flex gap-3"><Badge tone={q.addressed === "yes" ? "green" : q.addressed === "partly" ? "ochre" : "red"}>{q.addressed}</Badge><div><p>{q.requirement}</p>{q.evidence_quote && <Q>{q.evidence_quote}</Q>}</div></li>))}</ul>
-                  {res.prompt_analysis.incomplete_answer_would_miss && <p className="text-ink-2"><span className="font-semibold text-ink">An incomplete answer would miss:</span> {res.prompt_analysis.incomplete_answer_would_miss}</p>}
-                </Card>
-              </Block>)}
-            {res.analyses.length > 0 && (
-              <Block title="Analysis by dimension">
-                {res.analyses.map((a: any, i: number) => (
-                  <Card key={i} className="p-5"><p className="text-xs font-semibold uppercase tracking-[.14em] text-margin">{DIM_LABEL(a.dimension)}</p><p className="mt-2 leading-relaxed">{a.assessment}</p>{a.quote && <Q>{a.quote}</Q>}</Card>))}
-              </Block>)}
-            {res.scores?.length > 0 && (
-              <Block title="Diagnostic scores">
-                <p className="text-xs text-ink-3">Scores describe this draft against each criterion on a 1–5 rubric. They are not predictions of admission and are not comparable across different essays.</p>
+          <section className="min-w-0">
+            <nav className="glass sticky top-2 z-20 mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 p-1.5 print:hidden" aria-label="Report sections">
+              {SECTIONS.filter(([k]) => sectionCount[k] > 0).map(([k, l]) => (
+                <button key={k} onClick={() => scrollTo(k)}
+                  className={cn("relative whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors", section === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
+                  {section === k && <motion.span layoutId="sec-pill" className="absolute inset-0 rounded-xl bg-hi" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                  <span className="relative">{l}</span>
+                </button>))}
+            </nav>
+
+            {(counts.issue + counts.line) > 0 && (
+              <div className="mb-6 flex flex-wrap items-center gap-2 print:hidden">
+                <span className="text-xs font-semibold text-ink-3">Priority</span>
+                {["all", "critical", "important", "optional"].map((p) => (
+                  <button key={p} onClick={() => setPrio(p)} className={cn("relative rounded-full px-3 py-1 text-xs font-semibold capitalize transition", prio === p ? "text-paper" : "bg-paper-2/60 text-ink-2 hover:text-ink")}>
+                    {prio === p && <motion.span layoutId="prio-pill" className="absolute inset-0 rounded-full bg-ink" />}<span className="relative">{p}</span>
+                  </button>))}
+              </div>)}
+
+            <div className="space-y-14">
+              {counts.issue > 0 && <Section id="issues" title="Issues to fix" sub="Ordered by how much each one holds the essay back.">
+                {issues.length ? issues.map(card) : <p className="text-sm text-ink-3">No issues at this priority.</p>}
+              </Section>}
+              {counts.line > 0 && <Section id="lines" title="Line notes" sub="Sentence-level comments. Apply a suggestion, rewrite it in your own words, or dismiss it. Nothing changes until you choose.">
+                {lines.length ? lines.map(card) : <p className="text-sm text-ink-3">No line notes at this priority.</p>}
+              </Section>}
+              {counts.fix > 0 && <Section id="fixes" title="Fixes" sub="Objective errors in grammar, spelling or punctuation.">{byKind("fix").map(card)}</Section>}
+              {res.recommendations.length > 0 && <Section id="plan" title="Revision plan" sub="Work through these in order. Ticks are saved on this device.">
+                <div className="mb-2 flex items-center gap-3"><FillBar value={planDone} max={res.recommendations.length} className="flex-1" color="bg-sage" /><span className="text-xs tabular-nums text-ink-2">{planDone} of {res.recommendations.length} done</span></div>
+                <ol className="space-y-3">{res.recommendations.map((rec: any, i: number) => (
+                  <motion.li key={i} layout className={cn("flex gap-4 rounded-2xl border border-rule/70 bg-card/80 p-4 transition-opacity", plan[i] && "opacity-60")}>
+                    <button onClick={() => togglePlan(i)} aria-label={plan[i] ? "Mark step as not done" : "Mark step as done"} aria-pressed={!!plan[i]}
+                      className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-all", plan[i] ? "scale-110 border-sage bg-sage text-paper" : "border-rule text-transparent hover:border-sage")}>
+                      <Check size={15} strokeWidth={3} />
+                    </button>
+                    <div className="text-sm">
+                      <div className="mb-1.5 flex items-center gap-2"><span className="font-display text-sm font-bold text-ink-3">Step {i + 1}</span><PriorityBadge p={rec.priority} /></div>
+                      <p className={cn("text-[15px] font-medium leading-relaxed text-ink", plan[i] && "line-through decoration-sage/70")}>{rec.action}</p>
+                      {rec.rationale && <p className="mt-1 leading-relaxed text-ink-2">{rec.rationale}</p>}
+                      {rec.source_ids?.length > 0 && <p className="mt-2 text-xs text-ink-3"><BookMarked size={11} className="mr-1 inline" />Informed by {rec.source_ids.map((sid: string) => { const s = sourceById[sid]; return s ? (s.kind === "principle" ? s.name : `${s.title}${s.section ? `, ${s.section}` : ""}${s.page_start ? `, p. ${s.page_start}` : ""}`) : sid; }).join("; ")}</p>}
+                    </div>
+                  </motion.li>))}</ol>
+              </Section>}
+              {counts.strength > 0 && <Section id="strengths" title="What’s working" sub="Keep these as you revise.">{byKind("strength").map(card)}</Section>}
+              {res.scores?.length > 0 && <Section id="scores" title="Diagnostic scores" sub="Scores describe this draft on a 1–5 rubric. They don't predict admission and can't be compared across different essays.">
                 {res.scores.map((s: any, i: number) => (
-                  <div key={i} className="rounded-xl border border-rule bg-card p-4">
-                    <div className="flex items-center justify-between"><span className="font-semibold">{DIM_LABEL(s.dimension)}</span>
-                      <span className="flex gap-1" aria-label={`${s.score} of 5`}>{[1, 2, 3, 4, 5].map((n) => <span key={n} className={cn("h-2 w-6 rounded-full", n <= s.score ? "bg-ink" : "bg-paper-2")} />)}</span></div>
-                    <p className="mt-2 text-sm">{s.rationale}</p><p className="mt-1 text-xs text-ink-3">{s.score}/5 — {s.rubric}</p>
+                  <div key={i} className="rounded-2xl border border-rule/70 bg-card/80 p-4">
+                    <div className="flex items-center justify-between gap-3"><span className="font-semibold">{DIM_LABEL(s.dimension)}</span><span className="font-display text-xl font-extrabold tabular-nums text-ink">{s.score}<span className="text-sm text-ink-3"> / 5</span></span></div>
+                    <FillBar value={s.score} max={5} className="mt-2" delay={i * 0.08} color={s.score >= 4 ? "bg-sage" : s.score >= 3 ? "bg-hi" : "bg-margin"} />
+                    <p className="mt-2.5 text-sm leading-relaxed text-ink-2">{s.rationale}</p>
                   </div>))}
-              </Block>)}
-            {res.line_comments.length > 0 && (
-              <Block title="Line-by-line comments">
-                {res.line_comments.map((c: any, i: number) => (
-                  <Item key={i} id={`c${i}`} active={active} onClick={() => focus(`c${i}`)} accent="border-ochre">
-                    <div className="mb-1"><PriorityBadge p={c.priority} /></div>
-                    <Q>{c.quote}</Q><p className="mt-2">{c.comment}</p>
-                    {c.suggestion && <p className="mt-2 border-l-2 border-sage pl-3 font-serif text-sage">→ {c.suggestion}</p>}
-                    {c.benefit && <p className="mt-1 text-xs"><span className="font-semibold text-sage">Benefit:</span> {c.benefit}</p>}
-                    {c.drawback && <p className="text-xs"><span className="font-semibold text-margin">Trade-off:</span> {c.drawback}</p>}
-                  </Item>))}
-                <p className="text-sm text-ink-2">Apply or dismiss these in the <Link className="text-margin underline" href={`/essays/${r.essay_id}`}>workspace’s Suggestions tab</Link>. Nothing changes until you choose.</p>
-              </Block>)}
-            {res.corrections.length > 0 && (
-              <Block title="Technical corrections">
-                <div className="overflow-hidden rounded-xl border border-rule bg-card">{res.corrections.map((c: any, i: number) => (
-                  <div key={i} className="grid gap-1 border-b border-rule px-4 py-3 text-sm last:border-0 md:grid-cols-[1fr_1fr]">
-                    <p className="font-serif text-margin line-through decoration-margin/50">{c.quote}</p><p className="font-serif text-sage">{c.corrected}</p>
-                    {c.explanation && <p className="text-xs text-ink-2 md:col-span-2">{c.explanation}</p>}
-                  </div>))}</div>
-              </Block>)}
-            <Block title="Prioritised revision plan">
-              <ol className="space-y-3">{res.recommendations.map((rec: any, i: number) => (
-                <li key={i} className="flex gap-4 rounded-xl border border-rule bg-card p-4">
-                  <span className="font-display text-2xl text-ink-3">{i + 1}</span>
-                  <div className="text-sm"><div className="mb-1"><PriorityBadge p={rec.priority} /></div><p className="font-medium">{rec.action}</p>{rec.rationale && <p className="mt-1 text-ink-2">{rec.rationale}</p>}
-                    {rec.source_ids?.length > 0 && <p className="mt-2 text-xs text-ink-3"><BookMarked size={11} className="mr-1 inline" />Informed by: {rec.source_ids.map((sid: string) => { const s = sourceById[sid]; return s ? (s.kind === "principle" ? s.name : `${s.title}${s.section ? `, ${s.section}` : ""}${s.page_start ? `, p. ${s.page_start}` : ""}`) : sid; }).join("; ")}</p>}
-                  </div>
-                </li>))}</ol>
-            </Block>
-            {res.needs_verification?.length > 0 && (
-              <Block title="Needs verification">
-                <Card className="border-ochre/40 bg-ochre-soft/40 p-5 text-sm"><p className="mb-2 flex items-center gap-2 font-semibold"><AlertTriangle size={15} className="text-ochre" /> Check these against official sources before submitting</p>
-                  <ul className="list-disc space-y-1 pl-5">{res.needs_verification.map((n: string, i: number) => <li key={i}>{n}</li>)}</ul></Card>
-              </Block>)}
-            {r.sources?.length > 0 && (
-              <Block title="Guidance consulted">
+              </Section>}
+              {res.analyses.length > 0 && <Section id="analysis" title="Analysis by dimension">
+                {res.analyses.map((a: any, i: number) => (
+                  <div key={i} className="overflow-hidden rounded-2xl border border-rule/70 bg-card/80">
+                    <button onClick={() => setOpenDim(openDim === i ? null : i)} className="flex w-full items-center justify-between px-5 py-3.5 text-left font-semibold" aria-expanded={openDim === i}>
+                      {DIM_LABEL(a.dimension)}<motion.span animate={{ rotate: openDim === i ? 180 : 0 }}><ChevronDown size={17} /></motion.span>
+                    </button>
+                    <AnimatePresence initial={false}>{openDim === i && (
+                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }}>
+                        <div className="px-5 pb-5 text-[15px] leading-relaxed text-ink-2"><p>{a.assessment}</p>
+                          {a.quote && <p className="mt-3 rounded-xl border-l-2 border-hi bg-paper/50 px-3.5 py-2 font-serif italic">&ldquo;{a.quote}&rdquo;</p>}</div>
+                      </motion.div>)}</AnimatePresence>
+                  </div>))}
+              </Section>}
+              {res.prompt_analysis && <Section id="prompt" title="Prompt analysis">
+                <div className="space-y-4 rounded-2xl border border-rule/70 bg-card/80 p-5 text-sm">
+                  <p className="text-[15px]"><span className="font-semibold">The question being asked: </span>{res.prompt_analysis.central_question}</p>
+                  <ul className="space-y-3">{res.prompt_analysis.requirements.map((q: any, i: number) => (
+                    <li key={i} className="flex gap-3"><Badge tone={q.addressed === "yes" ? "green" : q.addressed === "partly" ? "ochre" : "red"} className="h-fit capitalize">{q.addressed}</Badge>
+                      <div><p>{q.requirement}</p>{q.evidence_quote && <p className="mt-1 font-serif italic text-ink-2">&ldquo;{q.evidence_quote}&rdquo;</p>}</div></li>))}</ul>
+                  {res.prompt_analysis.incomplete_answer_would_miss && <p className="text-ink-2"><span className="font-semibold text-ink">An incomplete answer would miss: </span>{res.prompt_analysis.incomplete_answer_would_miss}</p>}
+                </div>
+              </Section>}
+              {res.needs_verification?.length > 0 && (
+                <div className="rounded-2xl border border-ochre/40 bg-ochre-soft p-5 text-sm">
+                  <p className="mb-2 flex items-center gap-2 font-semibold text-ochre"><AlertTriangle size={15} /> Check these against official sources before submitting</p>
+                  <ul className="list-disc space-y-1 pl-5 text-ink">{res.needs_verification.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
+                </div>)}
+              {r.sources?.length > 0 && <Section id="sources" title="Guidance consulted" sub="Writing guidance the reviewer drew on. Plan steps cite these where they were used.">
                 <ul className="space-y-2 text-sm">{r.sources.map((s: any) => (
-                  <li key={s.id} className="rounded-lg border border-rule bg-card px-4 py-3">
-                    <span className="mr-2 font-mono text-xs text-ink-3">{s.id}</span>
-                    {s.kind === "principle" ? <><span className="font-medium">Principle: {s.name}</span> <span className="text-ink-3">· {s.source_label} · {s.confidence?.replace(/_/g, " ")}</span></> :
-                      <><span className="font-medium">{s.title}</span>{s.author && <span className="text-ink-2"> — {s.author}</span>}{s.section && <span className="text-ink-3"> · {s.section}</span>}{s.page_start && <span className="text-ink-3"> · p. {s.page_start}{s.page_end && s.page_end !== s.page_start ? `–${s.page_end}` : ""}</span>}
+                  <li key={s.id} className="rounded-xl border border-rule/70 bg-card/80 px-4 py-3">
+                    <span className="mr-2 rounded bg-paper-2 px-1.5 py-0.5 text-[11px] font-bold text-ink-3">{s.id}</span>
+                    {s.kind === "principle" ? <><span className="font-medium">Principle: {s.name}</span> <span className="text-ink-3">({s.source_label})</span></> :
+                      <><span className="font-medium">{s.title}</span>{s.author && <span className="text-ink-2">, {s.author}</span>}{s.section && <span className="text-ink-3">, {s.section}</span>}{s.page_start && <span className="text-ink-3">, p. {s.page_start}{s.page_end && s.page_end !== s.page_start ? `–${s.page_end}` : ""}</span>}
                         {s.excerpt && <p className="mt-1 line-clamp-2 text-xs text-ink-3">{s.excerpt}</p>}</>}
                   </li>))}</ul>
-              </Block>)}
-            <Card className="p-5 print:hidden">
-              <p className="font-semibold">Was this review useful?</p>
-              {sent ? <p className="mt-2 flex items-center gap-2 text-sm text-sage"><Check size={15} /> Thanks — this helps us evaluate review quality.</p> : (<>
-                <div className="mt-2 flex gap-1">{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-label={`${n} stars`} onClick={() => setRating(n)}><Star size={22} className={n <= rating ? "fill-ochre text-ochre" : "text-rule"} /></button>)}</div>
-                <Textarea className="mt-3" rows={2} placeholder="What was wrong, missing, or helpful? (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
-                <Button size="sm" className="mt-3" disabled={!rating} onClick={async () => { await api(`/reviews/${id}/feedback`, { method: "POST", json: { rating, comment } }); setSent(true); }}>Send feedback</Button></>)}
-            </Card>
-            <p className="text-xs leading-relaxed text-ink-3">This review was produced by a locally hosted open-weight language model guided by MARGIN&rsquo;s methodology. It can miss things or be wrong, it does not represent any admissions office, and it cannot predict outcomes. Treat it as one careful reader&rsquo;s perspective.</p>
+              </Section>}
+              <div className="rounded-2xl border border-rule/70 bg-card/80 p-5 print:hidden">
+                <p className="font-semibold">Was this review useful?</p>
+                {sent ? <motion.p initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mt-2 flex items-center gap-2 text-sm text-sage"><Check size={15} /> Thanks. This helps us evaluate review quality.</motion.p> : (<>
+                  <div className="mt-2 flex gap-1">{[1, 2, 3, 4, 5].map((n) => <motion.button whileHover={{ scale: 1.2, rotate: -8 }} whileTap={{ scale: 0.9 }} key={n} aria-label={`${n} stars`} onClick={() => setRating(n)}><Star size={24} className={n <= rating ? "fill-hi text-hi" : "text-rule"} /></motion.button>)}</div>
+                  <Textarea className="mt-3" rows={2} placeholder="What was wrong, missing, or helpful? (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
+                  <Button size="sm" className="mt-3" disabled={!rating} onClick={async () => { await api(`/reviews/${id}/feedback`, { method: "POST", json: { rating, comment } }); setSent(true); }}>Send feedback</Button></>)}
+              </div>
+              <p className="text-xs leading-relaxed text-ink-3">This review was produced by a locally hosted open-weight language model guided by MARGIN&rsquo;s methodology. It can miss things or be wrong, it does not represent any admissions office, and it cannot predict outcomes. Treat it as one careful reader&rsquo;s perspective.</p>
+            </div>
           </section>
         </div>
       </div>
+
+      <AnimatePresence>{walk !== null && <Walkthrough notes={walkOrder} text={r.reviewed_text} start={walk} onClose={() => setWalk(null)} onAct={act} busy={busy} />}</AnimatePresence>
+      <AnimatePresence>{toast && (
+        <motion.div initial={{ y: 40, opacity: 0, x: "-50%" }} animate={{ y: 0, opacity: 1, x: "-50%" }} exit={{ y: 40, opacity: 0, x: "-50%" }} role="status"
+          className={cn("fixed bottom-6 left-1/2 z-[60] rounded-full border px-5 py-2.5 text-sm font-medium shadow-2xl backdrop-blur", toast.bad ? "border-margin/50 bg-paper/95 text-margin" : "border-sage/50 bg-paper/95 text-sage")}>
+          {toast.msg}</motion.div>)}</AnimatePresence>
     </AppShell>
   );
 }
 
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div><h2 className="mb-3 font-display text-2xl">{title}</h2><div className="space-y-3">{children}</div></div>;
-}
-function Item({ id, active, onClick, accent, children }: { id: string; active: string | null; onClick: () => void; accent: string; children: React.ReactNode }) {
-  return <div id={`item-${id}`} onClick={onClick} className={cn("cursor-pointer rounded-xl border-l-4 bg-card p-4 text-sm leading-relaxed shadow-sm transition", accent, active === id && "ring-2 ring-ink/30")}>{children}</div>;
-}
-function Q({ children }: { children: React.ReactNode }) {
-  return <p className="mt-2 font-serif text-[15px] italic text-ink-2">“{children}”</p>;
+function Section({ id, title, sub, children }: { id: string; title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <section id={`sec-${id}`} className="scroll-mt-24">
+      <h2 className="font-display text-[1.7rem] font-bold tracking-[-.015em]">{title}</h2>
+      {sub && <p className="mt-1 text-sm text-ink-3">{sub}</p>}
+      <div className="mt-5 space-y-3">{children}</div>
+    </section>
+  );
 }

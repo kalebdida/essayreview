@@ -41,7 +41,7 @@ export default function Knowledge() {
         Upload writing guides, articles and excerpts you have the right to use. Text is extracted, chunked, embedded locally and indexed automatically.
       </PageHeader>
       <Card className="mb-10 p-6">
-        <div className="mb-5 flex gap-1 text-sm">{(["file", "url"] as const).map((k) => <button key={k} onClick={() => setMode(k)} className={cn("rounded-full px-4 py-1.5", mode === k ? "bg-ink text-paper" : "hover:bg-paper-2")}>{k === "file" ? "Upload file" : "Article URL"}</button>)}</div>
+        <div className="mb-5 flex gap-1 text-sm">{(["file", "url"] as const).map((k) => <button key={k} onClick={() => setMode(k)} className={cn("rounded-full px-4 py-1.5", mode === k ? "bg-hi text-paper" : "hover:bg-paper-2")}>{k === "file" ? "Upload file" : "Article URL"}</button>)}</div>
         <form onSubmit={submit} className="space-y-5">
           {mode === "file" ? (
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-rule px-6 py-10 text-center hover:border-ink-3"
@@ -61,7 +61,7 @@ export default function Knowledge() {
       </Card>
       {!data ? <Spinner /> : !data.length ? <Empty title="No sources yet">Your first upload will appear here with live processing status.</Empty> : (
         <div className="overflow-x-auto rounded-2xl border border-rule bg-card"><table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wider text-ink-3"><tr><th className="px-4 py-3">Source</th><th>Rights</th><th>Status</th><th>Pages</th><th>Chunks</th></tr></thead>
+          <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">Source</th><th>Rights</th><th>Status</th><th>Pages</th><th>Chunks</th></tr></thead>
           <tbody>{data.map((s) => (
             <tr key={s.id} className="border-t border-rule align-top">
               <td className="px-4 py-3"><Link href={`/admin/knowledge/${s.id}`} className="font-medium hover:underline">{s.title}</Link><p className="text-xs text-ink-3">{s.author}{s.author && " · "}{s.filename}</p>

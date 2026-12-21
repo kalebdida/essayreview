@@ -1,108 +1,179 @@
 "use client";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Cpu, Feather, Quote, ShieldCheck } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import * as React from "react";
 import { useAuth } from "@/components/auth";
-import { Logo } from "@/components/shell";
+import { Reveal, Tilt } from "@/components/motion";
+import { InkField, Logo } from "@/components/shell";
 import { Button } from "@/components/ui";
+import { cn } from "@/lib/api";
 
 const HeroScene = dynamic(() => import("@/components/hero-scene"), { ssr: false, loading: () => <div className="h-full w-full" /> });
 
 const MODES = ["Comprehensive", "Line-by-line", "Grammar", "Structure", "Narrative", "Authenticity", "Reflection", "Prompt compliance", "Reader simulation", "Final proofread", "Conciseness", "Opening & ending"];
 
-const fade = { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { duration: 0.6, ease: [0.2, 0.7, 0.2, 1] as any } };
+/* Fictional sample used to demonstrate how a review reads. */
+const DEMO: { text: string; note?: { kind: "works" | "fix" | "line"; title: string; body: string; fix?: string } }[] = [
+  { text: "[P1] " },
+  { text: "Ever since I was young, I have always been passionate about helping others.", note: { kind: "fix", title: "Critical: P1 opening", body: "This sentence could open thousands of essays. It names a trait instead of showing a moment, so the reader learns nothing about you yet.", fix: "Open on the Tuesday you first translated for Mr. Okafor at the pharmacy counter." } },
+  { text: " " },
+  { text: "Every Tuesday I translated prescription labels for Mr. Okafor, whose hands shook too much to hold the bottles still.", note: { kind: "works", title: "Works: P1 specificity", body: "A named person, a weekly ritual and a physical detail (the shaking hands) do the characterisation for you. This is your real opening." } },
+  { text: " " },
+  { text: "This experience taught me a lot about responsibility.", note: { kind: "line", title: "Important: P1 reflection", body: "'Taught me a lot' summarises the lesson without the evidence. What did you start doing differently after those Tuesdays?", fix: "Now I read every label twice, once for him and once for whoever he forgets to tell." } },
+];
+
+function Demo() {
+  const [active, setActive] = React.useState(3);
+  const note = DEMO[active]?.note;
+  const color = (k?: string) => (k === "works" ? "#5fe8b5" : k === "fix" ? "#ff6fae" : "#ffa34d");
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+      <div className="glass rounded-3xl border border-rule/70 p-7 font-serif text-[1.2rem] leading-[2.2rem] text-ink md:p-10">
+        {DEMO.map((d, i) => d.note ? (
+          <button key={i} onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}
+            className={cn("focus-ring rounded-sm px-0.5 text-left transition-all duration-300", active === i ? "text-paper" : "text-ink")}
+            style={{ backgroundImage: `linear-gradient(${color(d.note.kind)}, ${color(d.note.kind)})`, backgroundRepeat: "no-repeat", backgroundPosition: "0 90%",
+              backgroundSize: active === i ? "100% 100%" : "100% .28em", WebkitBoxDecorationBreak: "clone", boxDecorationBreak: "clone" }}>
+            {d.text}
+          </button>
+        ) : <span key={i} className={i === 0 ? "mr-1 font-sans text-xs font-bold text-ink-3" : ""}>{d.text.replace("[P1] ", "P1")}</span>)}
+        <p className="mt-6 font-sans text-xs text-ink-3">Hover or tab through the highlights. Fictional sample essay.</p>
+      </div>
+      <div className="relative min-h-[260px]">
+        <AnimatePresence mode="wait">
+          {note && (
+            <motion.div key={active} initial={{ opacity: 0, x: 30, rotate: 2 }} animate={{ opacity: 1, x: 0, rotate: 0 }} exit={{ opacity: 0, x: -20 }}
+              transition={{ type: "spring", stiffness: 220, damping: 22 }} className="rounded-3xl border bg-paper/90 p-7" style={{ borderColor: color(note.kind) + "66" }}>
+              <p className="text-sm font-bold" style={{ color: color(note.kind) }}>{note.title}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-ink">{note.body}</p>
+              {note.fix && (
+                <div className="mt-5 rounded-2xl bg-paper-2/70 p-4">
+                  <p className="text-xs font-semibold text-ink-3">One way to revise, in your words</p>
+                  <p className="mt-1.5 font-serif text-[15px] leading-relaxed text-sage">{note.fix}</p>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
 
 export default function Landing() {
   const { user } = useAuth();
   return (
     <div className="overflow-x-hidden">
+      <InkField intensity={1.3} />
       <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
         <Logo />
         <nav className="flex items-center gap-2 text-sm">
-          <a href="#how" className="hidden px-3 py-2 text-ink-2 hover:text-ink sm:block">How it works</a>
-          <a href="#principles" className="hidden px-3 py-2 text-ink-2 hover:text-ink sm:block">Principles</a>
+          <a href="#demo" className="hidden px-3 py-2 text-ink-2 transition hover:text-ink sm:block">See a review</a>
+          <a href="#how" className="hidden px-3 py-2 text-ink-2 transition hover:text-ink sm:block">How it works</a>
           {user ? <Button asChild size="sm"><Link href="/dashboard">Open workspace</Link></Button> : (<>
-            <Link href="/login" className="px-3 py-2 text-ink-2 hover:text-ink">Sign in</Link>
+            <Link href="/login" className="px-3 py-2 text-ink-2 transition hover:text-ink">Sign in</Link>
             <Button asChild size="sm"><Link href="/register">Join the free beta</Link></Button></>)}
         </nav>
       </header>
 
-      <section className="relative mx-auto grid max-w-7xl items-center gap-6 px-6 pb-16 pt-6 lg:grid-cols-[1.05fr_1fr] lg:pt-14">
+      <section className="relative mx-auto grid max-w-7xl items-center gap-6 px-6 pb-20 pt-6 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
         <div>
-          <motion.p {...fade} className="mb-5 inline-flex items-center gap-2 rounded-full border border-rule bg-card px-3 py-1 text-xs font-semibold uppercase tracking-[.16em] text-ink-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-margin" /> Free beta · College essay review
+          <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 inline-flex items-center gap-2 rounded-full border border-rule bg-card/70 px-3 py-1 text-xs font-semibold text-ink-2">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sage" /> Free beta for college application essays
           </motion.p>
-          <motion.h1 {...fade} transition={{ ...fade.transition, delay: 0.05 }} className="font-display text-5xl font-medium leading-[1.02] tracking-tight md:text-7xl">
-            Write with intention.<br /><span className="italic text-margin">Revise</span> with purpose.
-          </motion.h1>
-          <motion.p {...fade} transition={{ ...fade.transition, delay: 0.12 }} className="mt-6 max-w-xl font-serif text-xl leading-relaxed text-ink-2">
-            MARGIN reads your application essays the way a rigorous editor would — pointing to the exact sentences that work, the ones that don&rsquo;t, and why — so you can revise in your own voice.
+          <h1 className="font-display text-[3.2rem] font-extrabold leading-[.98] tracking-[-.035em] md:text-[5.4rem]">
+            <motion.span className="block" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }}>
+              <span className="hl-under [--hl:rgb(255_225_77/.85)] [animation-delay:700ms]">Write with intention.</span>
+            </motion.span>
+            <motion.span className="block" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.12, ease: [0.2, 0.8, 0.2, 1] }}>
+              <span className="hl-under [--hl:rgb(255_111_174/.85)] [animation-delay:1100ms]">Revise with purpose.</span>
+            </motion.span>
+          </h1>
+          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.7 }} className="mt-8 max-w-xl font-serif text-xl leading-relaxed text-ink-2">
+            MARGIN reads your essay like a demanding editor. It quotes the exact sentences that work and the ones that don&rsquo;t, explains why, and suggests a fix you can take or leave, in your own voice.
           </motion.p>
-          <motion.div {...fade} transition={{ ...fade.transition, delay: 0.18 }} className="mt-9 flex flex-wrap gap-3">
-            <Button asChild size="lg"><Link href={user ? "/essays/new" : "/register"}>Start a review <ArrowRight size={16} /></Link></Button>
-            <Button asChild size="lg" variant="outline"><a href="#how">See how it works</a></Button>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.42, duration: 0.7 }} className="mt-10 flex flex-wrap gap-3">
+            <Button asChild size="lg"><Link href={user ? "/essays/new" : "/register"}>Review my essay <ArrowRight size={16} /></Link></Button>
+            <Button asChild size="lg" variant="outline"><a href="#demo">See a sample review</a></Button>
           </motion.div>
-          <p className="mt-6 text-xs text-ink-3">Runs on open-weight models hosted on our own hardware. No paid AI APIs. Reviews are limited during the beta.</p>
+          <p className="mt-7 text-xs text-ink-3">Runs on open-weight models on our own hardware. No paid AI APIs. Reviews are limited during the beta.</p>
         </div>
-        <div className="relative h-[380px] md:h-[520px]" aria-hidden>
-          <HeroScene />
-        </div>
+        <div className="relative h-[380px] md:h-[560px]" aria-hidden><HeroScene /></div>
       </section>
 
-      <section id="how" className="border-y border-rule bg-card/60">
-        <div className="mx-auto grid max-w-7xl gap-10 px-6 py-20 md:grid-cols-3">
+      <section id="demo" className="mx-auto max-w-7xl px-6 py-20">
+        <Reveal>
+          <h2 className="max-w-3xl font-display text-4xl font-bold tracking-[-.02em] md:text-5xl">Feedback you can point to.</h2>
+          <p className="mt-4 max-w-2xl text-lg text-ink-2">Every note is anchored to a quoted passage and a paragraph number. Comments that could apply to any essay are filtered out before you see them.</p>
+        </Reveal>
+        <Reveal delay={0.1} className="mt-12"><Demo /></Reveal>
+      </section>
+
+      <section id="how" className="mx-auto max-w-7xl px-6 py-20">
+        <div className="grid gap-5 md:grid-cols-3">
           {[
-            ["01", "Bring your draft", "Paste or upload a personal statement or supplemental essay. Add the exact prompt, word limit, and any research notes you've verified."],
-            ["02", "Choose a lens", "Run a full review or a focused pass — structure, reflection, authenticity, grammar, prompt compliance and more."],
-            ["03", "Revise on your terms", "Every comment quotes your actual text. Accept, edit, or reject suggestions; nothing is ever overwritten without your click, and every version is kept."],
-          ].map(([n, t, d]) => (
-            <motion.div key={n} {...fade}>
-              <p className="font-display text-5xl text-margin/80">{n}</p>
-              <h3 className="mt-3 font-display text-2xl">{t}</h3>
-              <p className="mt-2 leading-relaxed text-ink-2">{d}</p>
-            </motion.div>
+            ["Bring your draft", "Paste or upload a personal statement or supplement. Add the exact prompt, word limit and any research you've verified."],
+            ["Choose a lens", "Run a full review or a focused pass on structure, reflection, authenticity, grammar, prompt compliance and more."],
+            ["Revise on your terms", "Accept, edit or reject each suggestion. Nothing is overwritten without your click, and every version is kept."],
+          ].map(([t, d], i) => (
+            <Reveal key={t} delay={i * 0.12}>
+              <Tilt className="h-full">
+                <div className="lift glass h-full rounded-3xl border border-rule/70 p-7">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-hi font-display text-lg font-extrabold text-paper">{i + 1}</span>
+                  <h3 className="mt-6 font-display text-2xl font-bold">{t}</h3>
+                  <p className="mt-2 leading-relaxed text-ink-2">{d}</p>
+                </div>
+              </Tilt>
+            </Reveal>
           ))}
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-20">
-        <motion.div {...fade} className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
+        <Reveal className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[.18em] text-margin">Twelve review modes</p>
-            <h2 className="mt-3 font-display text-4xl tracking-tight">One essay, many careful readings.</h2>
-            <p className="mt-4 text-ink-2">Different revision stages need different questions. Start broad, then narrow in.</p>
+            <h2 className="font-display text-4xl font-bold tracking-[-.02em]">Twelve ways to read one essay.</h2>
+            <p className="mt-4 text-ink-2">Early drafts need big questions about story and reflection. Final drafts need a proofreader. Pick the lens for the stage you&rsquo;re at.</p>
           </div>
           <div className="flex flex-wrap content-start gap-2">
-            {MODES.map((m) => <span key={m} className="rounded-full border border-rule bg-card px-4 py-2 font-serif text-lg">{m}</span>)}
+            {MODES.map((m, i) => (
+              <motion.span key={m} initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.04, type: "spring", stiffness: 300, damping: 20 }}
+                whileHover={{ y: -3, rotate: i % 2 ? 1.5 : -1.5 }} className="cursor-default rounded-full border border-rule bg-card/70 px-4 py-2 font-serif text-lg transition-colors hover:border-hi/60 hover:text-hi">{m}</motion.span>
+            ))}
           </div>
-        </motion.div>
+        </Reveal>
       </section>
 
-      <section id="principles" className="mx-auto max-w-7xl px-6 pb-24">
+      <section className="mx-auto max-w-7xl px-6 pb-24">
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {[
-            [Quote, "Grounded in your words", "Feedback must quote your essay verbatim. Quotes that can't be found in your text are automatically discarded before you see them."],
-            [Feather, "Your voice stays yours", "MARGIN critiques and coaches; it doesn't ghostwrite. Suggestions are targeted and optional."],
-            [Cpu, "Independent, local AI", "Reviews run on open-weight models on owner-controlled hardware — never a paid cloud AI API."],
-            [ShieldCheck, "Private by design", "Your essays are visible only to you, never used to train shared models, and exportable or deletable at any time."],
-          ].map(([I, t, d]: any) => (
-            <motion.div key={t} {...fade} className="rounded-2xl border border-rule bg-card p-6">
-              <I size={20} className="text-margin" strokeWidth={1.6} />
-              <h3 className="mt-4 font-display text-xl">{t}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-2">{d}</p>
-            </motion.div>
+            [Quote, "Grounded in your words", "Feedback must quote your essay verbatim. Quotes that can't be found in your text are discarded automatically.", "#ffe14d"],
+            [Feather, "Your voice stays yours", "MARGIN critiques and coaches. It doesn't ghostwrite. Suggestions are short, targeted and optional.", "#5fe8b5"],
+            [Cpu, "Independent, local AI", "Reviews run on open-weight models on owner-controlled hardware, never a paid cloud AI API.", "#7cc4ff"],
+            [ShieldCheck, "Private by design", "Only you can see your essays. They're never used to train shared models, and you can export or delete them any time.", "#ff6fae"],
+          ].map(([I, t, d, c]: any, i) => (
+            <Reveal key={t} delay={i * 0.08}>
+              <div className="lift group h-full rounded-3xl border border-rule/70 bg-card/70 p-6">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110" style={{ background: c + "22", color: c }}><I size={20} strokeWidth={2} /></span>
+                <h3 className="mt-5 font-display text-xl font-bold">{t}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-2">{d}</p>
+              </div>
+            </Reveal>
           ))}
         </div>
       </section>
 
-      <section className="bg-ink text-paper">
+      <section className="relative overflow-hidden bg-hi text-paper">
         <div className="mx-auto max-w-4xl px-6 py-20 text-center">
-          <h2 className="font-display text-4xl tracking-tight md:text-5xl">Honest about what it is.</h2>
-          <p className="mx-auto mt-5 max-w-2xl font-serif text-lg leading-relaxed text-paper/75">
-            MARGIN is a writing tool, not an admissions office. Its scores are diagnostic, never predictions. A local model is slower than a commercial cloud service — a full review can take several minutes — and it can be wrong. Use it to see your draft more clearly, then trust your judgment.
-          </p>
-          <Button asChild size="lg" variant="accent" className="mt-9"><Link href={user ? "/dashboard" : "/register"}>Join the free beta</Link></Button>
+          <Reveal>
+            <h2 className="font-display text-4xl font-extrabold tracking-[-.02em] md:text-5xl">Honest about what it is.</h2>
+            <p className="mx-auto mt-5 max-w-2xl font-serif text-lg leading-relaxed text-paper/80">
+              MARGIN is a writing tool, not an admissions office. Its scores are diagnostic, never predictions. A local model is slower than a commercial cloud service (a full review can take several minutes) and it can be wrong. Use it to see your draft more clearly, then trust your judgment.
+            </p>
+            <Button asChild size="lg" className="mt-9 bg-paper text-ink hover:shadow-[0_10px_30px_-10px_rgb(14_20_51/.6)]"><Link href={user ? "/dashboard" : "/register"}>Join the free beta</Link></Button>
+          </Reveal>
         </div>
       </section>
 

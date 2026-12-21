@@ -20,9 +20,9 @@ export default function Essays() {
         <Select className="sm:w-56" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
       </div>
       {loading ? <Spinner /> : list.length === 0 ? <Empty title="Nothing here yet" action={<Button asChild><Link href="/essays/new">Create an essay</Link></Button>} /> : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="stagger grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {list.map((e) => (
-            <Link key={e.id} href={`/essays/${e.id}`} className="group flex flex-col rounded-2xl border border-rule bg-card p-5 transition hover:-translate-y-0.5 hover:border-ink-3">
+            <Link key={e.id} href={`/essays/${e.id}`} className="group flex flex-col rounded-2xl border border-rule bg-card p-5 transition hover:-translate-y-0.5 lift">
               <div className="flex items-center justify-between gap-2"><Badge tone={e.essay_type === "supplemental" ? "ochre" : "green"}>{CATEGORY_LABELS[e.category]}</Badge><span className="text-xs text-ink-3">{e.status}</span></div>
               <h3 className="mt-3 font-display text-xl leading-snug">{e.title}</h3>
               {e.institution && <p className="text-sm text-ink-2">{e.institution}</p>}

@@ -20,11 +20,11 @@ export default function Projects() {
       </form>
       <ErrorNote error={err} />
       {loading ? <Spinner /> : !data?.length ? <Empty title="No application projects yet">Create one to organise essays by institution and deadline.</Empty> : (
-        <div className="grid gap-4 md:grid-cols-2">{data.map((p) => {
+        <div className="stagger grid gap-4 md:grid-cols-2">{data.map((p) => {
           const done = p.essays.filter((e: any) => ["final", "submitted"].includes(e.status)).length;
           return (
-            <Link key={p.id} href={`/projects/${p.id}`} className="rounded-2xl border border-rule bg-card p-6 transition hover:border-ink-3">
-              <p className="text-xs uppercase tracking-[.14em] text-ink-3">{p.cycle || "Application project"}</p>
+            <Link key={p.id} href={`/projects/${p.id}`} className="rounded-2xl border border-rule bg-card p-6 transition lift">
+              <p className="text-xs text-ink-3">{p.cycle || "Application project"}</p>
               <h3 className="mt-1 font-display text-2xl">{p.name}</h3>
               <p className="mt-2 text-sm text-ink-2">{p.essays.length} essays · {p.institutions.length} institutions</p>
               <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-paper-2"><div className="h-full bg-sage" style={{ width: `${p.essays.length ? (done / p.essays.length) * 100 : 0}%` }} /></div>

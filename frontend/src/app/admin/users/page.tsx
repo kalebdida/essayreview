@@ -12,7 +12,7 @@ export default function Users() {
       <PageHeader eyebrow="Administration" title="Users & quotas">Per-user quota overrides the global default. Leave blank to use the default.</PageHeader>
       {!data ? <Spinner /> : (
         <div className="overflow-x-auto rounded-2xl border border-rule bg-card"><table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wider text-ink-3"><tr><th className="px-4 py-3">User</th><th>Role</th><th>Essays</th><th>Reviews (30d)</th><th>Quota override</th><th>Active</th><th>Joined</th></tr></thead>
+          <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">User</th><th>Role</th><th>Essays</th><th>Reviews (30d)</th><th>Quota override</th><th>Active</th><th>Joined</th></tr></thead>
           <tbody>{data.map((u) => (
             <tr key={u.id} className="border-t border-rule">
               <td className="px-4 py-3"><p className="font-medium">{u.name || "—"}</p><p className="text-xs text-ink-3">{u.email}</p></td>

@@ -20,15 +20,15 @@ export default function Module() {
     <AppShell>
       <Link href="/academy" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Writing Academy</Link>
       <article className="mx-auto max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[.18em] text-margin">{m.track}</p>
+        <p className="text-xs font-semibold text-margin">{m.track}</p>
         <h1 className="mt-2 font-display text-5xl tracking-tight">{m.title}</h1>
         <p className="mt-3 font-serif text-xl text-ink-2">{m.summary}</p>
         <div className="mt-8 font-serif text-lg"><Markdown text={m.body_md} /></div>
         {m.examples?.length > 0 && (<section className="mt-10"><h2 className="font-display text-2xl">Demonstration</h2>
           {m.examples.map((e: any, i: number) => (
             <div key={i} className="mt-4 grid gap-3 md:grid-cols-2">
-              <Card className="border-l-4 border-l-margin p-4"><p className="text-xs font-semibold uppercase tracking-wider text-margin">Weaker</p><p className="mt-1 font-serif">{e.weak}</p></Card>
-              <Card className="border-l-4 border-l-sage p-4"><p className="text-xs font-semibold uppercase tracking-wider text-sage">Stronger</p><p className="mt-1 font-serif">{e.strong}</p></Card>
+              <Card className="border-l-4 border-l-margin p-4"><p className="text-xs font-semibold text-margin">Weaker</p><p className="mt-1 font-serif">{e.weak}</p></Card>
+              <Card className="border-l-4 border-l-sage p-4"><p className="text-xs font-semibold text-sage">Stronger</p><p className="mt-1 font-serif">{e.strong}</p></Card>
               {e.note && <p className="text-sm text-ink-2 md:col-span-2">{e.note}</p>}
             </div>))}<p className="mt-2 text-xs text-ink-3">Examples are original illustrations written for MARGIN.</p></section>)}
         {m.mistakes?.length > 0 && <section className="mt-10"><h2 className="font-display text-2xl">Common mistakes</h2><ul className="mt-3 list-disc space-y-1 pl-5">{m.mistakes.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></section>}

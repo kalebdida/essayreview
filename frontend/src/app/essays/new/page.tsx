@@ -72,7 +72,7 @@ function NewEssay() {
         </Card>
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-[.12em] text-ink-2">Draft</span>
+            <span className="text-xs font-semibold text-ink-2">Draft</span>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-rule bg-card px-3 py-1.5 text-sm hover:border-ink-3">
               <FileUp size={14} /> Upload .docx / .txt / .md / .pdf
               <input type="file" accept=".docx,.txt,.md,.pdf" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />

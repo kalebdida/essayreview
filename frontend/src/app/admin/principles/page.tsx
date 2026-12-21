@@ -29,7 +29,7 @@ function Principles() {
     <AppShell admin>
       <PageHeader eyebrow="Administration" title="Principle Cards" actions={<Button onClick={() => setEdit({ ...empty })}><Plus size={15} /> New card</Button>}>A structured knowledge layer. Only approved cards are used in reviews and shown to students.</PageHeader>
       <div className="mb-5 flex flex-wrap gap-2"><Input className="max-w-xs" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-        {["", "draft", "approved", "archived"].map((s) => <button key={s} onClick={() => setStatus(s)} className={cn("rounded-full px-3 py-1 text-sm", status === s ? "bg-ink text-paper" : "hover:bg-paper-2")}>{s || "all"}</button>)}</div>
+        {["", "draft", "approved", "archived"].map((s) => <button key={s} onClick={() => setStatus(s)} className={cn("rounded-full px-3 py-1 text-sm", status === s ? "bg-hi text-paper" : "hover:bg-paper-2")}>{s || "all"}</button>)}</div>
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-2">{!data ? <Spinner /> : data.map((c) => (
           <button key={c.id} onClick={() => setEdit({ ...c })} className={cn("block w-full rounded-xl border bg-card p-4 text-left", edit?.id === c.id ? "border-ink" : "border-rule hover:border-ink-3")}>
@@ -54,7 +54,7 @@ function Principles() {
             <Field label="Related principles" hint="Click to toggle">
               <div className="flex flex-wrap gap-1">{(data || []).filter((c) => c.id !== edit.id).map((c) => (
                 <button type="button" key={c.id} onClick={() => setEdit({ ...edit, related_ids: edit.related_ids.includes(c.id) ? edit.related_ids.filter((x: number) => x !== c.id) : [...edit.related_ids, c.id] })}
-                  className={cn("rounded-full border px-2 py-0.5 text-xs", edit.related_ids.includes(c.id) ? "border-ink bg-ink text-paper" : "border-rule")}>{c.name}</button>))}</div></Field>
+                  className={cn("rounded-full border px-2 py-0.5 text-xs", edit.related_ids.includes(c.id) ? "border-hi bg-hi text-paper" : "border-rule")}>{c.name}</button>))}</div></Field>
             <ErrorNote error={err} />
             <div className="flex justify-between"><div className="flex gap-2"><Button onClick={save}>Save</Button><Button variant="ghost" onClick={() => setEdit(null)}>Close</Button></div>
               {edit.id && <Button variant="danger" onClick={async () => { if (confirm("Delete card?")) { await api(`/principles/${edit.id}`, { method: "DELETE" }); setEdit(null); reload(); } }}>Delete</Button>}</div>
