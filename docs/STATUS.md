@@ -1,6 +1,36 @@
 # MARGIN AI: project status
 
-Last updated 2026-12-21. This file records what has been built, how it was checked, and what is still open. Where something has not been tested, it says so. Numbers come from the stored files in `docs/evals/` and `docs/perf/`.
+Last updated 2026-12-21. This file records what has been built, how it was checked, and what is still open. Where something has not been tested, it says so. Numbers come from the stored files in `docs/evals/` and `docs/perf/`, or from the runs described here.
+
+**MARGIN is ready to be put on a server. It is not online yet:** that needs a server in the owner's name ([DEPLOYMENT.md](DEPLOYMENT.md)).
+
+## Phase 3: send files, and get off localhost
+
+The goal: the owner only supplies raw books, articles and accepted essays; everything else happens by itself, on a real server with a real database.
+
+| Area | State | Evidence |
+|---|---|---|
+| **Send files page.** Drop books, articles, photos, ZIPs or accepted essays; no forms | Done | `tests/test_supply.py`; desktop and phone screenshots checked by eye. The new Playwright step hasn't been run yet |
+| **Reading.** Every source is read from start to end and turned into lessons, with rules that reject invented, copied or repeated ones | Built; full-book run in progress | `tests/test_supply.py`. A whole public-domain book is being read on the test server; the first passages produced sensible lessons |
+| **Accepted essays.** Split, cleaned of contact details, studied for ten techniques, counted; private unless the writer agreed | Done | 4 fictional essays in one file on the test server: 3 lessons, each with a true count ("Seen in 3 of 4…"). Another run covered all 8 eval essays |
+| **Students first.** A review interrupts reading, which resumes afterwards; work also survives restarts and a stopped model server | Done | `test_reading_waits_for_reviews_and_survives_a_missing_model`; model server stopped and restarted on the test server |
+| **PostgreSQL holds everything**, including the original files, vectors (pgvector), full-text search and the work queue | Done | Fast suite passes on PostgreSQL 16; the test server ran PostgreSQL 17 |
+| **Upgrading an older database** keeps its data | Done | `tests/test_migration.py` (SQLite). An older PostgreSQL database with data was not tried |
+| **One-command server**: Docker image, HTTPS, install, update | Done, on a test machine | Installed from a fresh clone; ran again as an update with data and secrets unchanged |
+| **Backup and restore** | Done | A backup from one test server was restored on another; counts matched, sign-in and search worked, reading resumed |
+| **Installable app**, offline page, privacy page | Built; browser check pending | Pages answer on the test server. The install and offline test is written (`e2e/mobile.spec.ts`) but hasn't been run yet |
+| **Play Store** | Prepared only | The site can prove ownership to Android, and has the privacy and deletion pages. No Android package has been built or submitted |
+
+**Bugs found and fixed on the way**
+- Text recognition for scanned pages had never worked. It was hidden because the test machine lacked `tesseract`.
+- Uploads over 10 MB hung forever behind the website's proxy. A 60 MB ZIP now takes under a second locally.
+- If the model server stopped during work, files were marked failed for good. They now wait and carry on.
+
+**Not tested in this phase**
+- A real server on the internet with a public certificate and domain. The test used the same installer and containers on this machine, with a locally trusted certificate.
+- Docker's own install script, ARM servers, and a hosted PostgreSQL.
+- Real published books. Only a public-domain one (Strunk, *The Elements of Style*), short test files and fictional essays were used. No comparison has been run yet of review quality with and without a supplied library.
+- Several students at once on a small server. Reviews run one at a time, so they will queue.
 
 ## Phase 2: review intelligence
 
@@ -26,7 +56,7 @@ Every report passes through a validator after the model writes it (`backend/app/
 | Report consistency | A prompt requirement can't be marked met while the report's own critique says it is missing. Verdict sentences that mention invented people, places or names are removed. Template or repeated questions, leaked schema text, off-list dimensions and empty analyses are removed. |
 
 **Evidence.**
-- 108 fast backend tests, including regression tests for every fabrication found in eval runs: the copied "patient" question, an invented "e.g." event, a style rewrite posing as a correction, a low-confidence explanation shown as fact, a "small town" verdict for a city essay, and a meaning-reversing correction.
+- The fast backend tests include regression tests for every fabrication found in eval runs: the copied "patient" question, an invented "e.g." event, a style rewrite posing as a correction, a low-confidence explanation shown as fact, a "small town" verdict for a city essay, and a meaning-reversing correction.
 - An eight-essay eval suite. On qwen3:4b the grounding score went from 0.19 (old engine: invented material in 7 of 8 reviews) to 1.00 (current engine: none shown).
 - A manual read of every rewrite, question and recommendation in the current run. See [evals/README.md](evals/README.md).
 
@@ -72,7 +102,7 @@ qwen3:4b stays the default ("full" tier). Measured comparisons with qwen3:1.7b, 
 | Review engine: 12 modes, hybrid RAG, schema-constrained JSON, prompt-injection defences | Done | pytest; slow real-model test with an injection attempt |
 | Suggestions: accept, edit, reject, reset; a version is saved before any change | Done | pytest |
 | Review queue (in-process, cancel, restart recovery), quotas | Done | pytest |
-| Knowledge base: PDF/DOCX/TXT/MD/HTML/URL ingestion, rights metadata, Chroma + BM25 hybrid search, reindex | Done | pytest, Playwright (an uploaded guide is cited in a real review) |
+| Knowledge base: file and single-page web ingestion, rights metadata, meaning + keyword search, reindex | Done | pytest, Playwright (an uploaded guide is cited in a real review) |
 | Principle Cards, example essays, Writing Academy (38 original modules) | Done | pytest, Playwright |
 | Applications and Essay Map, writing profile, account export/delete | Done | pytest |
 | Admin: users, quotas, invites, models (pull/test/switch), usage, quality, errors, flags | Done | pytest, Playwright |
@@ -80,6 +110,8 @@ qwen3:4b stays the default ("full" tier). Measured comparisons with qwen3:1.7b, 
 | Frontend design (top nav, motion, Three.js on landing and app backgrounds, review page) | Done | `tsc` clean, `next build` passes, static preview at https://kalebdida.github.io/marginai/ |
 
 ## Test results (2026-12-21)
+
+Phase 3 so far: fast backend suite 117 passed and 1 skipped on SQLite, 118 passed on PostgreSQL 16, plus the new migration test (1 passed); `tsc` clean. The slow real-model test and Playwright haven't been re-run since phase 2. The table below is from phase 2.
 
 | Suite | Result | Notes |
 |---|---|---|
@@ -94,7 +126,6 @@ qwen3:4b stays the default ("full" tier). Measured comparisons with qwen3:1.7b, 
 | `run_eval --rag` against a knowledge base | passes (smoke test, 2 essays) | Retrieved excerpts were cited in recommendations |
 
 **Not run:**
-- The backend suite on PostgreSQL in this phase. It passed on PostgreSQL 16 in phase 1, and no schema change was made since.
 - The reference i7-1255U laptop.
 - Safari.
 - An eval with a real knowledge library; that's waiting for your resources.
@@ -103,18 +134,21 @@ The E2E run first failed twice, for reasons outside the app:
 1. The project's Playwright version expected a browser build this container doesn't have. Fixed by pointing `PW_CHROMIUM` at the installed Chromium.
 2. A new catalog note mentioned "qwen3:1.7b", so the test's row lookup clicked the wrong model. Fixed in the test and the note.
 
-## Next step: your resources
-
-The knowledge base is ready to receive your material (Admin → Knowledge base). [KNOWLEDGE_GUIDE.md](KNOWLEDGE_GUIDE.md) explains how to add sources, set rights and approve Principle Cards. It also explains how to **measure whether they help**: run the eval suite once without the knowledge base and once with `--rag`, then compare with `eval.report`. With one small guide, retrieval added about 250 prompt tokens and under 1 s per review, and its excerpts were cited in the advice. A full library will add more.
+## Next steps
+1. Put it on a server ([DEPLOYMENT.md](DEPLOYMENT.md)).
+2. Send the real books, articles and accepted essays ([KNOWLEDGE_GUIDE.md](KNOWLEDGE_GUIDE.md)), and skim the lessons that come out.
+3. Measure whether they help, with the eval suite's `--rag` option.
+4. With a domain and a Google Play developer account, package the Android app.
 
 ## Known limitations
 
 - **Quality depends on the model.** At 4B parameters, the model sometimes writes clumsy rewrites, misses deliberate unconventional structure (it read a timetable-form essay as "a clear temporal sequence"), and catches only part of the grammar errors in a comprehensive review.
 - **The eval scores are heuristics**, written by the same team that built the engine, on 8 fictional essays with one run each. They catch regressions; they do not prove expert-level feedback.
 - **Speed.** CPU inference is slow: about 8–9 minutes for a comprehensive review of a 650-word essay on qwen3:4b. Running two reviews at once makes both much slower. None of this has been measured on the reference i7-1255U laptop, only on a 4-vCPU container.
-- **The queue is in-process.** Jobs don't survive a restart (interrupted reviews are marked failed and not counted against quota), and it doesn't scale beyond one API process.
+- **The review queue is in-process.** Reviews interrupted by a restart are marked failed and not counted against quota, and it doesn't scale beyond one API process. (Reading supplied files does survive restarts.)
+- **Lessons are checked for where they came from, not for whether they are wise.** A small model picks them, and some will be obvious or minor. Skim them.
+- **Technique labels on accepted essays lean towards yes.** The model also found techniques in deliberately weak essays.
 - **WebGL.** 3D scenes degrade gracefully without WebGL. Not tested on Safari.
-- **OCR** needs `tesseract` on the host.
 
 ## Not started
 
