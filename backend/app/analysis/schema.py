@@ -99,12 +99,14 @@ def ollama_schema(include_scores: bool, include_prompt: bool) -> dict:
     props.pop("scores", None)
     defs = s.get("$defs", {})
     da = defs["DimensionAnalysis"]
+    # Evidence lives in the quoted notes; a per-dimension quote repeated it and cost ~a third of the output tokens.
+    da["properties"].pop("quote", None)
     if include_scores:
         da["properties"]["score"] = {"type": "integer", "minimum": 1, "maximum": 5}
-        da["required"] = ["dimension", "assessment", "quote", "score"]
+        da["required"] = ["dimension", "assessment", "score"]
     else:
         da["properties"].pop("score", None)
-        da["required"] = ["dimension", "assessment", "quote"]
+        da["required"] = ["dimension", "assessment"]
     lc = defs["LineComment"]
     lc["required"] = ["quote", "observation", "effect", "priority", "suggestion", "question"]
     if not include_prompt:

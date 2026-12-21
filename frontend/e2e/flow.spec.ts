@@ -72,8 +72,13 @@ test.describe.serial("MARGIN end-to-end", () => {
     await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 10000 });
     await page.reload();
     await expect(page.locator(".ProseMirror")).toContainText("Every pot taught me something.");
+    // the small model is active (admin chose it): the UI says it suits grammar/proofreading, not editorial lenses
+    await page.getByRole("radio", { name: /^Comprehensive/ }).click();
+    await expect(page.getByText(/Small model active \(qwen3:1.7b\)/)).toBeVisible();
     // run a real review (grammar mode is the fastest)
     await page.getByRole("radio", { name: /^Grammar/ }).click();
+    await expect(page.getByText(/Small model active/)).toHaveCount(0);
+    await expect(page.getByText(/which suits this lens/)).toBeVisible();
     await page.getByRole("button", { name: /Run Grammar Review/ }).click();
     await expect(page.getByText(/Reviewing|Queued/)).toBeVisible();
     await expect(page.getByText("Review complete →")).toBeVisible({ timeout: 12 * 60_000 });

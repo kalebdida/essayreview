@@ -83,12 +83,17 @@ async def main():
             calls = tm.get("llm_calls", [])
             row = {"fixture": fx["id"], "mode": mode, "run": run + 1, "words": len(fx["text"].split()), "total_ms": total, "error": err,
                    "llm_calls": len(calls), "timings": tm,
-                   "items": ({k: len(out["result"].get(k) or []) for k in ("strengths", "weaknesses", "analyses", "line_comments", "corrections", "recommendations", "scores")} if out else None)}
+                   "items": ({k: len(out["result"].get(k) or []) for k in ("strengths", "weaknesses", "analyses", "line_comments", "corrections", "recommendations", "scores")} if out else None),
+                   # share of the report by section (characters of JSON), to see where output tokens go
+                   "chars_by_section": ({k: len(json.dumps(out["result"].get(k))) for k in ("verdict", "readiness", "strengths", "weaknesses", "analyses", "line_comments",
+                                                                                         "corrections", "recommendations", "prompt_analysis", "needs_verification")} if out else None)}
             rows.append(row)
             sm = lambda k: sum((c.get(k) or 0) for c in calls)  # noqa: E731
             print(f"[{fx['id']}/{mode} run {run + 1}] total {total / 1000:.1f}s | calls {len(calls)} | load {sm('load_ms') / 1000:.1f}s | "
                   f"prompt {sm('prompt_tokens')} tok in {sm('prompt_eval_ms') / 1000:.1f}s | output {sm('output_tokens')} tok in {sm('generation_ms') / 1000:.1f}s | "
                   f"retrieval {tm.get('retrieval_ms', 0) / 1000:.1f}s | validation {tm.get('validation_ms', 0)}ms" + (f" | ERROR {err}" if err else ""), flush=True)
+            if row["chars_by_section"]:
+                print("    items", row["items"], "| chars", row["chars_by_section"], flush=True)
     d = get_settings().data_dir / "perf"
     d.mkdir(exist_ok=True)
     out_path = d / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{a.label}-{a.model.replace(':', '_')}.json"

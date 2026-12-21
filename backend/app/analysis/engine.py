@@ -366,6 +366,27 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     return out, stats
 
 
+def expected_output_tokens(mode: dict) -> int:
+    """Rough size of a report for this mode, from measured runs (comprehensive ≈ 1,800-2,000 tokens)."""
+    return 600 + 130 * mode["line_comments"][1] + 25 * mode["corrections"][1] + 45 * len(mode["dims"])
+
+
+def _progress_reporter(progress, mode: dict, attempt: int):
+    """Turn streamed-token counts into an honest progress line: tokens written, approximate share, time left."""
+    est = expected_output_tokens(mode)
+    t0 = time.monotonic()
+
+    async def report(n: int):
+        elapsed = time.monotonic() - t0
+        pct = min(95, int(100 * n / est))
+        rate = n / elapsed if elapsed > 0 else 0
+        left = max(0, (est - n) / rate) if rate else None
+        eta = "" if left is None or n < 80 else (", under a minute left" if left < 60 else f", about {round(left / 60)} min left")
+        prefix = "Retrying: writing the report" if attempt else "Writing the report"
+        await progress(f"{prefix}, roughly {pct}% ({n} tokens){eta}")
+    return report
+
+
 def _cap(result: dict, mode: dict, stats: dict) -> None:
     """Fewer, better notes: keep the most important, most certain items when the model returns more than asked."""
     order = {"critical": 0, "important": 1, "optional": 2}
@@ -414,8 +435,9 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     last_err = None
     calls = []
     for attempt in range(2):
+        kw = {"on_progress": _progress_reporter(progress, m, attempt)} if progress else {}
         res = await provider.generate(system, user, model=model, json_schema=schema, cancel_event=cancel_event,
-                                      options=options | ({"temperature": 0.1} if attempt else {}))
+                                      options=options | ({"temperature": 0.1} if attempt else {}), **kw)
         calls.append(_call_timing(res))
         try:
             if (getattr(res, "raw", None) or {}).get("done_reason") == "length":

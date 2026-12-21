@@ -142,6 +142,16 @@ export default function Workspace() {
   );
 }
 
+// The backend reports real streamed-token progress ("roughly 40% (720 tokens)"); show it as a bar when present.
+function ProgressBar({ text }: { text?: string }) {
+  const m = /roughly (\d+)%/.exec(text || "");
+  if (!m) return null;
+  return (
+    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper" role="progressbar" aria-valuenow={+m[1]} aria-valuemin={0} aria-valuemax={100} aria-label="Review progress">
+      <motion.div className="h-full rounded-full bg-hi" initial={false} animate={{ width: `${m[1]}%` }} transition={{ duration: 0.8 }} />
+    </div>);
+}
+
 function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essayId: string; essay: any; modes: any[]; model?: any; beforeRun: () => Promise<void>; onDone: () => void }) {
   const [mode, setMode] = React.useState("comprehensive");
   const [review, setReview] = React.useState<any>(null);
@@ -196,6 +206,7 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
             <div className="-mx-4 -mt-4 mb-3 h-44" aria-hidden><ReadingScene /></div>
             <p className="flex items-center gap-2 font-medium"><Loader2 size={15} className="animate-spin text-hi" /> {review.status === "queued" ? `Queued${review.queue_position ? `, position ${review.queue_position}` : ""}` : "Reviewing"}</p>
             <p className="mt-1 text-ink-2">{review.progress}</p>
+            <ProgressBar text={review.progress} />
             <p className="mt-2 text-xs text-ink-3">The model runs on local hardware, so this may take a few minutes. You can keep editing — the review uses the snapshot taken when you started.</p>
             <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await api(`/reviews/${review.id}/cancel`, { method: "POST" }); setReview(await api(`/reviews/${review.id}`)); reload(); }}><X size={14} /> Cancel</Button>
           </div>

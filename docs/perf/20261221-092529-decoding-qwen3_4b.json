@@ -1,0 +1,30 @@
+{
+ "model": "qwen3:4b",
+ "tokens": 400,
+ "results": {
+  "schema": {
+   "wall_s": 135.1,
+   "output_tokens": 400,
+   "gen_s": 100.4,
+   "tok_per_s": 3.98,
+   "prompt_tokens": 2288,
+   "prompt_s": 34.7
+  },
+  "json": {
+   "wall_s": 94.8,
+   "output_tokens": 400,
+   "gen_s": 94.5,
+   "tok_per_s": 4.23,
+   "prompt_tokens": 2288,
+   "prompt_s": 0.2
+  },
+  "none": {
+   "wall_s": 95.6,
+   "output_tokens": 400,
+   "gen_s": 95.2,
+   "tok_per_s": 4.2,
+   "prompt_tokens": 2288,
+   "prompt_s": 0.3
+  }
+ }
+}

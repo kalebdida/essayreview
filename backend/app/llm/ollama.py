@@ -43,7 +43,8 @@ class OllamaProvider:
             r.raise_for_status()
             return r.json()
 
-    async def generate(self, system, user, *, model=None, json_schema=None, options=None, cancel_event=None) -> LLMResult:
+    async def generate(self, system, user, *, model=None, json_schema=None, options=None, cancel_event=None, on_progress=None) -> LLMResult:
+        """on_progress: optional async callback(tokens_so_far), called every ~40 streamed tokens."""
         s = get_settings()
         model = model or s.llm_model
         opts = {"temperature": s.llm_temperature, "num_ctx": s.llm_num_ctx, "num_predict": s.llm_max_output_tokens}
@@ -72,6 +73,8 @@ class OllamaProvider:
                         if "error" in chunk:
                             raise LLMUnavailable(f"Ollama: {chunk['error']}")
                         parts.append(chunk.get("message", {}).get("content", ""))
+                        if on_progress is not None and len(parts) % 40 == 0:
+                            await on_progress(len(parts))
                         if chunk.get("done"):
                             final = chunk
         except httpx.ConnectError as e:

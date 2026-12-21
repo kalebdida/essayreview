@@ -324,6 +324,10 @@ export default function ReviewReport() {
             <Link href={`/essays/${r.essay_id}`}><Button>Back to the essay to run it again</Button></Link></div> : r.status !== "cancelled" && (
             <div className="mt-6 space-y-3 text-ink-2">
               <p className="flex items-center gap-3"><Spinner /> {r.status === "queued" ? `Waiting in line${r.queue_position ? ` (position ${r.queue_position})` : ""}` : r.progress}</p>
+              {/roughly (\d+)%/.test(r.progress || "") && (
+                <div className="h-1.5 max-w-md overflow-hidden rounded-full bg-paper-2" role="progressbar" aria-label="Review progress" aria-valuenow={+(/roughly (\d+)%/.exec(r.progress)![1])}>
+                  <motion.div className="h-full rounded-full bg-hi" initial={false} animate={{ width: `${/roughly (\d+)%/.exec(r.progress)![1]}%` }} transition={{ duration: 0.8 }} />
+                </div>)}
               <p className="max-w-md text-sm text-ink-3">The local model reads every sentence, then each quote it cites is checked against your text. On a laptop CPU this usually takes several minutes (longer for long essays and full reviews). You can leave this page; the report will be here when you come back.</p>
             </div>)}
         </div>

@@ -1,0 +1,81 @@
+{
+ "label": "baseline-warm",
+ "model": "qwen3:4b",
+ "hardware": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cores_visible": 4,
+  "memory": "16.5 GB",
+  "gpu": "none (CPU inference)"
+ },
+ "settings": {
+  "num_ctx": 8192,
+  "max_output_tokens": 3072,
+  "think": false
+ },
+ "rows": [
+  {
+   "fixture": "strong_specific",
+   "mode": "comprehensive",
+   "run": 1,
+   "words": 260,
+   "total_ms": 747517,
+   "error": null,
+   "llm_calls": 1,
+   "timings": {
+    "retrieval_ms": 794,
+    "validation_ms": 1,
+    "llm_calls": [
+     {
+      "wall_ms": 746711,
+      "load_ms": 4,
+      "prompt_eval_ms": 7268,
+      "generation_ms": 739047,
+      "prompt_tokens": 1949,
+      "output_tokens": 2584
+     }
+    ]
+   },
+   "items": {
+    "strengths": 2,
+    "weaknesses": 2,
+    "analyses": 10,
+    "line_comments": 4,
+    "corrections": 0,
+    "recommendations": 3,
+    "scores": 10
+   }
+  },
+  {
+   "fixture": "strong_ps",
+   "mode": "comprehensive",
+   "run": 1,
+   "words": 518,
+   "total_ms": 675519,
+   "error": null,
+   "llm_calls": 1,
+   "timings": {
+    "retrieval_ms": 418,
+    "validation_ms": 0,
+    "llm_calls": [
+     {
+      "wall_ms": 675093,
+      "load_ms": 1,
+      "prompt_eval_ms": 18781,
+      "generation_ms": 655898,
+      "prompt_tokens": 2259,
+      "output_tokens": 2434
+     }
+    ]
+   },
+   "items": {
+    "strengths": 2,
+    "weaknesses": 2,
+    "analyses": 10,
+    "line_comments": 4,
+    "corrections": 0,
+    "recommendations": 3,
+    "scores": 10
+   }
+  }
+ ]
+}

@@ -149,3 +149,29 @@ def test_bad_uploads_are_rejected_with_a_clear_message(client):
     assert r.status_code == 422 and "No text" in r.json()["detail"]
     r = client.post("/api/essays/upload-text", files={"file": ("draft.exe", io.BytesIO(b"MZ"), "application/octet-stream")}, headers=h)
     assert r.status_code == 415
+
+
+def test_progress_reports_tokens_share_and_time_left(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.analysis.engine import expected_output_tokens, run_review
+    from app.analysis.modes import MODES
+    from app.llm import registry
+    seen = []
+
+    class Fake:
+        async def generate(self, system, user, on_progress=None, **kw):
+            for n in (40, 80, 120):
+                await on_progress(n)
+            return res(GOOD)
+    monkeypatch.setattr(registry, "_provider", Fake())
+
+    async def progress(msg):
+        seen.append(msg)
+    essay = SimpleNamespace(category="personal_statement", essay_type="personal_statement", word_limit=650, institution="", prompt="",
+                            intended_major="", context="", research_notes="")
+    text = "My grandmother measures rice with the first knuckle of her finger.\n\nThen I tested it with forty-two pots of rice and learned the rule was local to her pot, not universal."
+    asyncio.run(run_review(essay=essay, text=text, mode="line_by_line", model="fake:1", progress=progress))
+    writing = [m for m in seen if m.startswith("Writing the report")]
+    assert len(writing) == 3 and "(120 tokens)" in writing[-1] and "left" in writing[-1]
+    assert expected_output_tokens(MODES["comprehensive"]) > expected_output_tokens(MODES["opening_ending"])

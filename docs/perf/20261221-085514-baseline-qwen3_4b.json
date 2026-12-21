@@ -1,0 +1,55 @@
+{
+ "label": "baseline",
+ "model": "qwen3:4b",
+ "hardware": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cores_visible": 4,
+  "memory": "16.5 GB",
+  "gpu": "none (CPU inference)"
+ },
+ "settings": {
+  "num_ctx": 8192,
+  "max_output_tokens": 3072,
+  "think": false
+ },
+ "rows": [
+  {
+   "fixture": "strong_specific",
+   "mode": "comprehensive",
+   "run": 1,
+   "words": 260,
+   "total_ms": 833770,
+   "error": null,
+   "llm_calls": 1,
+   "timings": {
+    "text_stats_ms": 4,
+    "retrieval_ms": 10627,
+    "prompt_build_ms": 0,
+    "prompt_chars": {
+     "system": 5368,
+     "user": 3260
+    },
+    "llm_calls": [
+     {
+      "wall_ms": 823128,
+      "load_ms": 64213,
+      "prompt_eval_ms": 26085,
+      "generation_ms": 732796,
+      "prompt_tokens": 1955,
+      "output_tokens": 2423
+     }
+    ],
+    "validation_ms": 5
+   },
+   "items": {
+    "strengths": 2,
+    "weaknesses": 2,
+    "analyses": 10,
+    "line_comments": 4,
+    "corrections": 0,
+    "recommendations": 4,
+    "scores": 10
+   }
+  }
+ ]
+}
