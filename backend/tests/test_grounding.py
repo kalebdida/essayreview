@@ -283,3 +283,11 @@ def test_style_explanations_are_not_corrections():
     assert is_style_explanation("The original sentence is too vague and lacks specificity.")
     assert not is_style_explanation("'would of' should be 'would have'.")
     assert not is_style_explanation("Subject-verb agreement: 'data' here takes 'were'.")
+
+
+def test_unclosed_proposed_quote_is_still_checked():
+    from app.analysis.grounding import inner_quotes, strip_invented_examples
+    rec = "In P3, add a line such as 'One night my coach Dana drove me to the regional final in Denver"
+    assert inner_quotes(rec) == [("One night my coach Dana drove me to the regional final in Denver", True)]
+    text, removed = strip_invented_examples(rec, "I started going on long walks in the evenings.")
+    assert removed == 1 and "Dana" not in text

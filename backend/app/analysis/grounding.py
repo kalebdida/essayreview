@@ -147,6 +147,15 @@ def inner_quotes(text: str) -> list[tuple[str, bool]]:
             continue
         before = (text or "")[max(0, m.start() - 30):m.start()]
         out.append((q, bool(PROPOSAL_RE.search(before))))
+    # A quote the model opened but never closed (often at the end of a recommendation) is still a quote.
+    t = text or ""
+    last = max((m.end() for m in QUOTED_RE.finditer(t)), default=0)
+    m = re.search(r"(?:^|(?<=[\s(:]))[\"“'‘]([^\"“”'‘’]{3,})$", t[last:])
+    if m:
+        q = m.group(1).strip().rstrip(".")
+        if len(q.split()) >= 3:
+            before = t[max(0, last + m.start() - 30):last + m.start()]
+            out.append((q, bool(PROPOSAL_RE.search(before))))
     return out
 
 

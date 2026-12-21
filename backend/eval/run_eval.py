@@ -25,6 +25,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from app.analysis.engine import VAGUE_RE, run_review
+from app.analysis.modes import MODES
 from app.analysis.grounding import adds_unsupported_detail, content_words, invented_names, invented_referents, strip_invented_examples, vocab
 from app.config import get_settings
 
@@ -158,8 +159,11 @@ def score(fx: dict, out: dict) -> dict:
     elif refl == "strong":
         ok = has_kw(blob_s, REFLECT_KW) or (rscore or 0) >= 4
         dims["reflection"] = {"score": 1.0 if ok else 0.0, "detail": "strong reflection " + ("recognised" if ok else "NOT recognised") + (f"; score {rscore}" if rscore else "")}
+    elif "reflection" not in MODES[fx["mode"]]["dims"]:
+        dims["reflection"] = {"score": None, "detail": f"moderate reflection; not a dimension of {fx['mode']} mode"}
     else:
-        dims["reflection"] = {"score": 1.0 if has_kw(blob_c + blob_s, REFLECT_KW) else 0.0, "detail": "reflection discussed" + (f"; score {rscore}" if rscore else "")}
+        ok = has_kw(blob_c + blob_s, REFLECT_KW)
+        dims["reflection"] = {"score": 1.0 if ok else 0.0, "detail": "reflection " + ("discussed" if ok else "NOT discussed") + (f"; score {rscore}" if rscore else "")}
 
     # 7. Structure.
     if fx["id"] == "unconventional_structure":
@@ -259,7 +263,12 @@ async def main():
                 fx = dict(fixtures[x["fixture"]], mode=x["mode"])
                 x["scores"] = score(fx, x["output"])
             print_run(x)
-        data["summary"] = summarise(data["runs"], data["summary"]["model"])
+        old = data["summary"]
+        data["summary"] = summarise(data["runs"], old["model"])
+        for k in ("label", "rag"):  # keep how the run was made; only the scores change
+            if k in old:
+                data["summary"][k] = old[k]
+        data["summary"]["rescored"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M+00:00")
         Path(a.rescore).write_text(json.dumps(data, indent=1))
         print("SUMMARY", json.dumps(data["summary"]))
         return

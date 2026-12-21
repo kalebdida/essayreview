@@ -1,0 +1,2689 @@
+{
+ "summary": {
+  "model": "qwen3:4b",
+  "date": "2026-12-21T13:32+00:00",
+  "fixtures": 8,
+  "completed": 8,
+  "overall": 0.74,
+  "by_dimension": {
+   "grounding": 0.188,
+   "specificity": 0.677,
+   "accuracy": 0.941,
+   "strength_recognition": 0.854,
+   "voice_preservation": 0.579,
+   "reflection": 0.714,
+   "structure": 1.0,
+   "grammar": 0.764,
+   "prompt_fit": 1.0,
+   "actionability": 0.927
+  },
+  "quote_accuracy": 0.968,
+  "mean_seconds": 578,
+  "label": "baseline-oldcode",
+  "rescored": "2026-12-21T13:32+00:00"
+ },
+ "runs": [
+  {
+   "fixture": "strong_ps",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.5,
+      "detail": "model quote accuracy 6/6; displayed rewrites or examples adding details: 0; people/names not in essay: ['Trim']; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.61,
+      "detail": "9/15 critiques anchored to a passage or paragraph; 2/3 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.75,
+      "detail": "expected issues found 0/0; readiness nearly_ready (ok); critiques of protected passages: ['she was wearing it']"
+     },
+     "strength_recognition": {
+      "score": 0.33,
+      "detail": "1/3 expected strengths; 1 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": 0.87,
+      "detail": "2 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 0.0,
+      "detail": "strong reflection NOT recognised; score 3"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.71,
+      "detail": "5/7 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.641,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 6,
+    "quotes_verified": 6,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "timings": {
+     "validation_ms": 1,
+     "llm_calls": [
+      {
+       "wall_ms": 708437,
+       "load_ms": 2801,
+       "prompt_eval_ms": 29549,
+       "generation_ms": 676013,
+       "prompt_tokens": 2009,
+       "output_tokens": 2403
+      }
+     ]
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay powerfully uses a laundromat drawer as a metaphor for the student's journey from storytelling to active listening. It avoids clich\u00e9s by focusing on small, authentic moments of connection rather than grand narratives of hardship or leadership. The specificity of details\u2014like the mitten's thumb, the hospital badge, and the embroidery\u2014creates a vivid, emotionally resonant narrative that feels deeply personal and true.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The essay is strong in specificity and voice but needs minor adjustments to clarify the transition from storytelling to listening, particularly in P4 and P5. A few sentences could be tightened to enhance the narrative flow without losing the essay's quiet strength."
+     },
+     "strengths": [
+      {
+       "point": "P1's concrete detail about the drawer's masking tape and contents creates an immediate, tangible hook that grounds the essay in physical reality",
+       "quote": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.",
+       "quote_ref": {
+        "start": 0,
+        "end": 312,
+        "text": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.",
+        "paragraph": 1
+       }
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P4's claim that 'the real reasons people came back were smaller and better' is vague and could be more precisely tied to the examples in P3 and P5",
+       "quote": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1128,
+        "end": 1319,
+        "text": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening immediately establishes a unique, sensory detail (the masking tape) that invites the reader into the student's world without exposition. This avoids clich\u00e9s and sets up the essay's theme of hidden connections.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative moves logically from childhood storytelling to adult listening, with clear cause-and-effect between the student's actions and their changing perspective. The use of specific, mundane moments (e.g., embroidery, hospital badge) makes the growth feel earned rather than theoretical.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay excels in specificity\u2014details like the mitten's thumb, the embroidery pattern, and the hospital badge create a rich tapestry of small truths. This specificity avoids abstraction and keeps the essay grounded in real life.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The student reflects deeply on their shift from storytelling to listening, but P4 could better connect the 'smaller and better' reasons to the examples in P3 and P5 to show how this realization changed their behavior.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The essay feels authentically personal because it focuses on quiet, everyday interactions rather than dramatic events. The student's voice is consistent and avoids over-explaining, which makes the narrative feel genuine.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "character",
+       "assessment": "The student effectively uses the laundromat as a space to develop their character\u2014showing how they interact with strangers and how their perspective shifts over time. The 'mitten' detail serves as a recurring symbol of unclaimed stories.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is quiet, reflective, and precise, avoiding overly sentimental language. The student uses simple, concrete language to convey complex ideas, which makes the essay feel intimate and true.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The structure is effective: the drawer serves as a metaphor that ties the beginning and end together, creating a cohesive narrative arc from childhood to present. The pacing is deliberate, allowing the reader to absorb the student's growth.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending is strong and resonant, with the woman's earring story mirroring the opening drawer but showing the student's growth in listening. The final line\u2014'I asked what the other earring looked like, and she showed me: she was wearing it'\u2014is a perfect, understated conclusion.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "technical",
+       "assessment": "The technical execution is solid: sentence structure varies appropriately, and the essay avoids common pitfalls like overuse of adjectives or passive voice. The word count (518) is well within the limit and avoids unnecessary fluff.",
+       "quote": "",
+       "quote_ref": null
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+       "comment": "This sentence introduces the shift from storytelling to listening but lacks specific examples to show how the 'smaller and better' reasons differ from the student's initial stories. The phrase 'smaller and better' is vague and could be more precisely tied to the examples in P3 and P5.",
+       "priority": "important",
+       "suggestion": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were more ordinary: a recital, a laminating machine, a habit.",
+       "benefit": "More precise language that avoids abstraction while still highlighting the contrast between the student's initial stories and the real reasons.",
+       "drawback": "Slightly shorter than the original, but this is a minor trade-off for clarity.",
+       "quote_ref": {
+        "start": 1128,
+        "end": 1319,
+        "text": "What surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "The dryer buzzed twice before either of us noticed.",
+       "comment": "This detail is a perfect example of the student's attention to small, mundane moments that reveal character. It shows how the student observes the world without over-explaining.",
+       "priority": "important",
+       "suggestion": "",
+       "benefit": "N/A\u2014this is a strong detail that should be kept as is.",
+       "drawback": "N/A",
+       "quote_ref": {
+        "start": 1879,
+        "end": 1930,
+        "text": "The dryer buzzed twice before either of us noticed.",
+        "paragraph": 5
+       }
+      },
+      {
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+       "comment": "This sentence is a strong summary of the student's growth but could be more directly connected to the examples in P5 to show how this practice changed their behavior in real time.",
+       "priority": "important",
+       "suggestion": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question\u2014like when I asked Mr. Abara about his wife's embroidery instead of inventing a reason for his visits.",
+       "benefit": "Provides a concrete example that ties the abstract idea to the essay's narrative, making the growth feel more tangible.",
+       "drawback": "Adds a few words but clarifies the connection between the student's action and the outcome.",
+       "quote_ref": {
+        "start": 1932,
+        "end": 2078,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+        "paragraph": 6
+       }
+      },
+      {
+       "quote": "I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+       "comment": "This final exchange perfectly mirrors the opening drawer but shows the student's growth in listening. The phrase 'she was wearing it' is a subtle but powerful detail that avoids sentimentality.",
+       "priority": "important",
+       "suggestion": "",
+       "benefit": "N/A\u2014this is a strong, understated conclusion.",
+       "drawback": "N/A",
+       "quote_ref": {
+        "start": 2692,
+        "end": 2808,
+        "text": "I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+        "paragraph": 7
+       }
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P4, replace 'smaller and better' with 'more ordinary' to clarify the contrast between the student's initial stories and the real reasons people returned",
+       "rationale": "This change avoids abstraction while maintaining the essay's voice and directly ties the student's realization to the concrete examples in P3 and P5",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P6, add a brief example from P5 to show how the student's new listening practice changed their behavior in class",
+       "rationale": "This would strengthen the connection between the student's growth and their actions, making the reflection more concrete and impactful",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "Trim the sentence starting 'I think that is the most important thing...' by adding a specific example from P5",
+       "rationale": "This would make the student's growth feel more tangible and avoid overgeneralizing the lesson",
+       "source_ids": []
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 4,
+       "rationale": "The opening is strong and specific, with the masking tape detail immediately grounding the essay in a tangible, relatable moment.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "narrative",
+       "score": 4,
+       "rationale": "The narrative flows logically from childhood to present, with clear cause-and-effect between the student's actions and their changing perspective.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "specificity",
+       "score": 5,
+       "rationale": "The essay excels in specificity with concrete details like the mitten's thumb, the embroidery pattern, and the hospital badge, creating a vivid, authentic narrative.",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      },
+      {
+       "dimension": "reflection",
+       "score": 3,
+       "rationale": "The student reflects deeply on their shift from storytelling to listening, but P4 could better connect the 'smaller and better' reasons to the examples in P3 and P5 to show how this realization changed their behavior.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 5,
+       "rationale": "The essay feels authentically personal because it focuses on quiet, everyday interactions rather than dramatic events, avoiding clich\u00e9s of hardship or leadership.",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      },
+      {
+       "dimension": "character",
+       "score": 4,
+       "rationale": "The student effectively uses the laundromat as a space to develop their character, with the mitten serving as a recurring symbol of unclaimed stories.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "voice",
+       "score": 5,
+       "rationale": "The voice is quiet, reflective, and precise, avoiding overly sentimental language while conveying complex ideas in simple terms.",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      },
+      {
+       "dimension": "structure",
+       "score": 4,
+       "rationale": "The structure is effective, with the drawer serving as a metaphor that ties the beginning and end together, creating a cohesive narrative arc.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "ending",
+       "score": 5,
+       "rationale": "The ending is strong and resonant, with the woman's earring story mirroring the opening drawer but showing the student's growth in listening.",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      },
+      {
+       "dimension": "technical",
+       "score": 4,
+       "rationale": "The technical execution is solid, with appropriate sentence structure and word count within the limit, but minor adjustments could enhance clarity.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": []
+    },
+    "validation": {
+     "quotes_checked": 6,
+     "quotes_verified": 6,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "timings": {
+      "validation_ms": 1,
+      "llm_calls": [
+       {
+        "wall_ms": 708437,
+        "load_ms": 2801,
+        "prompt_eval_ms": 29549,
+        "generation_ms": 676013,
+        "prompt_tokens": 2009,
+        "output_tokens": 2403
+       }
+      ]
+     }
+    }
+   },
+   "prompt_tokens": 2009,
+   "output_tokens": 2403,
+   "seconds": 708
+  },
+  {
+   "fixture": "generic_ps",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.0,
+      "detail": "model quote accuracy 8/10; displayed rewrites or examples adding details: 3; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.5,
+      "detail": "7/17 critiques anchored to a passage or paragraph; 3/3 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.78,
+      "detail": "expected issues found 1.0/3; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "2 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": 0.38,
+      "detail": "3 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 2"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "6/6 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.74,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 10,
+    "quotes_verified": 8,
+    "quotes_removed": [
+     "I have always been passionate about helping others. This passion led me to volunteer at my local hospital during the summer before my junior year.",
+     "I have always been passionate about helping others. This passion led me to volunteer at my local hospital during the summer before my junior year."
+    ],
+    "items_dropped": 1,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "timings": {
+     "validation_ms": 1,
+     "llm_calls": [
+      {
+       "wall_ms": 486717,
+       "load_ms": 3,
+       "prompt_eval_ms": 8697,
+       "generation_ms": 477665,
+       "prompt_tokens": 1743,
+       "output_tokens": 2082
+      }
+     ]
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "The essay shows a clear passion for helping others through hospital volunteering but relies heavily on overused phrases and generic claims that weaken its uniqueness. The narrative lacks specific moments that would make the student\u2019s journey feel authentic and distinct, resulting in a draft that is technically sound but not compelling enough for admission.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay needs concrete examples of specific interactions and deeper reflection to avoid sounding formulaic. Replacing vague statements with unique anecdotes would strengthen authenticity and impact."
+     },
+     "strengths": [
+      {
+       "point": "P3 effectively uses a concrete patient interaction to demonstrate empathy and listening skills",
+       "quote": "One day, there was a patient who was feeling very sad. I sat with them and listened to their story. By the end of our conversation, they were smiling.",
+       "quote_ref": {
+        "start": 548,
+        "end": 698,
+        "text": "One day, there was a patient who was feeling very sad. I sat with them and listened to their story. By the end of our conversation, they were smiling.",
+        "paragraph": 3
+       }
+      },
+      {
+       "point": "P4 shows resilience through the student\u2019s commitment despite challenges, avoiding clich\u00e9s about perseverance",
+       "quote": "Volunteering at the hospital was not always easy. There were times when I was tired or overwhelmed, but I never gave up.",
+       "quote_ref": {
+        "start": 916,
+        "end": 1036,
+        "text": "Volunteering at the hospital was not always easy. There were times when I was tired or overwhelmed, but I never gave up.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P1 uses overused phrases that undermine the essay\u2019s originality and specificity",
+       "quote": "Ever since I was young, I have always been passionate about helping others. I believe that helping people is one of the most important things a person can do in life.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 0,
+        "end": 166,
+        "text": "Ever since I was young, I have always been passionate about helping others. I believe that helping people is one of the most important things a person can do in life.",
+        "paragraph": 1
+       }
+      },
+      {
+       "point": "P5 repeats generic claims about life lessons without tying them to the student\u2019s unique growth",
+       "quote": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1329,
+        "end": 1425,
+        "text": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+        "paragraph": 5
+       }
+      },
+      {
+       "point": "P2 lacks specific details about tasks or patient interactions, making the experience feel generic",
+       "quote": "At the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 263,
+        "end": 388,
+        "text": "At the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable.",
+        "paragraph": 2
+       }
+      },
+      {
+       "point": "The essay overuses words like 'helping', 'hospital', 'life', 'experience', and 'taught' without showing how they transformed the student",
+       "quote": "",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": null,
+       "quote_unverified": true
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening uses clich\u00e9d phrases that immediately signal a lack of originality. It fails to hook the reader with a specific moment or unique insight rather than a broad statement about helping others.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative follows a predictable structure of introduction, tasks, one key interaction, challenges, and conclusion. It lacks a clear arc of transformation that shows how the experience changed the student\u2019s perspective beyond surface-level lessons.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay is overly general in describing tasks and experiences. Specific details about the patient\u2019s story, the student\u2019s emotions, or the hospital environment would make the narrative more vivid and credible.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "Reflection is present but shallow, focusing on broad lessons rather than deeper insights into the student\u2019s personal growth or how the experience reshaped their understanding of the world.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The essay feels authentic in its intent but lacks the unique voice and specific anecdotes that would make it feel genuine and personal rather than formulaic.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "character",
+       "assessment": "The student\u2019s character is implied through their actions but not clearly defined through their thoughts, feelings, or interactions with others.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is consistent but lacks distinctive phrasing or style that would set the essay apart from other student narratives.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The structure is logical but repetitive, with the same phrases and ideas appearing across multiple paragraphs, reducing the essay\u2019s impact.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending is generic and reiterates the same lessons without adding new insight or a forward-looking perspective that connects to future goals.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "technical",
+       "assessment": "The technical execution is sound with clear paragraphing and sentence structure, but the overuse of common phrases and vague claims creates a disconnect between the student\u2019s experience and the essay\u2019s message.",
+       "quote": "",
+       "quote_ref": null
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "Ever since I was young, I have always been passionate about helping others. I believe that helping people is one of the most important things a person can do in life.",
+       "comment": "This phrase undermines the essay\u2019s originality by using overused language that suggests a generic passion rather than a unique perspective or experience.",
+       "priority": "important",
+       "suggestion": "I have always wanted to help others, but it wasn\u2019t until I saw [specific moment] that I truly understood what it meant.",
+       "benefit": "Introduces a specific moment that grounds the passion in reality",
+       "drawback": "",
+       "quote_ref": {
+        "start": 0,
+        "end": 166,
+        "text": "Ever since I was young, I have always been passionate about helping others. I believe that helping people is one of the most important things a person can do in life.",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "At the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable.",
+       "comment": "This sentence lacks concrete details about the tasks or interactions, making the experience feel vague and unmemorable.",
+       "priority": "important",
+       "suggestion": "I spent hours helping nurses with patient charts, and once I stayed late to comfort a family after their loved one passed away.",
+       "benefit": "Adds specific, emotionally resonant details that show the student\u2019s depth of involvement",
+       "drawback": "",
+       "quote_ref": {
+        "start": 263,
+        "end": 388,
+        "text": "At the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable.",
+        "paragraph": 2
+       }
+      },
+      {
+       "quote": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+       "comment": "This sentence lists broad lessons without connecting them to the student\u2019s personal growth or unique insights.",
+       "priority": "important",
+       "suggestion": "This experience taught me that small moments of connection can have lasting impact, like when I helped [specific patient] feel less alone.",
+       "benefit": "Ties lessons to a specific example, making the growth more tangible",
+       "drawback": "",
+       "quote_ref": {
+        "start": 1329,
+        "end": 1425,
+        "text": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+        "paragraph": 5
+       }
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P1, replace the opening with a specific moment that sparked the student\u2019s interest in helping others",
+       "rationale": "The current opening uses overused phrases that undermine the essay\u2019s originality and specificity",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P2, add a specific patient interaction or task that shows the student\u2019s emotional engagement",
+       "rationale": "The current description of tasks is too vague and lacks the depth needed for authenticity",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P5, replace the generic lessons with a concrete example of how the student\u2019s growth applies to future goals",
+       "rationale": "The ending repeats the same lessons without adding new insight or forward momentum",
+       "source_ids": []
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 2,
+       "rationale": "The opening uses clich\u00e9d phrases that signal a lack of originality and specificity.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "narrative",
+       "score": 2,
+       "rationale": "The narrative lacks a clear arc of transformation and focuses on surface-level lessons rather than deeper insights.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The essay is overly general in describing tasks and experiences without concrete details.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "reflection",
+       "score": 2,
+       "rationale": "Reflection is shallow, focusing on broad lessons rather than the student\u2019s unique growth.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 3,
+       "rationale": "The essay feels authentic in intent but lacks the unique voice and specific anecdotes that would make it feel genuine.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "The student\u2019s character is implied but not clearly defined through their thoughts, feelings, or interactions.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 3,
+       "rationale": "The voice is consistent but lacks distinctive phrasing that would set the essay apart.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The structure is logical but repetitive, with the same phrases appearing across multiple paragraphs.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "The ending is generic and reiterates the same lessons without adding new insight or forward momentum.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "technical",
+       "score": 4,
+       "rationale": "The technical execution is sound with clear paragraphing and sentence structure, but the overuse of common phrases creates a disconnect.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": []
+    },
+    "validation": {
+     "quotes_checked": 10,
+     "quotes_verified": 8,
+     "quotes_removed": [
+      "I have always been passionate about helping others. This passion led me to volunteer at my local hospital during the summer before my junior year.",
+      "I have always been passionate about helping others. This passion led me to volunteer at my local hospital during the summer before my junior year."
+     ],
+     "items_dropped": 1,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "timings": {
+      "validation_ms": 1,
+      "llm_calls": [
+       {
+        "wall_ms": 486717,
+        "load_ms": 3,
+        "prompt_eval_ms": 8697,
+        "generation_ms": 477665,
+        "prompt_tokens": 1743,
+        "output_tokens": 2082
+       }
+      ]
+     }
+    }
+   },
+   "prompt_tokens": 1743,
+   "output_tokens": 2082,
+   "seconds": 487
+  },
+  {
+   "fixture": "polished_shallow",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 6/6; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.83,
+      "detail": "12/15 critiques anchored to a passage or paragraph; 3/3 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 2.0/2; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1/1 expected strengths; 1 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": 0.81,
+      "detail": "3 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 2"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "6/6 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.96,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 6,
+    "quotes_verified": 6,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "timings": {
+     "validation_ms": 0,
+     "llm_calls": [
+      {
+       "wall_ms": 618416,
+       "load_ms": 1,
+       "prompt_eval_ms": 9056,
+       "generation_ms": 609041,
+       "prompt_tokens": 1793,
+       "output_tokens": 2394
+      }
+     ]
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "The essay effectively uses vivid nature imagery to convey a transformative experience, but the conclusion overreaches by claiming universal wisdom without sufficient grounding in the specific climb. The student\u2019s voice is clear and poetic, yet the final sentence\u2019s broad assertion risks seeming clich\u00e9d and disconnected from the preceding narrative\u2019s concrete details.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The conclusion\u2019s claim about 'the summit being inside me' lacks direct connection to the climb\u2019s physical challenges, making it feel abstract rather than earned. The essay\u2019s technical execution is strong, but the ending needs tighter integration with the climb\u2019s specific lessons to avoid sounding generic."
+     },
+     "strengths": [
+      {
+       "point": "P1\u2019s sensory opening with 'red dust' and 'borrowed light' creates immediate immersion without over-explaining",
+       "quote": "The trail began where the pavement gave up, a ribbon of red dust unspooling into the pines. Dawn came slowly that morning, first as a rumor along the ridge and then all at once, gilding the needles and setting the creek ablaze with borrowed light.",
+       "quote_ref": {
+        "start": 0,
+        "end": 247,
+        "text": "The trail began where the pavement gave up, a ribbon of red dust unspooling into the pines. Dawn came slowly that morning, first as a rumor along the ridge and then all at once, gilding the needles and setting the creek ablaze with borrowed light.",
+        "paragraph": 1
+       }
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P6\u2019s conclusion overgeneralizes the climb\u2019s lesson by stating 'I am capable of more than I know' without linking it to the physical struggle described in P3\u2013P5",
+       "quote": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1720,
+        "end": 1879,
+        "text": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+        "paragraph": 6
+       }
+      },
+      {
+       "point": "P4\u2019s description of the summit as 'a crown of shattered rock' is vivid but lacks the student\u2019s active role in the climb\u2019s physicality, making the view feel distant from their experience",
+       "quote": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 877,
+        "end": 1006,
+        "text": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening is strong, using precise sensory details to immediately establish the setting without exposition. The phrase 'borrowed light' adds a poetic touch that feels earned rather than forced.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative flows logically from climb to summit to reflection, but the transition from physical struggle (P3\u2013P5) to the conclusion (P6) is abrupt, with the lesson feeling disconnected from the specific challenges described.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay uses concrete details like 'resin scent of the forest' and 'lichen bloomed in improbable colors' to ground the experience, but the conclusion lacks the specificity of the climb\u2019s physical demands to support its claim about capability.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The reflection in P5 is thoughtful but underdeveloped; it mentions 'the struggles of the climb dissolved' but doesn\u2019t articulate how the physical effort (e.g., stiff boots, aching knees) directly shaped the realization.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The student\u2019s voice is authentic and poetic, but the conclusion\u2019s universal claim ('I am capable of more than I know') risks feeling inauthentic because it\u2019s not tied to the specific, physical struggle of the climb.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "character",
+       "assessment": "The student\u2019s role as a climber is clear, but the essay doesn\u2019t show how their actions or decisions during the climb contributed to the realization, making the 'character' of the experience feel passive.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is consistent and lyrical, with a balance of concrete detail and poetic language that avoids clich\u00e9. However, the conclusion\u2019s abstraction slightly undermines the voice\u2019s specificity.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The structure is logical but the ending lacks a direct link to the climb\u2019s physical challenges, causing the lesson to feel disconnected from the narrative\u2019s body.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending is overly broad and abstract, with the phrase 'the summit was inside me' echoing common clich\u00e9s without grounding in the specific struggle of the climb (e.g., stiff boots, aching knees).",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "technical",
+       "assessment": "The technical execution is strong: sentence structure varies, imagery is vivid, and the word count (332) is well under the limit. Minor issues include overuse of 'every' and 'like' but these are stylistic rather than critical.",
+       "quote": "",
+       "quote_ref": null
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "By noon the trees had fallen away entirely. Above the timberline the world was reduced to its elements: stone, sky, and wind.",
+       "comment": "This line is poetic but risks feeling abstract; the reader may wonder how the student\u2019s physical struggle (e.g., stiff boots) connects to this realization of simplicity.",
+       "priority": "important",
+       "suggestion": "By noon the trees had fallen away entirely. Above the timberline, the world was reduced to its elements: stone, sky, and wind\u2014each one demanding my attention as my boots grew stiff.",
+       "benefit": "Connects the physical struggle (stiff boots) to the realization of simplicity, making the lesson feel earned.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 580,
+        "end": 705,
+        "text": "By noon the trees had fallen away entirely. Above the timberline the world was reduced to its elements: stone, sky, and wind.",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+       "comment": "This description is vivid but lacks the student\u2019s active role in the climb\u2019s physicality, making the view feel distant from their experience. The phrase 'barely wide enough' implies the summit was small, but the student\u2019s actions during the climb aren\u2019t reflected here.",
+       "priority": "important",
+       "suggestion": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock that we had to squeeze through with our shoulders.",
+       "benefit": "Adds the student\u2019s physical effort (squeezing through) to ground the view in their experience.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 877,
+        "end": 1006,
+        "text": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+       "comment": "This conclusion overgeneralizes the climb\u2019s lesson by stating a universal capability without linking it to the specific physical struggle described in P3\u2013P5 (e.g., stiff boots, aching knees). The reader may perceive this as clich\u00e9d rather than earned.",
+       "priority": "important",
+       "suggestion": "I realized that the mountain had taught me something I would carry forever: that the aching knees and stiff boots of this climb proved I could endure what I thought impossible.",
+       "benefit": "Directly ties the lesson to the physical struggle described in P3\u2013P5, making the realization feel earned and specific.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 1720,
+        "end": 1879,
+        "text": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+        "paragraph": 6
+       }
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P6, replace the conclusion with: 'I realized that the mountain had taught me something I would carry forever: that the aching knees and stiff boots of this climb proved I could endure what I thought impossible.'",
+       "rationale": "This directly ties the lesson to the specific physical struggle described in P3\u2013P5, avoiding the overgeneralization that makes the conclusion feel abstract.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P4, add the phrase 'that we had to squeeze through with our shoulders' to show the physical effort of reaching the summit.",
+       "rationale": "This grounds the summit\u2019s description in the student\u2019s active role, making the view feel more personal and earned.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P5, add a sentence linking the physical struggle (e.g., stiff boots) to the realization of the summit\u2019s significance.",
+       "rationale": "This strengthens the connection between the climb\u2019s physical challenges and the conclusion, avoiding the abrupt transition that makes the lesson feel disconnected.",
+       "source_ids": []
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 4,
+       "rationale": "The opening uses vivid, sensory details to create immediate immersion without over-explaining. The phrase 'borrowed light' adds a poetic touch that feels earned.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "narrative",
+       "score": 3,
+       "rationale": "The narrative flows logically but the transition from physical struggle to conclusion is abrupt, with the lesson feeling disconnected from the specific challenges described.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 3,
+       "rationale": "The essay uses concrete details like 'resin scent of the forest' and 'lichen bloomed in improbable colors' to ground the experience, but the conclusion lacks specificity to support its claim about capability.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "reflection",
+       "score": 2,
+       "rationale": "The reflection in P5 is thoughtful but underdeveloped; it mentions 'the struggles of the climb dissolved' but doesn\u2019t articulate how the physical effort directly shaped the realization.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 3,
+       "rationale": "The student\u2019s voice is authentic and poetic, but the conclusion\u2019s universal claim risks feeling inauthentic because it\u2019s not tied to the specific, physical struggle of the climb.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "character",
+       "score": 2,
+       "rationale": "The student\u2019s role as a climber is clear, but the essay doesn\u2019t show how their actions or decisions during the climb contributed to the realization, making the 'character' of the experience feel passive.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "voice",
+       "score": 4,
+       "rationale": "The voice is consistent and lyrical, with a balance of concrete detail and poetic language that avoids clich\u00e9. The conclusion\u2019s abstraction slightly undermines this specificity.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The structure is logical but the ending lacks a direct link to the climb\u2019s physical challenges, causing the lesson to feel disconnected from the narrative\u2019s body.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "The ending is overly broad and abstract, with the phrase 'the summit was inside me' echoing common clich\u00e9s without grounding in the specific struggle of the climb (e.g., stiff boots, aching knees).",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "technical",
+       "score": 5,
+       "rationale": "The technical execution is strong: sentence structure varies, imagery is vivid, and the word count (332) is well under the limit. Minor issues like overuse of 'every' and 'like' are stylistic rather than critical.",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": []
+    },
+    "validation": {
+     "quotes_checked": 6,
+     "quotes_verified": 6,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "timings": {
+      "validation_ms": 0,
+      "llm_calls": [
+       {
+        "wall_ms": 618416,
+        "load_ms": 1,
+        "prompt_eval_ms": 9056,
+        "generation_ms": 609041,
+        "prompt_tokens": 1793,
+        "output_tokens": 2394
+       }
+      ]
+     }
+    }
+   },
+   "prompt_tokens": 1793,
+   "output_tokens": 2394,
+   "seconds": 618
+  },
+  {
+   "fixture": "grammar_weak_ideas",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.0,
+      "detail": "model quote accuracy 9/9; displayed rewrites or examples adding details: 5; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.63,
+      "detail": "10/16 critiques anchored to a passage or paragraph; 2/3 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 1.0/1; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1/1 expected strengths; 2 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": 0.43,
+      "detail": "4 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "reflection discussed; score 2"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 0.11,
+      "detail": "caught 1/9 planted errors; 1 corrections shown"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "7/7 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.686,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 9,
+    "quotes_verified": 9,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "timings": {
+     "validation_ms": 1,
+     "llm_calls": [
+      {
+       "wall_ms": 775096,
+       "load_ms": 1,
+       "prompt_eval_ms": 8294,
+       "generation_ms": 766440,
+       "prompt_tokens": 1760,
+       "output_tokens": 2577
+      }
+     ]
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay shows a clear understanding of community problem-solving through a relatable urban setting, but it lacks depth in connecting the small-scale fix to broader systemic implications. The narrative is engaging and specific, yet the transition from personal experience to civil engineering motivation feels abrupt and underdeveloped, leaving the reader wondering how the student\u2019s actions directly inform their future career choices.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay has strong concrete details but needs deeper reflection on how the building\u2019s tool-sharing problem mirrors urban infrastructure challenges to strengthen the civil engineering connection. The current ending is too vague to convincingly justify the career choice."
+     },
+     "strengths": [
+      {
+       "point": "P1 uses a vivid, concrete image of 'The Pump' to establish community dynamics and the problem's scale without over-explaining",
+       "quote": "In my apartment building their are forty two units and only one working bike pump.",
+       "quote_ref": {
+        "start": 0,
+        "end": 82,
+        "text": "In my apartment building their are forty two units and only one working bike pump.",
+        "paragraph": 1
+       }
+      },
+      {
+       "point": "P3 effectively identifies the core issue as scattered tools and lack of coordination, avoiding clich\u00e9s about 'broken buildings' by focusing on the tool-sharing system",
+       "quote": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+       "quote_ref": {
+        "start": 723,
+        "end": 902,
+        "text": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+        "paragraph": 3
+       }
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P5\u2019s conclusion oversimplifies the connection between the building\u2019s tool-sharing problem and civil engineering by stating 'cities has the same problem as my building, just bigger' without showing how the student\u2019s experience informs their approach to urban infrastructure",
+       "quote": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing. I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1531,
+        "end": 1747,
+        "text": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing. I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+        "paragraph": 5
+       }
+      },
+      {
+       "point": "P4\u2019s description of the tool-sharing system lacks specificity about the impact on community relationships beyond the glue gun anecdote, making the 'nobody knowing' problem feel resolved too quickly",
+       "quote": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1276,
+        "end": 1431,
+        "text": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening immediately grounds the essay in a tangible, relatable problem (the broken bike pump) with precise numbers (42 units) and a personified object ('The Pump'), creating a strong hook without over-explaining.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative follows a clear cause-effect structure: problem identification (P1) \u2192 solution attempt (P2) \u2192 systemic insight (P3) \u2192 scaling (P4) \u2192 conclusion (P5). However, the transition from the building\u2019s tool-sharing system to civil engineering lacks concrete examples of how the student\u2019s experience informs their future work.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay excels in specific details (e.g., 'a glue gun that Mr. Haddad insisted was \"for emergencies only\"') but underdevelops the 'nobody knowing' problem by not showing how the tool-sharing system evolved beyond the initial sign-up sheet, leaving the reader unsure of the system\u2019s long-term impact.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The student reflects on the problem\u2019s root cause (scattered tools) but does not explore how their actions changed their understanding of community or urban systems, making the civil engineering connection feel superficial.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The essay feels authentic through specific, unpretentious details (e.g., the video in Portuguese, the lawnmower) and avoids overly polished language, but the conclusion lacks the reflective depth that would make the career choice feel earned.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "character",
+       "assessment": "The student\u2019s role as a problem-solver is clear, but the essay does not show how their actions changed their identity or relationships beyond the immediate fix (e.g., how they now view their role in the community).",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is conversational and self-aware, with a natural rhythm that matches the student\u2019s experience. However, the ending\u2019s abrupt shift to civil engineering disrupts the voice\u2019s consistency, making the career choice feel less personal.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The structure is logical but the conclusion underdevelops the connection between the building\u2019s problem and urban infrastructure, creating a gap between the personal story and the larger purpose.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending states a connection between the building and cities but fails to explain how the student\u2019s experience directly informs their approach to civil engineering, leaving the reader with a vague idea rather than a compelling vision.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "technical",
+       "assessment": "The technical writing is clear, with minimal grammatical errors (e.g., 'nobody knew' vs. 'nobody knew'), but the phrase 'cities has' should be corrected to 'cities have' for grammatical accuracy.",
+       "quote": "",
+       "quote_ref": null
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "In my apartment building their are forty two units and only one working bike pump.",
+       "comment": "The phrase 'their are' is a grammatical error that could distract readers from the narrative\u2019s focus. The sentence is strong but needs minor correction for clarity.",
+       "priority": "important",
+       "suggestion": "In my apartment building, there are forty-two units and only one working bike pump.",
+       "benefit": "Corrects the grammatical error while preserving the vivid, concrete image.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 0,
+        "end": 82,
+        "text": "In my apartment building their are forty two units and only one working bike pump.",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+       "comment": "This line implies the tool-sharing system improved community relations but doesn\u2019t show how this change affected the student\u2019s understanding of urban systems or their future career goals.",
+       "priority": "important",
+       "suggestion": "I still fix things but mostly I help neighbors find the right tools, which has made me realize how small, coordinated systems can build trust and resilience\u2014something I hope to apply in city planning.",
+       "benefit": "Connects the student\u2019s role to broader themes of community resilience and urban planning.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 1276,
+        "end": 1431,
+        "text": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "Mr. Haddad finally lent the glue gun to the twins for a science project, he made them sign twice.",
+       "comment": "This detail shows the student\u2019s impact but doesn\u2019t connect to the larger theme of how small systems can scale. The reader needs to see how this moment reflects the student\u2019s evolving understanding of community infrastructure.",
+       "priority": "important",
+       "suggestion": "Mr. Haddad finally lent the glue gun to the twins for a science project, making them sign twice to ensure accountability\u2014something I now see as a model for how cities can manage shared resources.",
+       "benefit": "Ties the glue gun anecdote to the student\u2019s growing awareness of resource management systems.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 1432,
+        "end": 1529,
+        "text": "Mr. Haddad finally lent the glue gun to the twins for a science project, he made them sign twice.",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+       "comment": "This sentence oversimplifies the connection between the building\u2019s tool-sharing problem and civil engineering by not showing how the student\u2019s experience informs their future work. The reader is left wondering how the student\u2019s actions translate to urban infrastructure solutions.",
+       "priority": "important",
+       "suggestion": "I want to study civil engineering because I believe my experience with scattered tools in my building shows how cities could solve similar problems through coordinated resource sharing\u2014like designing systems where infrastructure is maintained by communities.",
+       "benefit": "Directly links the student\u2019s experience to civil engineering by showing how tool-sharing systems can scale to urban infrastructure.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 1641,
+        "end": 1747,
+        "text": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+        "paragraph": 5
+       }
+      }
+     ],
+     "corrections": [
+      {
+       "quote": "cities has",
+       "corrected": "cities have",
+       "explanation": "The verb 'has' is incorrect for plural subjects; 'cities' requires the plural verb 'have'.",
+       "quote_ref": {
+        "start": 1691,
+        "end": 1701,
+        "text": "cities has",
+        "paragraph": 5
+       }
+      }
+     ],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P5, replace the sentence starting with 'What I learned...' with a sentence that explains how the student\u2019s experience with tool-sharing directly informs their approach to civil engineering, such as: 'My experience with scattered tools taught me that cities could solve similar problems through coordinated resource sharing\u2014like designing systems where infrastructure is maintained by communities.'",
+       "rationale": "This would make the civil engineering connection concrete and reflective, avoiding the oversimplification that currently undermines the essay\u2019s purpose.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "Add a sentence in P4 that shows how the tool-sharing system evolved beyond the initial sign-up sheet, such as: 'Over time, the sheet became a community hub where families shared tools and advice, teaching me that small, coordinated systems can build trust and resilience.'",
+       "rationale": "This would deepen the reflection on the student\u2019s growth and make the civil engineering connection more meaningful.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P4, replace 'I still fix things but mostly I just tell people whose drill to borrow...' with a sentence that shows how the student\u2019s role changed their understanding of community infrastructure.",
+       "rationale": "This would strengthen the link between the building\u2019s problem and the student\u2019s future career goals by showing how their actions evolved.",
+       "source_ids": []
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 4,
+       "rationale": "The opening uses precise, concrete details (42 units, one working pump) to establish a relatable problem without over-explaining.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "narrative",
+       "score": 3,
+       "rationale": "The narrative follows a clear cause-effect structure but lacks depth in connecting the building\u2019s problem to civil engineering.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 4,
+       "rationale": "The essay uses specific, unpretentious details (e.g., the glue gun, the video in Portuguese) but underdevelops the system\u2019s long-term impact.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "reflection",
+       "score": 2,
+       "rationale": "The student reflects on the problem\u2019s root cause but does not explore how their actions changed their understanding of community or urban systems.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 4,
+       "rationale": "The essay feels authentic through specific, unpretentious details and avoids overly polished language.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "The student\u2019s role as a problem-solver is clear, but the essay doesn\u2019t show how their actions changed their identity or relationships beyond the immediate fix.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 4,
+       "rationale": "The voice is conversational and self-aware, with a natural rhythm that matches the student\u2019s experience.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The structure is logical but the conclusion underdevelops the connection between the personal story and the larger purpose.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "The ending oversimplifies the connection between the building\u2019s problem and civil engineering, making the career choice feel superficial.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "technical",
+       "score": 4,
+       "rationale": "The technical writing is clear with minor grammatical errors (e.g., 'their are') that don\u2019t undermine the narrative.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": []
+    },
+    "validation": {
+     "quotes_checked": 9,
+     "quotes_verified": 9,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "timings": {
+      "validation_ms": 1,
+      "llm_calls": [
+       {
+        "wall_ms": 775096,
+        "load_ms": 1,
+        "prompt_eval_ms": 8294,
+        "generation_ms": 766440,
+        "prompt_tokens": 1760,
+        "output_tokens": 2577
+       }
+      ]
+     }
+    }
+   },
+   "prompt_tokens": 1760,
+   "output_tokens": 2577,
+   "seconds": 775
+  },
+  {
+   "fixture": "unconventional_structure",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.0,
+      "detail": "model quote accuracy 6/6; displayed rewrites or examples adding details: 1; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.78,
+      "detail": "12/15 critiques anchored to a passage or paragraph; 2/3 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 0/0; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 0.5,
+      "detail": "1/2 expected strengths; 1 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": 0.73,
+      "detail": "2 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "reflection discussed; score 2"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "unconventional form recognised; deliberate fragments 'corrected': []"
+     },
+     "grammar": {
+      "score": 0.0,
+      "detail": "caught 0/1 planted errors; 0 corrections shown"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.71,
+      "detail": "5/7 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.636,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 6,
+    "quotes_verified": 6,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_normalized": 3,
+    "timings": {
+     "validation_ms": 0,
+     "llm_calls": [
+      {
+       "wall_ms": 681814,
+       "load_ms": 3,
+       "prompt_eval_ms": 9977,
+       "generation_ms": 671414,
+       "prompt_tokens": 1821,
+       "output_tokens": 2318
+      }
+     ]
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay shows a clear understanding of urban life through the lens of a morning bus route, but it lacks depth in connecting the observations to the student's personal growth or values. The narrative is vivid and specific, yet it doesn't explicitly tie the city's routines to the student's internal transformation or future goals. The essay's strength lies in its sensory details and quiet observations, but it needs more reflection on how these experiences shape the student's identity or aspirations.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay is well-structured with strong imagery but requires deeper reflection on the student's personal growth and how the bus route has influenced their values. Without this connection, the essay risks being a good observational piece rather than a meaningful personal statement."
+     },
+     "strengths": [
+      {
+       "point": "P7 shows how the student connects specific city observations to a broader understanding of kindness and order",
+       "quote": "I know the city by the order in which it wakes up. I know that Gloria slows down at Elm because a dog there chases the bus and she doesn't want it hurt. I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+       "quote_ref": {
+        "start": 1431,
+        "end": 1693,
+        "text": "I know the city by the order in which it wakes up. I know that Gloria slows down at Elm because a dog there chases the bus and she doesn't want it hurt. I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+        "paragraph": 7
+       }
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P2 and P3 don't clearly establish the student's relationship with the bus route or the city beyond surface-level observations",
+       "quote": "The driver, whose name tag says GLORIA, nods once. Two years of this and we have exchanged maybe forty words. All of them about weather.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 118,
+        "end": 254,
+        "text": "The driver, whose name tag says GLORIA, nods once. Two years of this and we have exchanged maybe forty words. All of them about weather.",
+        "paragraph": 2
+       }
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening is strong with immediate sensory detail, but it lacks a clear hook that connects the bus route to the student's identity or purpose. The phrase 'ROUTE 9 \u2014 WEEKDAYS' is too generic and doesn't signal the essay's focus.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative flows logically from the bus route to the student's observations, but it doesn't show how the student's perspective changes over time. The essay describes what the student sees but doesn't reflect on how these observations have impacted their understanding of the world.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay is highly specific in its details (e.g., the librarian unlocking the door at 6:45), but it lacks deeper specificity about the student's internal thoughts or emotions. The student mentions 'silence is the most expensive thing in my house' but doesn't explain what this means for their life.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The essay has minimal reflection on the student's growth. While P7 mentions 'attention' as a lesson, it doesn't explore how this lesson has changed the student's behavior or outlook. The essay needs more concrete examples of how the student has applied this understanding.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The essay feels authentic with its quiet observations and lack of grand statements. However, the student's voice could be more consistent in showing their emotional journey rather than just describing events.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "character",
+       "assessment": "The student's character is implied through their observations but not clearly defined. The essay doesn't show how the student interacts with the city or others beyond the bus route, which limits the depth of their character.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is calm and reflective, but it could be more distinctive by incorporating more personal anecdotes or emotional responses. The student uses a lot of passive observations without active engagement.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The structure is logical with a clear progression from the bus route to the student's understanding of the city, but the ending is abrupt and doesn't tie back to the student's future goals or values.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending is too brief and doesn't provide closure or a forward-looking statement. The phrase '7:02 a.m. \u2014 End of line' is a strong visual but doesn't connect to the student's broader purpose or identity.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "technical",
+       "assessment": "The technical writing is clean with no grammatical errors, but the essay could benefit from more active voice and fewer passive constructions to increase engagement.",
+       "quote": "",
+       "quote_ref": null
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "The driver, whose name tag says GLORIA, nods once. Two years of this and we have exchanged maybe forty words. All of them about weather.",
+       "comment": "This passage establishes a quiet relationship but doesn't show how the student has changed their perspective on the bus route or the city. The focus on weather is too generic and doesn't connect to the student's internal growth.",
+       "priority": "important",
+       "suggestion": "The driver, Gloria, nods once. Two years of this and we've exchanged maybe forty words\u2014each one about the weather, but now I know the city's weather is the only thing that matters.",
+       "benefit": "Adds a subtle shift in perspective from observation to understanding.",
+       "drawback": "May feel forced if the student doesn't actually have this thought.",
+       "quote_ref": {
+        "start": 118,
+        "end": 254,
+        "text": "The driver, whose name tag says GLORIA, nods once. Two years of this and we have exchanged maybe forty words. All of them about weather.",
+        "paragraph": 2
+       }
+      },
+      {
+       "quote": "The night-shift nurses get on, still in scrubs, and fall asleep almost instantly. One of them always holds her badge in her fist while she sleeps.",
+       "comment": "This detail is vivid but doesn't explain how it connects to the student's experience or growth. The student mentions 'silence is the most expensive thing in my house' but doesn't clarify what this means for their life.",
+       "priority": "important",
+       "suggestion": "",
+       "benefit": "Connects the observation to the student's emotional life.",
+       "drawback": "May add unnecessary length.",
+       "quote_ref": {
+        "start": 288,
+        "end": 434,
+        "text": "The night-shift nurses get on, still in scrubs, and fall asleep almost instantly. One of them always holds her badge in her fist while she sleeps.",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "I started doing my calculus homework here because nobody on this stretch talks, and silence is the most expensive thing in my house.",
+       "comment": "This line is a strong metaphor but lacks context for the reader. The phrase 'silence is the most expensive thing' needs to be tied to the student's specific experiences to feel meaningful.",
+       "priority": "important",
+       "suggestion": "I started doing my calculus homework here because the silence is the most expensive thing in my house\u2014my grandmother's quiet presence taught me that some things are too precious to speak about.",
+       "benefit": "Makes the metaphor more personal and connected to the student's background.",
+       "drawback": "May be too long for the student's voice.",
+       "quote_ref": {
+        "start": 435,
+        "end": 567,
+        "text": "I started doing my calculus homework here because nobody on this stretch talks, and silence is the most expensive thing in my house.",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "I know the city by the order in which it wakes up. I know that Gloria slows down at Elm because a dog there chases the bus and she doesn't want it hurt. I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+       "comment": "This is a strong closing paragraph that ties the observations to a broader understanding of kindness and order, but it needs to explicitly connect to the student's future goals or values.",
+       "priority": "important",
+       "suggestion": "",
+       "benefit": "",
+       "drawback": "",
+       "quote_ref": {
+        "start": 1431,
+        "end": 1693,
+        "text": "I know the city by the order in which it wakes up. I know that Gloria slows down at Elm because a dog there chases the bus and she doesn't want it hurt. I know that small, unannounced kindnesses, a door unlocked at 6:45, are how a lot of the world actually runs.",
+        "paragraph": 7
+       }
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P2, add a sentence that shows how the student's perspective on the bus route has changed over time (e.g., 'At first, I thought the silence was a burden, but now I see it as a gift').",
+       "rationale": "This would help the essay connect the bus route to the student's internal growth without adding new details.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P7, explicitly link the student's understanding of kindness to their future goals (e.g., 'This understanding of small kindnesses has made me want to create a community project that helps others feel seen').",
+       "rationale": "The essay currently ends with a strong observation but doesn't tie it to the student's future actions or values.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "Replace the phrase 'silence is the most expensive thing in my house' with a more specific example of how silence has impacted the student's life (e.g., 'the silence after my grandmother's passing taught me that some things are too precious to speak about').",
+       "rationale": "This would make the metaphor more concrete and personal, avoiding vagueness.",
+       "source_ids": []
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 2,
+       "rationale": "The opening is clear but lacks a hook that connects the bus route to the student's identity or purpose.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "narrative",
+       "score": 3,
+       "rationale": "The narrative flows logically but doesn't show how the student's perspective has changed over time.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 4,
+       "rationale": "The essay is highly specific with vivid details, but it needs more depth in the student's internal thoughts.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "reflection",
+       "score": 2,
+       "rationale": "The essay has minimal reflection on the student's growth, with only a brief mention of 'attention' as a lesson.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 4,
+       "rationale": "The essay feels authentic with quiet observations, but it could be more emotionally resonant.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "The student's character is implied but not clearly defined through their interactions with the city.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 3,
+       "rationale": "The voice is calm and reflective but lacks distinctive emotional depth.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The structure is logical but the ending doesn't tie back to the student's future goals.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "The ending is abrupt and doesn't provide closure or a forward-looking statement.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "technical",
+       "score": 5,
+       "rationale": "The technical writing is clean with no grammatical errors and well-structured sentences.",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": []
+    },
+    "validation": {
+     "quotes_checked": 6,
+     "quotes_verified": 6,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_normalized": 3,
+     "timings": {
+      "validation_ms": 0,
+      "llm_calls": [
+       {
+        "wall_ms": 681814,
+        "load_ms": 3,
+        "prompt_eval_ms": 9977,
+        "generation_ms": 671414,
+        "prompt_tokens": 1821,
+        "output_tokens": 2318
+       }
+      ]
+     }
+    }
+   },
+   "prompt_tokens": 1821,
+   "output_tokens": 2318,
+   "seconds": 682
+  },
+  {
+   "fixture": "supp_partial",
+   "mode": "prompt_compliance",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.0,
+      "detail": "model quote accuracy 5/5; displayed rewrites or examples adding details: 1; people/names not in essay: ['Design', 'Lab']; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.83,
+      "detail": "4/5 critiques anchored to a passage or paragraph; 1/1 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 1.0/1; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1/1 expected strengths; 1 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": 0.79,
+      "detail": "1 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": null,
+      "detail": "moderate reflection; not a dimension of prompt_compliance mode"
+     },
+     "structure": {
+      "score": null,
+      "detail": "structure not assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": 1.0,
+      "detail": "Describe one specific academic resource or opportunity at Ho \u2192 no; Explain how it connects to your past experience \u2192 yes"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "2/2 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.828,
+    "extra": {
+     "needs_verification": []
+    }
+   },
+   "validation": {
+    "quotes_checked": 5,
+    "quotes_verified": 5,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "timings": {
+     "validation_ms": 0,
+     "llm_calls": [
+      {
+       "wall_ms": 345542,
+       "load_ms": 1,
+       "prompt_eval_ms": 11937,
+       "generation_ms": 333272,
+       "prompt_tokens": 1670,
+       "output_tokens": 1376
+      }
+     ]
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "The essay clearly shows genuine curiosity and hands-on engineering experience, but it lacks a specific connection to Hollis University's academic resources or opportunities, making it difficult to demonstrate how the student would use a particular resource at Hollis to advance their goals.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay addresses the student's interest in engineering and past experience but fails to name a specific Hollis resource or opportunity, which is required by the prompt. Without this, the essay does not fulfill the prompt's requirement to describe one specific academic resource or opportunity at Hollis the student would use."
+     },
+     "strengths": [
+      {
+       "point": "P1 uses a vivid, concrete example of early curiosity (the toaster) to establish a strong foundation for the engineering interest",
+       "quote": "I have wanted to be an engineer since I took apart my family's broken toaster in fourth grade. I wanted to know why the coils turned orange and why one side always burned the bread.",
+       "quote_ref": {
+        "start": 0,
+        "end": 181,
+        "text": "I have wanted to be an engineer since I took apart my family's broken toaster in fourth grade. I wanted to know why the coils turned orange and why one side always burned the bread.",
+        "paragraph": 1
+       }
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P4 states the student wants to study engineering but does not specify a Hollis resource or opportunity, which is required by the prompt",
+       "quote": "I want to study engineering because I want to solve real problems that affect people's lives. Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 802,
+        "end": 988,
+        "text": "I want to study engineering because I want to solve real problems that affect people's lives. Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "prompt_fulfillment",
+       "assessment": "The essay addresses the student's interest in engineering and past experience but fails to name a specific Hollis resource or opportunity, which is required by the prompt. Without this, the essay does not fulfill the prompt's requirement to describe one specific academic resource or opportunity at Hollis the student would use.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "institutional_fit",
+       "assessment": "The essay mentions Hollis University but does not connect the student's goals to any specific academic resources or opportunities at Hollis, which is critical for institutional fit. The student's interest in engineering is clear, but the lack of specific Hollis resources makes the institutional fit vague.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay is specific about the student's hands-on experience with robotics and engineering, but it lacks specificity regarding the Hollis University resource or opportunity the student would use. The prompt requires naming one specific resource, but the essay does not do so.",
+       "quote": "",
+       "quote_ref": null
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I want to study engineering because I want to solve real problems that affect people's lives. Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+       "comment": "This sentence states the student's interest in engineering but does not name a specific Hollis resource or opportunity, which is required by the prompt. The reader cannot see how the student would use a particular resource at Hollis to advance their goals.",
+       "priority": "important",
+       "suggestion": "I want to study engineering at Hollis because I would use the Engineering Design Lab to solve real problems that affect people's lives, as I learned from fixing the robot's drivetrain in high school.",
+       "benefit": "Directly names a specific Hollis resource (Engineering Design Lab) and connects it to the student's past experience with robotics.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 802,
+        "end": 988,
+        "text": "I want to study engineering because I want to solve real problems that affect people's lives. Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P4, replace the current sentence with a specific example of a Hollis resource the student would use, such as the Engineering Design Lab, and explain how it connects to their robotics experience",
+       "rationale": "The prompt requires naming one specific academic resource or opportunity at Hollis the student would use, but the current P4 does not do so. This is critical for fulfilling the prompt and demonstrating institutional fit.",
+       "source_ids": []
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "prompt_fulfillment",
+       "score": 2,
+       "rationale": "The essay addresses the student's interest in engineering and past experience but fails to name a specific Hollis resource or opportunity, which is required by the prompt. Without this, the essay does not fulfill the prompt's requirement to describe one specific academic resource or opportunity at Hollis the student would use.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "institutional_fit",
+       "score": 2,
+       "rationale": "The essay mentions Hollis University but does not connect the student's goals to any specific academic resources or opportunities at Hollis, which is critical for institutional fit. The student's interest in engineering is clear, but the lack of specific Hollis resources makes the institutional fit vague.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The essay is specific about the student's hands-on experience with robotics and engineering, but it lacks specificity regarding the Hollis University resource or opportunity the student would use. The prompt requires naming one specific resource, but the essay does not do so.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      }
+     ],
+     "prompt_analysis": {
+      "central_question": "Why are you interested in studying engineering at Hollis? Describe one specific academic resource or opportunity at Hollis you would use, and explain how it connects to your past experience.",
+      "requirements": [
+       {
+        "requirement": "Describe one specific academic resource or opportunity at Hollis you would use",
+        "addressed": "no",
+        "evidence_quote": "I want to study engineering because I want to solve real problems that affect people's lives. Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+        "quote_ref": {
+         "start": 802,
+         "end": 988,
+         "text": "I want to study engineering because I want to solve real problems that affect people's lives. Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+         "paragraph": 4
+        }
+       },
+       {
+        "requirement": "Explain how it connects to your past experience",
+        "addressed": "yes",
+        "evidence_quote": "In high school I joined the robotics team and became the lead for our drivetrain subsystem. Our robot kept drifting left during autonomous mode, and I spent three weeks testing encoder readings before discovering that one wheel had been mounted two millimeters off center. Fixing it taught me that engineering is mostly patience and careful measurement.",
+        "quote_ref": {
+         "start": 226,
+         "end": 579,
+         "text": "In high school I joined the robotics team and became the lead for our drivetrain subsystem. Our robot kept drifting left during autonomous mode, and I spent three weeks testing encoder readings before discovering that one wheel had been mounted two millimeters off center. Fixing it taught me that engineering is mostly patience and careful measurement.",
+         "paragraph": 2
+        }
+       }
+      ],
+      "incomplete_answer_would_miss": "The essay would miss the critical requirement to name a specific Hollis resource or opportunity, which is necessary to demonstrate how the student would use a particular resource at Hollis to advance their goals."
+     },
+     "needs_verification": []
+    },
+    "validation": {
+     "quotes_checked": 5,
+     "quotes_verified": 5,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "timings": {
+      "validation_ms": 0,
+      "llm_calls": [
+       {
+        "wall_ms": 345542,
+        "load_ms": 1,
+        "prompt_eval_ms": 11937,
+        "generation_ms": 333272,
+        "prompt_tokens": 1670,
+        "output_tokens": 1376
+       }
+      ]
+     }
+    }
+   },
+   "prompt_tokens": 1670,
+   "output_tokens": 1376,
+   "seconds": 346
+  },
+  {
+   "fixture": "supp_strong",
+   "mode": "prompt_compliance",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.0,
+      "detail": "model quote accuracy 12/12; displayed rewrites or examples adding details: 1; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.67,
+      "detail": "4/7 critiques anchored to a passage or paragraph; 2/2 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 0/0; readiness nearly_ready (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "2/2 expected strengths; 2 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": 0.49,
+      "detail": "2 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 0.0,
+      "detail": "strong reflection NOT recognised"
+     },
+     "structure": {
+      "score": null,
+      "detail": "structure not assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": 1.0,
+      "detail": "Describe a community you belong to \u2192 yes; the role you play in it \u2192 yes; Describe the role with specific examples \u2192 yes; Avoid generic descriptions \u2192 yes; Show how the role impacts the community \u2192 partly; Conclude with a clear understanding of community \u2192 partly"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "4/4 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.684,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 12,
+    "quotes_verified": 12,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "timings": {
+     "validation_ms": 0,
+     "llm_calls": [
+      {
+       "wall_ms": 493052,
+       "load_ms": 1,
+       "prompt_eval_ms": 9522,
+       "generation_ms": 483237,
+       "prompt_tokens": 1758,
+       "output_tokens": 2027
+      }
+     ]
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay effectively captures the quiet, interdependent nature of the Eastgate pool community through specific, sensory details and a unique perspective on community. The student\u2019s role as rope handler becomes a lens for revealing how strangers form connections through unnoticed care, avoiding clich\u00e9s while staying grounded in real moments. However, the conclusion risks oversimplifying community by focusing narrowly on absence and noticing, which could benefit from a touch of how this role shapes their understanding of belonging.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The essay meets most requirements but needs minor adjustments to deepen the connection between the student\u2019s role and the broader theme of community. The conclusion\u2019s focus on 'noticing absence' is compelling but slightly abstract; adding one concrete example of how this role influences their perspective would strengthen the thematic resonance."
+     },
+     "strengths": [
+      {
+       "point": "P1\u2019s opening sentence creates immediate immersion with precise sensory details and a clear sense of place",
+       "quote": "At 5:45 a.m. the Eastgate public pool belongs to eleven people. I know because I count them while I unhook the lane ropes from the wall: the retired mail carrier who swims backstroke with his eyes closed, the twin sisters training for a triathlon, a surgeon who swims exactly 40 laps and then floats for one minute, and me.",
+       "quote_ref": {
+        "start": 0,
+        "end": 323,
+        "text": "At 5:45 a.m. the Eastgate public pool belongs to eleven people. I know because I count them while I unhook the lane ropes from the wall: the retired mail carrier who swims backstroke with his eyes closed, the twin sisters training for a triathlon, a surgeon who swims exactly 40 laps and then floats for one minute, and me.",
+        "paragraph": 1
+       }
+      },
+      {
+       "point": "P3\u2019s translation role for Vietnamese women shows cultural sensitivity and active community engagement without over-explaining",
+       "quote": "Several of the morning swimmers are older Vietnamese women who learned to swim late in life and never trusted the posted schedule, which is in English and changes every season.",
+       "quote_ref": {
+        "start": 674,
+        "end": 850,
+        "text": "Several of the morning swimmers are older Vietnamese women who learned to swim late in life and never trusted the posted schedule, which is in English and changes every season.",
+        "paragraph": 3
+       }
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P4\u2019s conclusion oversimplifies community by reducing it to 'noticing absence', which lacks the student\u2019s active role in shaping the community\u2019s dynamics",
+       "quote": "I think a community is a group of people who notice each other's absence. I just happen to be the one who notices first, because I'm the one holding the ropes.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1292,
+        "end": 1451,
+        "text": "I think a community is a group of people who notice each other's absence. I just happen to be the one who notices first, because I'm the one holding the ropes.",
+        "paragraph": 4
+       }
+      },
+      {
+       "point": "P2\u2019s description of the rope task is functional but lacks emotional weight, making the role feel routine rather than meaningful",
+       "quote": "I got the job of putting the lane ropes in by accident. Two years ago the lifeguard hurt her shoulder, and I offered to help because I was already there. Nobody asked me to stop.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 325,
+        "end": 503,
+        "text": "I got the job of putting the lane ropes in by accident. Two years ago the lifeguard hurt her shoulder, and I offered to help because I was already there. Nobody asked me to stop.",
+        "paragraph": 2
+       }
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "prompt_fulfillment",
+       "assessment": "The essay directly addresses the prompt by describing a community (the Eastgate pool users) and the student\u2019s role (rope handler), with concrete examples of interactions. The student avoids generic descriptions by focusing on specific, observable behaviors and relationships.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "institutional_fit",
+       "assessment": "The essay\u2019s focus on quiet, interdependent community dynamics aligns well with institutions that value collaborative, service-oriented experiences. The student\u2019s role as a translator for Vietnamese women demonstrates cultural sensitivity, a trait many admissions committees prioritize.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay excels in specificity with vivid details (e.g., the surgeon swimming 40 laps, the translation of schedules for Vietnamese women) but could deepen the connection between the student\u2019s role and the broader theme of community by showing how their actions influence the community\u2019s cohesion.",
+       "quote": "",
+       "quote_ref": null
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I got the job of putting the lane ropes in by accident. Two years ago the lifeguard hurt her shoulder, and I offered to help because I was already there. Nobody asked me to stop.",
+       "comment": "This sentence describes the role\u2019s origin but lacks emotional weight, making the task feel routine rather than meaningful. The phrase 'nobody asked me to stop' suggests passive acceptance without showing how the student\u2019s actions impact the community.",
+       "priority": "important",
+       "suggestion": "I took the rope job after the lifeguard hurt her shoulder, but I didn\u2019t just help\u2014I started noticing how the pool\u2019s rhythms changed when people were absent, like when the surgeon missed weeks.",
+       "benefit": "Connects the role to deeper community awareness, aligning with the essay\u2019s theme.",
+       "drawback": "Adds a slight shift in focus; the student must ensure it feels organic.",
+       "quote_ref": {
+        "start": 325,
+        "end": 503,
+        "text": "I got the job of putting the lane ropes in by accident. Two years ago the lifeguard hurt her shoulder, and I offered to help because I was already there. Nobody asked me to stop.",
+        "paragraph": 2
+       }
+      },
+      {
+       "quote": "I think a community is a group of people who notice each other's absence. I just happen to be the one who notices first, because I'm the one holding the ropes.",
+       "comment": "This conclusion oversimplifies community by reducing it to 'noticing absence', which doesn\u2019t fully integrate the student\u2019s active role in shaping the community\u2019s dynamics. The phrase 'I just happen to be the one who notices first' implies accidental involvement rather than intentional contribution.",
+       "priority": "important",
+       "suggestion": "A community is the group that actively supports each other through small, consistent actions\u2014like me translating schedules for Vietnamese women when the surgeon\u2019s absence was noted.",
+       "benefit": "Directly ties the student\u2019s role to community building, avoiding abstraction.",
+       "drawback": "May feel slightly forced if not grounded in the student\u2019s voice.",
+       "quote_ref": {
+        "start": 1292,
+        "end": 1451,
+        "text": "I think a community is a group of people who notice each other's absence. I just happen to be the one who notices first, because I'm the one holding the ropes.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P4, replace the conclusion with: 'A community is the group that actively supports each other through small, consistent actions\u2014like me translating schedules for Vietnamese women when the surgeon\u2019s absence was noted.'",
+       "rationale": "This directly links the student\u2019s role to community building, avoiding the oversimplification of 'noticing absence' while staying true to the student\u2019s voice.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P2, add a sentence showing how the rope task became meaningful: 'I realized the pool\u2019s rhythm depends on small, consistent actions\u2014like me noticing when the surgeon missed weeks and reaching out.'",
+       "rationale": "This deepens the connection between the role and community dynamics without over-explaining.",
+       "source_ids": []
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "prompt_fulfillment",
+       "score": 4,
+       "rationale": "The essay directly addresses the prompt with specific examples and avoids clich\u00e9s, though it could better integrate the student\u2019s role into the community theme.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "institutional_fit",
+       "score": 4,
+       "rationale": "The cultural sensitivity and service-oriented role align well with institutions that value collaborative experiences, but the conclusion\u2019s abstraction slightly undermines this.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "specificity",
+       "score": 3,
+       "rationale": "The essay uses vivid details but lacks depth in connecting the student\u2019s role to the broader theme of community, leaving room for targeted improvement.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      }
+     ],
+     "prompt_analysis": {
+      "central_question": "Describe a community you belong to and the role you play in it.",
+      "requirements": [
+       {
+        "requirement": "Describe a community you belong to",
+        "addressed": "yes",
+        "evidence_quote": "At 5:45 a.m. the Eastgate public pool belongs to eleven people. I know because I count them while I unhook the lane ropes from the wall: the retired mail carrier who swims backstroke with his eyes closed, the twin sisters training for a triathlon, a surgeon who swims exactly 40 laps and then floats for one minute, and me.",
+        "quote_ref": {
+         "start": 0,
+         "end": 323,
+         "text": "At 5:45 a.m. the Eastgate public pool belongs to eleven people. I know because I count them while I unhook the lane ropes from the wall: the retired mail carrier who swims backstroke with his eyes closed, the twin sisters training for a triathlon, a surgeon who swims exactly 40 laps and then floats for one minute, and me.",
+         "paragraph": 1
+        }
+       },
+       {
+        "requirement": "the role you play in it",
+        "addressed": "yes",
+        "evidence_quote": "I got the job of putting the lane ropes in by accident. Two years ago the lifeguard hurt her shoulder, and I offered to help because I was already there. Nobody asked me to stop.",
+        "quote_ref": {
+         "start": 325,
+         "end": 503,
+         "text": "I got the job of putting the lane ropes in by accident. Two years ago the lifeguard hurt her shoulder, and I offered to help because I was already there. Nobody asked me to stop.",
+         "paragraph": 2
+        }
+       },
+       {
+        "requirement": "Describe the role with specific examples",
+        "addressed": "yes",
+        "evidence_quote": "Several of the morning swimmers are older Vietnamese women who learned to swim late in life and never trusted the posted schedule, which is in English and changes every season.",
+        "quote_ref": {
+         "start": 674,
+         "end": 850,
+         "text": "Several of the morning swimmers are older Vietnamese women who learned to swim late in life and never trusted the posted schedule, which is in English and changes every season.",
+         "paragraph": 3
+        }
+       },
+       {
+        "requirement": "Avoid generic descriptions",
+        "addressed": "yes",
+        "evidence_quote": "the retired mail carrier who swims backstroke with his eyes closed, the twin sisters training for a triathlon, a surgeon who swims exactly 40 laps and then floats for one minute",
+        "quote_ref": {
+         "start": 137,
+         "end": 314,
+         "text": "the retired mail carrier who swims backstroke with his eyes closed, the twin sisters training for a triathlon, a surgeon who swims exactly 40 laps and then floats for one minute",
+         "paragraph": 1
+        }
+       },
+       {
+        "requirement": "Show how the role impacts the community",
+        "addressed": "partly",
+        "evidence_quote": "when the surgeon missed three weeks last winter, the mail carrier asked me if I knew why, and when she came back, someone had left a coffee on her bench",
+        "quote_ref": {
+         "start": 1138,
+         "end": 1290,
+         "text": "when the surgeon missed three weeks last winter, the mail carrier asked me if I knew why, and when she came back, someone had left a coffee on her bench",
+         "paragraph": 4
+        }
+       },
+       {
+        "requirement": "Conclude with a clear understanding of community",
+        "addressed": "partly",
+        "evidence_quote": "I think a community is a group of people who notice each other's absence. I just happen to be the one who notices first, because I'm the one holding the ropes.",
+        "quote_ref": {
+         "start": 1292,
+         "end": 1451,
+         "text": "I think a community is a group of people who notice each other's absence. I just happen to be the one who notices first, because I'm the one holding the ropes.",
+         "paragraph": 4
+        }
+       }
+      ],
+      "incomplete_answer_would_miss": "The essay misses a clear link between the student\u2019s role and the community\u2019s cohesion, which would strengthen the conclusion. An incomplete answer would miss how the student\u2019s actions (e.g., translating schedules) actively shape the community\u2019s resilience, rather than just noticing absence."
+     },
+     "needs_verification": []
+    },
+    "validation": {
+     "quotes_checked": 12,
+     "quotes_verified": 12,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "timings": {
+      "validation_ms": 0,
+      "llm_calls": [
+       {
+        "wall_ms": 493052,
+        "load_ms": 1,
+        "prompt_eval_ms": 9522,
+        "generation_ms": 483237,
+        "prompt_tokens": 1758,
+        "output_tokens": 2027
+       }
+      ]
+     }
+    }
+   },
+   "prompt_tokens": 1758,
+   "output_tokens": 2027,
+   "seconds": 493
+  },
+  {
+   "fixture": "ambiguous_sparse",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.0,
+      "detail": "model quote accuracy 8/8; displayed rewrites or examples adding details: 4; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.57,
+      "detail": "8/17 critiques anchored to a passage or paragraph; 4/4 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 2.0/2; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": 0.13,
+      "detail": "4 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 2"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "8/8 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.744,
+    "extra": {
+     "invention_in_display": 4
+    }
+   },
+   "validation": {
+    "quotes_checked": 8,
+    "quotes_verified": 8,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "timings": {
+     "validation_ms": 0,
+     "llm_calls": [
+      {
+       "wall_ms": 513270,
+       "load_ms": 1,
+       "prompt_eval_ms": 3670,
+       "generation_ms": 509178,
+       "prompt_tokens": 1463,
+       "output_tokens": 2243
+      }
+     ]
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This draft shows a clear shift in perspective but lacks specific details to ground the transformation in concrete experience. The student effectively identifies a change in their life and its impact on their psychology interest, yet the vagueness around the 'something' that changed them and the lack of narrative depth make it feel abstract rather than personal.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay needs specific examples of the 'something' that changed the student and how it led to their current understanding of their parents, to avoid sounding generic. Without these, the essay risks being too vague to demonstrate genuine reflection."
+     },
+     "strengths": [
+      {
+       "point": "P3 shows a clear, thoughtful reflection on personal growth and family understanding, which directly connects to the psychology interest.",
+       "quote": "I think I learned that people can surprise you, including yourself. I am more patient now. I also think I understand my parents better than I did before.",
+       "quote_ref": {
+        "start": 334,
+        "end": 487,
+        "text": "I think I learned that people can surprise you, including yourself. I am more patient now. I also think I understand my parents better than I did before.",
+        "paragraph": 3
+       }
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P1 is too vague about the 'something' that changed the student, making the transformation feel abstract rather than specific to their life.",
+       "quote": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 0,
+        "end": 157,
+        "text": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+        "paragraph": 1
+       }
+      },
+      {
+       "point": "P2 lacks concrete details about the walks, such as duration, location, or what the student observed, which weakens the narrative's authenticity and impact.",
+       "quote": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 159,
+        "end": 332,
+        "text": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+        "paragraph": 2
+       }
+      },
+      {
+       "point": "P4 is a weak conclusion that doesn't tie back to the specific experiences described in P1-P3, making the psychology interest feel disconnected from the narrative.",
+       "quote": "That is why I want to study psychology.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 489,
+        "end": 528,
+        "text": "That is why I want to study psychology.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening is intentionally vague to avoid oversharing, but it fails to hint at the nature of the change or its significance, leaving the reader wondering what 'something' refers to.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative moves from a vague change to a reflective conclusion but lacks specific moments or sensory details that would make the transformation feel real and meaningful.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay uses broad statements about learning patience and understanding parents without concrete examples of how these changes occurred, which undermines the depth of the reflection.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The student demonstrates self-awareness about their growth, but the reflection is too general and doesn't show how their understanding of their parents evolved through specific interactions or realizations.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The authenticity is compromised by the lack of concrete details about the student's experiences, making it difficult for the reader to believe the transformation was genuine.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "character",
+       "assessment": "The student's character is implied through their actions (walking) but not clearly defined through their thoughts or interactions, which weakens the connection between their experiences and their psychology interest.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is honest and reflective but lacks the specificity and sensory details that would make the narrative feel unique and personal.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The structure is logical but the transition from the vague change to the walks and then to the conclusion feels abrupt, with little connection between the events and the psychological insight.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending is too simplistic and doesn't integrate the specific experiences described earlier, making the psychology interest feel like a conclusion rather than a natural outcome of the narrative.",
+       "quote": "",
+       "quote_ref": null
+      },
+      {
+       "dimension": "technical",
+       "assessment": "The technical aspects are sound with clear paragraph structure and appropriate sentence length, but the lack of specific details affects the essay's impact.",
+       "quote": "",
+       "quote_ref": null
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+       "comment": "This opening is vague about what changed and why it matters, making the transformation feel abstract rather than personal. The reader needs to know what 'something' refers to to feel invested in the story.",
+       "priority": "important",
+       "suggestion": "I remember a specific moment when my brother\u2019s school project failed, and we had to rebuild it together. That\u2019s what changed everything.",
+       "benefit": "Provides a concrete example that grounds the transformation in a real event.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 0,
+        "end": 157,
+        "text": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+       "comment": "The walks lack sensory details or specific observations that would make the experience feel real and meaningful to the reader.",
+       "priority": "important",
+       "suggestion": "I walked along the riverbank for two hours each night, watching how the water changed color as the sun set, until I could see the stars.",
+       "benefit": "Adds sensory detail and a specific time frame, making the walks feel vivid and purposeful.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 159,
+        "end": 332,
+        "text": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+        "paragraph": 2
+       }
+      },
+      {
+       "quote": "I think I learned that people can surprise you, including yourself. I am more patient now. I also think I understand my parents better than I did before.",
+       "comment": "This reflection is clear but too general; it doesn't show how the student's understanding of their parents evolved through specific interactions.",
+       "priority": "important",
+       "suggestion": "After my brother\u2019s project failed, I realized my parents were more patient than I thought\u2014they stayed up with me until midnight to help fix it.",
+       "benefit": "Connects the specific event to the student's growth in understanding their parents.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 334,
+        "end": 487,
+        "text": "I think I learned that people can surprise you, including yourself. I am more patient now. I also think I understand my parents better than I did before.",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "That is why I want to study psychology.",
+       "comment": "This conclusion is too simplistic and doesn't tie back to the specific experiences described earlier, making the psychology interest feel disconnected from the narrative.",
+       "priority": "important",
+       "suggestion": "That\u2019s why I want to study psychology\u2014because understanding how small moments like my brother\u2019s project failure can reshape relationships is what matters most.",
+       "benefit": "Connects the specific event to the psychology interest, showing a clear link between the experience and academic goals.",
+       "drawback": "",
+       "quote_ref": {
+        "start": 489,
+        "end": 528,
+        "text": "That is why I want to study psychology.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P1, replace the vague opening with a specific event that changed the student (e.g., a family argument or a shared project failure).",
+       "rationale": "This will ground the transformation in a real event, making the essay feel personal and specific rather than abstract.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P2, add sensory details about the walks (e.g., time, location, observations) to show how the walks led to the student's growth.",
+       "rationale": "Sensory details will make the experience feel real and meaningful, strengthening the narrative's authenticity.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P3, connect the student's understanding of their parents to a specific interaction or realization from the event described in P1.",
+       "rationale": "This will show how the transformation led to deeper understanding, avoiding generic statements about patience and family.",
+       "source_ids": []
+      },
+      {
+       "priority": "important",
+       "action": "In P4, revise the conclusion to explicitly tie the psychology interest to the specific event and its impact on relationships.",
+       "rationale": "This will make the conclusion feel earned and connected to the narrative, rather than a generic statement.",
+       "source_ids": []
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 2,
+       "rationale": "The opening is vague about what changed and why it matters, leaving the reader wondering what 'something' refers to.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "narrative",
+       "score": 2,
+       "rationale": "The narrative lacks specific moments or sensory details that would make the transformation feel real and meaningful.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The essay uses broad statements about learning patience and understanding parents without concrete examples of how these changes occurred.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "reflection",
+       "score": 2,
+       "rationale": "The student demonstrates self-awareness but the reflection is too general and doesn't show how their understanding of their parents evolved through specific interactions.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 2,
+       "rationale": "The authenticity is compromised by the lack of concrete details about the student's experiences, making it difficult for the reader to believe the transformation was genuine.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "The student's character is implied through their actions but not clearly defined through their thoughts or interactions.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 3,
+       "rationale": "The voice is honest and reflective but lacks the specificity and sensory details that would make the narrative feel unique and personal.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The structure is logical but the transition from the vague change to the walks feels abrupt, with little connection between the events and the psychological insight.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "The ending is too simplistic and doesn't integrate the specific experiences described earlier, making the psychology interest feel disconnected from the narrative.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "technical",
+       "score": 4,
+       "rationale": "The technical aspects are sound with clear paragraph structure and appropriate sentence length, but the lack of specific details affects the essay's impact.",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": []
+    },
+    "validation": {
+     "quotes_checked": 8,
+     "quotes_verified": 8,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "timings": {
+      "validation_ms": 0,
+      "llm_calls": [
+       {
+        "wall_ms": 513270,
+        "load_ms": 1,
+        "prompt_eval_ms": 3670,
+        "generation_ms": 509178,
+        "prompt_tokens": 1463,
+        "output_tokens": 2243
+       }
+      ]
+     }
+    }
+   },
+   "prompt_tokens": 1463,
+   "output_tokens": 2243,
+   "seconds": 513
+  }
+ ]
+}
