@@ -11,12 +11,12 @@ The goal: the owner only supplies raw books, articles and accepted essays; every
 | Area | State | Evidence |
 |---|---|---|
 | **Send files page.** Drop books, articles, photos, ZIPs or accepted essays; no forms | Done | `tests/test_supply.py`; Playwright; desktop and phone screenshots checked by eye |
-| **Reading.** Every source is read from start to end and turned into lessons, with rules that reject invented, copied or repeated ones | Built; full-book run in progress | `tests/test_supply.py`. A whole public-domain book is being read on the test server; the first passages produced sensible lessons |
+| **Reading.** Every source is read from start to end and turned into lessons, with rules that reject invented, copied or repeated ones | Done | `tests/test_supply.py`; a whole public-domain book read by the real model on the test server: 5 lessons in use, none outdated. A real student review then used four of its passages and one of its lessons |
 | **Accepted essays.** Split, cleaned of contact details, studied for ten techniques, counted; private unless the writer agreed | Done | 4 fictional essays in one file on the test server: 3 lessons, each with a true count ("Seen in 3 of 4…"). Another run covered all 8 eval essays |
-| **Students first.** A review interrupts reading, which resumes afterwards; work also survives restarts and a stopped model server | Done | `test_reading_waits_for_reviews_and_survives_a_missing_model`; model server stopped and restarted on the test server |
+| **Students first.** A review interrupts reading, which resumes afterwards; work also survives restarts and a stopped model server | Done | `test_reading_waits_for_reviews_and_survives_a_missing_model`. On the test server, a review started within 2 seconds while a book was being read, and reading resumed after the model server was restarted |
 | **PostgreSQL holds everything**, including the original files, vectors (pgvector), full-text search and the work queue | Done | Fast suite passes on PostgreSQL 16; the test server ran PostgreSQL 17 |
 | **Upgrading an older database** keeps its data | Done | `tests/test_migration.py` (SQLite). An older PostgreSQL database with data was not tried |
-| **One-command server**: Docker image, HTTPS, install, update | Done, on a test machine | Installed from a fresh clone; ran again as an update with data and secrets unchanged |
+| **One-command server**: Docker image, HTTPS, install, update | Done, on a test machine | Installed from a fresh clone; ran again as an update, including to newer versions, with data and secrets unchanged |
 | **Backup and restore** | Done | A backup from one test server was restored on another; counts matched, sign-in and search worked, reading resumed |
 | **Installable app**, offline page, privacy page | Done | `e2e/mobile.spec.ts`: Chrome reports no install errors, the offline page appears, and nothing private is kept on the device |
 | **Play Store** | Prepared only | The site can prove ownership to Android, and has the privacy and deletion pages. No Android package has been built or submitted |
@@ -26,12 +26,15 @@ The goal: the owner only supplies raw books, articles and accepted essays; every
 - Uploads over 10 MB hung forever behind the website's proxy. A 60 MB ZIP now takes under a second locally.
 - If the model server stopped during work, files were marked failed for good. They now wait and carry on.
 - The first full read of a 1918 style guide put outdated rules into use, such as "hyphenate *to-day*". Spelling, punctuation and usage rules are now discarded, those sections are skipped, and the book was read again to check.
+- The model runner kept up to 8 GB of past prompts in memory. That would have crashed the recommended 8 GB server, and it left students' essays in memory. It is now off. With the model limited to 5.5 GB of memory, half a book was read without running out.
+- Reviews could look up a book's spelling lists and licence text. They no longer do.
 - The rules that check lessons were then too strict and threw away good advice from a short article. They now also compare meaning, with a threshold measured on real lessons.
 
 **Not tested in this phase**
 - A real server on the internet with a public certificate and domain. The test used the same installer and containers on this machine, with a locally trusted certificate.
 - Docker's own install script, ARM servers, and a hosted PostgreSQL.
 - Real published books. Only a public-domain one (Strunk, *The Elements of Style*), short test files and fictional essays were used. No comparison has been run yet of review quality with and without a supplied library.
+- A server with only 8 GB in total. The model alone was held to 5.5 GB on a larger machine.
 - Several students at once on a small server. Reviews run one at a time, so they will queue.
 
 ## Phase 2: review intelligence
@@ -120,7 +123,7 @@ Phase 3, on the final code:
 | Backend, fast, SQLite | **120 passed, 1 skipped** | The skipped test needs PostgreSQL |
 | Backend, fast, PostgreSQL 16 | **121 passed** | Runs on the migrated schema |
 | Backend, slow real-model test | **1 passed** | A real qwen3:1.7b review with a prompt-injection attempt |
-| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (6.8 min) | Includes sending files, a real reading, a real review, data isolation, app install and offline page. Run before the last change to the lesson rules, which are covered by the suites above |
+| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (7.4 min) | Includes sending files, a real reading, a real review, data isolation, app install and offline page |
 | TypeScript, production build, static preview build | pass | |
 | `deploy/install.sh`: fresh clone, re-run, update to a newer version | pass | On this machine, with a locally trusted certificate |
 | `deploy/backup.sh` and restore onto another server | pass | |
