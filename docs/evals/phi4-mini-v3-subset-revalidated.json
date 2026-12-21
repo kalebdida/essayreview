@@ -1,0 +1,1334 @@
+{
+ "summary": {
+  "model": "phi4-mini",
+  "date": "2026-12-21T14:41+00:00",
+  "fixtures": 4,
+  "completed": 4,
+  "overall": 0.822,
+  "by_dimension": {
+   "grounding": 0.98,
+   "specificity": 0.83,
+   "accuracy": 0.93,
+   "strength_recognition": 0.75,
+   "voice_preservation": 0.8,
+   "reflection": 0.75,
+   "structure": 0.5,
+   "grammar": 0.86,
+   "prompt_fit": null,
+   "actionability": 0.95
+  },
+  "quote_accuracy": 0.97,
+  "mean_seconds": 256,
+  "label": "v3-subset",
+  "revalidated": true,
+  "rescored": "2026-12-21T14:41+00:00"
+ },
+ "runs": [
+  {
+   "fixture": "strong_ps",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 8/8; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 1.0,
+      "detail": "9/9 critiques anchored to a passage or paragraph; 3/3 recommendations free of stock phrasing; validator dropped 1 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 0/0; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "3/3 expected strengths; 2 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "strong reflection recognised; score 3"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "7/7 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 1.0,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 8,
+    "quotes_verified": 8,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 1,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 0,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "timings": {
+     "text_stats_ms": 5,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6875,
+      "user": 3430
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 405472,
+       "load_ms": 68440,
+       "prompt_eval_ms": 24261,
+       "generation_ms": 312694,
+       "prompt_tokens": 2286,
+       "output_tokens": 1567
+      }
+     ],
+     "validation_ms": 23
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "The essay presents a reflective and insightful narrative about the author's evolving understanding of storytelling and human connection. It effectively balances personal anecdotes with broader reflections on listening and observation. However, there are opportunities to enhance specificity and narrative flow for greater impact.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay is insightful but could benefit from more specific details and tighter narrative transitions to enhance clarity and engagement."
+     },
+     "strengths": [
+      {
+       "point": "The student effectively uses personal anecdotes to illustrate broader reflections on storytelling and human connection.",
+       "quote": "So I started asking. Not dramatically. I just stopped filling the silence at the counter with my own guesses. When Mr. Abara brought in his late wife's tablecloths every Sunday and washed them even though they were clean, I didn't invent a reason. I asked about the pattern. He told me she had embroidered the corners during the winter he was unemployed, one corner a month, and that washing them was the only chore of hers he had learned to do. He talked for twenty minutes. The dryer buzzed twice before either of us noticed.",
+       "quote_ref": {
+        "start": 1403,
+        "end": 1930,
+        "text": "So I started asking. Not dramatically. I just stopped filling the silence at the counter with my own guesses. When Mr. Abara brought in his late wife's tablecloths every Sunday and washed them even though they were clean, I didn't invent a reason. I asked about the pattern. He told me she had embroidered the corners during the winter he was unemployed, one corner a month, and that washing them was the only chore of hers he had learned to do. He talked for twenty minutes. The dryer buzzed twice before either of us noticed.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The student demonstrates a clear understanding of the importance of listening and asking questions over making assumptions.",
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+       "quote_ref": {
+        "start": 1932,
+        "end": 2225,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+        "paragraph": 6
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The essay occasionally lacks specific details that could enhance the reader's connection to the anecdotes.",
+       "quote": "When I was nine, I started writing stories about the owners. Delphine was a spy. The mitten belonged to a girl who had walked to school alone for the first time. I kept the stories in a composition notebook with a cracked green cover, and I read them to my little brother while the dryers turned, because the laundromat was the only place our family was ever all together on a weeknight.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 314,
+        "end": 701,
+        "text": "When I was nine, I started writing stories about the owners. Delphine was a spy. The mitten belonged to a girl who had walked to school alone for the first time. I kept the stories in a composition notebook with a cracked green cover, and I read them to my little brother while the dryers turned, because the laundromat was the only place our family was ever all together on a weeknight.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "narrative",
+       "assessment": "P2 is engaging but could benefit from more specific details to enhance reader connection.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "P4 offers a profound reflection but lacks specific examples to illustrate the point.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "P1 and P3 could use more specific details to strengthen the anecdotes.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "Transitions between P3 and P4 could be improved for a smoother narrative flow.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "When I was nine, I started writing stories about the owners. Delphine was a spy. The mitten belonged to a girl who had walked to school alone for the first time. I kept the stories in a composition notebook with a cracked green cover, and I read them to my little brother while the dryers turned, because the laundromat was the only place our family was ever all together on a weeknight.",
+       "observation": "General anecdote presented.",
+       "effect": "Lacks specific details that could enhance reader connection.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "What specific details did you notice about Delphine or the girl who walked to school alone?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "General anecdote presented. Lacks specific details that could enhance reader connection.",
+       "quote_ref": {
+        "start": 314,
+        "end": 701,
+        "text": "When I was nine, I started writing stories about the owners. Delphine was a spy. The mitten belonged to a girl who had walked to school alone for the first time. I kept the stories in a composition notebook with a cracked green cover, and I read them to my little brother while the dryers turned, because the laundromat was the only place our family was ever all together on a weeknight.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "So I started asking. Not dramatically. I just stopped filling the silence at the counter with my own guesses. When Mr. Abara brought in his late wife's tablecloths every Sunday and washed them even though they were clean, I didn't invent a reason. I asked about the pattern. He told me she had embroidered the corners during the winter he was unemployed, one corner a month, and that washing them was the only chore of hers he had learned to do. He talked for twenty minutes. The dryer buzzed twice before either of us noticed.",
+       "observation": "Effective use of personal anecdote to illustrate broader reflections.",
+       "effect": "Engages the reader with a relatable story.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "What specific details did you notice about Mr. Abara's wife or the tablecloths?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Effective use of personal anecdote to illustrate broader reflections. Engages the reader with a relatable story.",
+       "quote_ref": {
+        "start": 1403,
+        "end": 1930,
+        "text": "So I started asking. Not dramatically. I just stopped filling the silence at the counter with my own guesses. When Mr. Abara brought in his late wife's tablecloths every Sunday and washed them even though they were clean, I didn't invent a reason. I asked about the pattern. He told me she had embroidered the corners during the winter he was unemployed, one corner a month, and that washing them was the only chore of hers he had learned to do. He talked for twenty minutes. The dryer buzzed twice before either of us noticed.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+       "observation": "Clear and insightful reflection on the importance of listening and asking questions.",
+       "effect": "Demonstrates personal growth and understanding.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "Can you provide a specific example of how asking a question changed your understanding of someone?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Clear and insightful reflection on the importance of listening and asking questions. Demonstrates personal growth and understanding.",
+       "quote_ref": {
+        "start": 1932,
+        "end": 2225,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way.",
+        "paragraph": 6
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "The drawer is still there. Last month a woman came in looking for a single earring, a small silver moon. We didn't have it. She laughed and said she had probably lost it years ago and just wanted an excuse to check. I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+       "observation": "Effective use of a contemporary anecdote to illustrate the essay's main point.",
+       "effect": "Engages the reader with a relatable story.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "Can you provide more specific details about the interaction with the woman?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "Effective use of a contemporary anecdote to illustrate the essay's main point. Engages the reader with a relatable story.",
+       "quote_ref": {
+        "start": 2476,
+        "end": 2808,
+        "text": "The drawer is still there. Last month a woman came in looking for a single earring, a small silver moon. We didn't have it. She laughed and said she had probably lost it years ago and just wanted an excuse to check. I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P1, add specific details about the mitten and the girl who walked to school alone.",
+       "rationale": "Enhances reader connection and strengthens the anecdote.",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "In P3, provide a specific example of how asking a question changed your understanding of someone.",
+       "rationale": "Supports the reflection with a concrete example.",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "Improve transitions between P2, P3, and P4 for a smoother narrative flow.",
+       "rationale": "Enhances coherence and narrative flow.",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "narrative",
+       "score": 3,
+       "rationale": "P2 is engaging but could benefit from more specific details to enhance reader connection.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "reflection",
+       "score": 3,
+       "rationale": "P4 offers a profound reflection but lacks specific examples to illustrate the point.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "P1 and P3 could use more specific details to strengthen the anecdotes.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "structure",
+       "score": 2,
+       "rationale": "Transitions between P3 and P4 could be improved for a smoother narrative flow.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 8,
+     "quotes_verified": 8,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 1,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 0,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "timings": {
+      "text_stats_ms": 5,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6875,
+       "user": 3430
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 405472,
+        "load_ms": 68440,
+        "prompt_eval_ms": 24261,
+        "generation_ms": 312694,
+        "prompt_tokens": 2286,
+        "output_tokens": 1567
+       }
+      ],
+      "validation_ms": 23
+     }
+    }
+   },
+   "prompt_tokens": 2286,
+   "output_tokens": 1567,
+   "rag": false,
+   "sources": [],
+   "seconds": 406
+  },
+  {
+   "fixture": "generic_ps",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 6/6; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.62,
+      "detail": "4/5 critiques anchored to a passage or paragraph; 1/3 recommendations free of stock phrasing; validator dropped 1 generic"
+     },
+     "accuracy": {
+      "score": 0.89,
+      "detail": "expected issues found 2.0/3; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "2 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 3"
+     },
+     "structure": {
+      "score": 0.0,
+      "detail": "structure not assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.8,
+      "detail": "4/5 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.789,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 6,
+    "quotes_verified": 6,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 1,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 0,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "suggestions_normalized": 1,
+    "timings": {
+     "text_stats_ms": 2,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6875,
+      "user": 2362
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 171557,
+       "load_ms": 1,
+       "prompt_eval_ms": 7261,
+       "generation_ms": 163998,
+       "prompt_tokens": 2043,
+       "output_tokens": 851
+      }
+     ],
+     "validation_ms": 7
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "The essay shows a clear passion for helping others and reflects on a rewarding experience at the hospital. However, it relies on overused phrases and could improve in specificity and originality. The narrative is generally coherent, but there are opportunities to enhance reflection and voice.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay needs refinement in specificity and originality to strengthen its impact."
+     },
+     "strengths": [
+      {
+       "point": "The student demonstrates a genuine passion for helping others, as expressed in [P1].",
+       "quote": "Ever since I was young, I have always been passionate about helping others.",
+       "quote_ref": {
+        "start": 0,
+        "end": 75,
+        "text": "Ever since I was young, I have always been passionate about helping others.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The student effectively reflects on the impact of their volunteer experience, as seen in [P5].",
+       "quote": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+       "quote_ref": {
+        "start": 1329,
+        "end": 1425,
+        "text": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The essay uses overused phrases such as 'Ever since I was young' and 'I have always been passionate,' which weaken its originality.",
+       "quote": "Ever since I was young, I have always been passionate about helping others.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 0,
+        "end": 75,
+        "text": "Ever since I was young, I have always been passionate about helping others.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "reflection",
+       "assessment": "In [P3], the student reflects on the impact of listening to a patient's story, but could provide more specific examples or insights to deepen the reflection.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The student's voice is consistent but could be more distinctive and unique to stand out.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "Ever since I was young, I have always been passionate about helping others.",
+       "observation": "The phrase 'Ever since I was young' is overused and lacks originality.",
+       "effect": "It may come across as clich\u00e9 to the reader.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "",
+       "benefit": "optional",
+       "drawback": "optional",
+       "comment": "The phrase 'Ever since I was young' is overused and lacks originality. It may come across as clich\u00e9 to the reader.",
+       "quote_ref": {
+        "start": 0,
+        "end": 75,
+        "text": "Ever since I was young, I have always been passionate about helping others.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "One day, there was a patient who was feeling very sad. I sat with them and listened to their story.",
+       "observation": "The passage lacks specific details about the patient's story or the student's interaction.",
+       "effect": "It may not fully engage the reader or convey the depth of the experience.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "Can you recall a particular moment that was especially impactful during your conversation with the patient?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "The passage lacks specific details about the patient's story or the student's interaction. It may not fully engage the reader or convey the depth of the experience.",
+       "quote_ref": {
+        "start": 548,
+        "end": 647,
+        "text": "One day, there was a patient who was feeling very sad. I sat with them and listened to their story.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In [P1], replace 'Ever since I was young' with a more specific and original statement about when and how the student became passionate about helping others.",
+       "rationale": "This will add originality and specificity to the essay.",
+       "source_ids": [],
+       "confidence": "medium"
+      },
+      {
+       "priority": "important",
+       "action": "In [P3], provide more specific details about the patient's story or the student's interaction to enhance reflection and engagement.",
+       "rationale": "This will help the reader connect with the student's experience and understand its impact.",
+       "source_ids": [],
+       "confidence": "medium"
+      },
+      {
+       "priority": "important",
+       "action": "In [P5], consider adding a unique insight or personal reflection that goes beyond the general themes of compassion, responsibility, and stepping outside comfort zones.",
+       "rationale": "This will further develop the student's voice and make the essay more distinctive.",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "reflection",
+       "score": 3,
+       "rationale": "In [P3], the student reflects on the impact of listening to a patient's story, but could provide more specific examples or insights to deepen the reflection.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 3,
+       "rationale": "The student's voice is consistent but could be more distinctive and unique to stand out.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 6,
+     "quotes_verified": 6,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 1,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 0,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "suggestions_normalized": 1,
+     "timings": {
+      "text_stats_ms": 2,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6875,
+       "user": 2362
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 171557,
+        "load_ms": 1,
+        "prompt_eval_ms": 7261,
+        "generation_ms": 163998,
+        "prompt_tokens": 2043,
+        "output_tokens": 851
+       }
+      ],
+      "validation_ms": 7
+     }
+    }
+   },
+   "prompt_tokens": 2043,
+   "output_tokens": 851,
+   "rag": false,
+   "sources": [],
+   "seconds": 172
+  },
+  {
+   "fixture": "grammar_weak_ideas",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.92,
+      "detail": "model quote accuracy 12/13; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 1.0,
+      "detail": "8/8 critiques anchored to a passage or paragraph; 2/2 recommendations free of stock phrasing; validator dropped 1 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 1.0/1; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 0.0,
+      "detail": "0/1 expected strengths; 2 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": 0.8,
+      "detail": "3 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 0.0,
+      "detail": "reflection NOT discussed"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 0.44,
+      "detail": "caught 4/9 planted errors; 6 corrections shown"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "5/5 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.684,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 13,
+    "quotes_verified": 12,
+    "quotes_removed": [
+     "wasn't"
+    ],
+    "items_dropped": 1,
+    "source_ids_removed": [],
+    "generic_dropped": 1,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 0,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "analyses_anchored": 3,
+    "rule_corrections_added": 1,
+    "timings": {
+     "text_stats_ms": 2,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6875,
+      "user": 2794
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 294532,
+       "load_ms": 1,
+       "prompt_eval_ms": 7442,
+       "generation_ms": 287048,
+       "prompt_tokens": 2172,
+       "output_tokens": 1420
+      }
+     ],
+     "validation_ms": 12
+    },
+    "malformed_dropped": 2
+   },
+   "output": {
+    "result": {
+     "verdict": "The essay effectively conveys a personal anecdote that illustrates a broader point about community and resource sharing. However, there are a few grammatical errors and stylistic inconsistencies that need to be addressed to improve clarity and readability. The narrative is engaging, but some sentences could be restructured for better flow and impact.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay contains a few grammatical errors and some awkward phrasing that need correction. Additionally, the narrative could benefit from more precise language and varied sentence structure to enhance readability."
+     },
+     "strengths": [
+      {
+       "point": "The student effectively uses a personal anecdote to illustrate a broader societal issue.",
+       "quote": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing.",
+       "quote_ref": {
+        "start": 1531,
+        "end": 1640,
+        "text": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The narrative is engaging and effectively conveys the student's experiences.",
+       "quote": "In my apartment building their are forty two units and only one working bike pump.",
+       "quote_ref": {
+        "start": 0,
+        "end": 82,
+        "text": "In my apartment building their are forty two units and only one working bike pump.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The essay contains several grammatical errors and awkward phrasing.",
+       "quote": "It hangs on a hook in the laundry room and everyone call it The Pump like it is a person.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 83,
+        "end": 172,
+        "text": "It hangs on a hook in the laundry room and everyone call it The Pump like it is a person.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "narrative",
+       "assessment": "P2, 'I fixed The Pump with a valve I took off a broken air mattress.' - The narrative is engaging but somewhat awkward. Consider simplifying the sentence for better readability.",
+       "quote": "I fixed The Pump with a valve I took off a broken air mattress.",
+       "score": 3,
+       "quote_ref": {
+        "start": 309,
+        "end": 372,
+        "text": "I fixed The Pump with a valve I took off a broken air mattress.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "P3, 'In the first week we had a socket set, two drills, a sewing machine, a ladder, and a glue gun that Mr. Haddad insisted was ",
+       "quote": "In the first week we had a socket set, two drills, a sewing machine, a ladder, and a glue gun that Mr. Haddad insisted was",
+       "score": 2,
+       "quote_ref": {
+        "start": 998,
+        "end": 1120,
+        "text": "In the first week we had a socket set, two drills, a sewing machine, a ladder, and a glue gun that Mr. Haddad insisted was",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "P4, 'Its got sixty one tools in it.' - The use of 'Its' instead of 'It's' detracts from the authenticity. Correct to 'It's got sixty one tools in it.'",
+       "quote": "Its got sixty one tools in it.",
+       "score": 4,
+       "quote_ref": {
+        "start": 1203,
+        "end": 1233,
+        "text": "Its got sixty one tools in it.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "Automated mechanics flags: 'would of' should be 'would have', 'their are' where 'there' is meant, 'wasn't' missing apostrophe, 'Its got' where 'it's' (it is / it has) may be meant, 'forty two' needs a hyphen, 'sixty one' needs a hyphen.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "It hangs on a hook in the laundry room and everyone call it The Pump like it is a person.",
+       "observation": "This sentence is awkwardly structured.",
+       "effect": "It may confuse the reader.",
+       "priority": "important",
+       "suggestion": "It hangs on a hook in the laundry room, and everyone calls it 'The Pump' as if it were a person.",
+       "question": "",
+       "benefit": "This revision clarifies the sentence structure.",
+       "drawback": "This revision maintains the original meaning.",
+       "comment": "This sentence is awkwardly structured. It may confuse the reader.",
+       "quote_ref": {
+        "start": 83,
+        "end": 172,
+        "text": "It hangs on a hook in the laundry room and everyone call it The Pump like it is a person.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I fixed The Pump with a valve I took off a broken air mattress.",
+       "observation": "The sentence is awkwardly structured.",
+       "effect": "It may confuse the reader.",
+       "priority": "important",
+       "suggestion": "I fixed 'The Pump' with a valve I took off a broken air mattress.",
+       "question": "",
+       "benefit": "This revision clarifies the sentence structure.",
+       "drawback": "This revision maintains the original meaning.",
+       "comment": "The sentence is awkwardly structured. It may confuse the reader.",
+       "quote_ref": {
+        "start": 309,
+        "end": 372,
+        "text": "I fixed The Pump with a valve I took off a broken air mattress.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "Its got sixty one tools in it.",
+       "observation": "Incorrect use of 'Its' instead of 'It's'.",
+       "effect": "It detracts from the authenticity of the writing.",
+       "priority": "important",
+       "suggestion": "It's got sixty one tools in it.",
+       "question": "",
+       "benefit": "This correction improves the authenticity of the writing.",
+       "drawback": "This correction maintains the original meaning.",
+       "comment": "Incorrect use of 'Its' instead of 'It's'. It detracts from the authenticity of the writing.",
+       "quote_ref": {
+        "start": 1203,
+        "end": 1233,
+        "text": "Its got sixty one tools in it.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [
+      {
+       "quote": "their are",
+       "corrected": "there is",
+       "explanation": "Correcting subject-verb agreement error.",
+       "quote_ref": {
+        "start": 25,
+        "end": 34,
+        "text": "their are",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Adding missing hyphen.",
+       "quote_ref": {
+        "start": 35,
+        "end": 44,
+        "text": "forty two",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "wasnt",
+       "corrected": "wasn't",
+       "explanation": "Missing apostrophe (wasn't).",
+       "quote_ref": {
+        "start": 746,
+        "end": 751,
+        "text": "wasnt",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "Its got",
+       "corrected": "It's got",
+       "explanation": "Correcting common contraction error.",
+       "quote_ref": {
+        "start": 1203,
+        "end": 1210,
+        "text": "Its got",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "sixty one",
+       "corrected": "sixty-one",
+       "explanation": "Adding missing hyphen.",
+       "quote_ref": {
+        "start": 1211,
+        "end": 1220,
+        "text": "sixty one",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "would of",
+       "corrected": "would have",
+       "explanation": "Correcting common contraction error.",
+       "quote_ref": {
+        "start": 1406,
+        "end": 1414,
+        "text": "would of",
+        "paragraph": 4
+       }
+      }
+     ],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P2, rephrase 'I fixed The Pump with a valve I took off a broken air mattress.' to 'I fixed 'The Pump' with a valve I took off a broken air mattress.'",
+       "rationale": "This revision clarifies the sentence structure and improves readability.",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "In P4, correct 'Its got sixty one tools in it.' to 'It's got sixty one tools in it.'",
+       "rationale": "This correction improves the authenticity of the writing.",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "narrative",
+       "score": 3,
+       "rationale": "P2, 'I fixed The Pump with a valve I took off a broken air mattress.' - The narrative is engaging but somewhat awkward. Consider simplifying the sentence for better readability.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "P3, 'In the first week we had a socket set, two drills, a sewing machine, a ladder, and a glue gun that Mr. Haddad insisted was ",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 4,
+       "rationale": "P4, 'Its got sixty one tools in it.' - The use of 'Its' instead of 'It's' detracts from the authenticity. Correct to 'It's got sixty one tools in it.'",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "technical",
+       "score": 2,
+       "rationale": "Automated mechanics flags: 'would of' should be 'would have', 'their are' where 'there' is meant, 'wasn't' missing apostrophe, 'Its got' where 'it's' (it is / it has) may be meant, 'forty two' needs a hyphen, 'sixty one' needs a hyphen.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 13,
+     "quotes_verified": 12,
+     "quotes_removed": [
+      "wasn't"
+     ],
+     "items_dropped": 1,
+     "source_ids_removed": [],
+     "generic_dropped": 1,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 0,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "analyses_anchored": 3,
+     "rule_corrections_added": 1,
+     "timings": {
+      "text_stats_ms": 2,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6875,
+       "user": 2794
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 294532,
+        "load_ms": 1,
+        "prompt_eval_ms": 7442,
+        "generation_ms": 287048,
+        "prompt_tokens": 2172,
+        "output_tokens": 1420
+       }
+      ],
+      "validation_ms": 12
+     },
+     "malformed_dropped": 2
+    }
+   },
+   "prompt_tokens": 2172,
+   "output_tokens": 1420,
+   "rag": false,
+   "sources": [],
+   "seconds": 295
+  },
+  {
+   "fixture": "ambiguous_sparse",
+   "mode": "comprehensive",
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 6/6; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 2 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.7,
+      "detail": "6/7 critiques anchored to a passage or paragraph; 1/3 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.83,
+      "detail": "expected issues found 1.0/2; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "2 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 3"
+     },
+     "structure": {
+      "score": 0.0,
+      "detail": "structure not assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "5/5 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.816,
+    "extra": {
+     "invention_in_display": 0
+    }
+   },
+   "validation": {
+    "quotes_checked": 6,
+    "quotes_verified": 6,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 2,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "timings": {
+     "text_stats_ms": 0,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 6875,
+      "user": 1086
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 152194,
+       "load_ms": 1,
+       "prompt_eval_ms": 2790,
+       "generation_ms": 149147,
+       "prompt_tokens": 1777,
+       "output_tokens": 857
+      }
+     ],
+     "validation_ms": 3
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "The essay is underdeveloped and lacks depth. It needs more detail and reflection to effectively convey the student's experiences and motivations.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay is too brief and lacks specific examples and reflection."
+     },
+     "strengths": [
+      {
+       "point": "The student has identified a personal growth moment from their summer before tenth grade.",
+       "quote": "Something changed the summer before tenth grade.",
+       "quote_ref": {
+        "start": 0,
+        "end": 48,
+        "text": "Something changed the summer before tenth grade.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "The student has a clear motivation for studying psychology.",
+       "quote": "That is why I want to study psychology.",
+       "quote_ref": {
+        "start": 489,
+        "end": 528,
+        "text": "That is why I want to study psychology.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The essay lacks detail and reflection in P1 and P2.",
+       "quote": "I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 49,
+        "end": 157,
+        "text": "I don't talk about it much, and I'm not going to go into all of it here. My family was different after that.",
+        "paragraph": 1
+       },
+       "confidence": "medium"
+      },
+      {
+       "point": "The essay lacks detail and reflection in P2.",
+       "quote": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 159,
+        "end": 332,
+        "text": "For a while I didn't really do anything. Then I started going on long walks in the evenings. I didn't have a destination. I just walked until it got dark and then came home.",
+        "paragraph": 2
+       },
+       "confidence": "medium"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "reflection",
+       "assessment": "P3 is a functional reflection but lacks depth and connection to P1 and P2.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "P1 and P2 are underdeveloped narratives that need more detail and reflection.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay lacks specificity in describing the changes in the family and the walks.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I think I learned that people can surprise you, including yourself.",
+       "observation": "The passage states a general reflection without specific examples.",
+       "effect": "The reader may find it too vague and lacking in impact.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "Can you describe a specific moment when you were surprised by someone or something?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "The passage states a general reflection without specific examples. The reader may find it too vague and lacking in impact.",
+       "quote_ref": {
+        "start": 334,
+        "end": 401,
+        "text": "I think I learned that people can surprise you, including yourself.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I am more patient now.",
+       "observation": "The passage states a general reflection without specific examples.",
+       "effect": "The reader may find it too vague and lacking in impact.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "Can you describe a specific situation where your patience helped you understand someone better?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "The passage states a general reflection without specific examples. The reader may find it too vague and lacking in impact.",
+       "quote_ref": {
+        "start": 402,
+        "end": 424,
+        "text": "I am more patient now.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P1, add more detail about what changed in the family and why it was significant.",
+       "rationale": "This would provide a clearer context for the student's personal growth.",
+       "source_ids": [],
+       "confidence": "medium"
+      },
+      {
+       "priority": "important",
+       "action": "In P2, describe what you were thinking or feeling during the long walks.",
+       "rationale": "This would add more depth and reflection to the narrative.",
+       "source_ids": [],
+       "confidence": "medium"
+      },
+      {
+       "priority": "important",
+       "action": "In P3, connect the personal growth to the experiences in P1 and P2.",
+       "rationale": "This would create a more cohesive and reflective essay.",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "reflection",
+       "score": 3,
+       "rationale": "P3 is a functional reflection but lacks depth and connection to P1 and P2.",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "narrative",
+       "score": 2,
+       "rationale": "P1 and P2 are underdeveloped narratives that need more detail and reflection.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The essay lacks specificity in describing the changes in the family and the walks.",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 6,
+     "quotes_verified": 6,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 2,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "timings": {
+      "text_stats_ms": 0,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 6875,
+       "user": 1086
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 152194,
+        "load_ms": 1,
+        "prompt_eval_ms": 2790,
+        "generation_ms": 149147,
+        "prompt_tokens": 1777,
+        "output_tokens": 857
+       }
+      ],
+      "validation_ms": 3
+     }
+    }
+   },
+   "prompt_tokens": 1777,
+   "output_tokens": 857,
+   "rag": false,
+   "sources": [],
+   "seconds": 152
+  }
+ ]
+}

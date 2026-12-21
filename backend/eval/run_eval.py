@@ -278,7 +278,8 @@ async def main():
                 res, st = validate_report(ReviewReport.model_validate(x["output"]["result"]), f["text"],
                                           {s["id"] for s in x.get("sources", [])}, context=ctx)
                 res["uncertain"] = kept_uncertain + res.get("uncertain", [])
-                from app.analysis.engine import add_rule_corrections
+                from app.analysis.engine import add_rule_corrections, tidy_report
+                tidy_report(res, MODES[x["mode"]], st)
                 from app.analysis.text_stats import analyze
                 add_rule_corrections(res, f["text"], analyze(f["text"])["mechanics"], MODES[x["mode"]], st)
                 x["output"]["result"] = res

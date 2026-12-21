@@ -347,3 +347,22 @@ def test_rule_corrections_fill_gaps_the_model_left_without_duplicating():
     none = {"corrections": []}
     add_rule_corrections(none, text, mech, MODES["structural"], {})
     assert none["corrections"] == []  # modes that give no corrections get none
+
+
+def test_leaked_schema_fragments_and_off_mode_dimensions_are_removed():
+    from app.analysis.engine import tidy_report
+    result = {"recommendations": [
+        {"action": "In P3, correct 'a glue gun that Mr. Haddad insisted was 'scores': 2", "rationale": "", "priority": "important"},
+        {"action": "In P3, correct 'a glue gun that Mr. Haddad insisted was ''", "rationale": "", "priority": "important"},
+        {"action": "In P4, end on what you now do when a neighbour knocks.", "rationale": "Shows the change.", "priority": "important"}],
+        "analyses": [{"dimension": "transition", "assessment": "a"}, {"dimension": "Grammar and punctuation", "assessment": "b"},
+                     {"dimension": "structure", "assessment": "c"}, {"dimension": "weather", "assessment": "d"}],
+        "scores": [{"dimension": "prompt fulfillment", "score": 3}]}
+    stats = {}
+    tidy_report(result, MODES["comprehensive"], stats)
+    assert [r["action"][:5] for r in result["recommendations"]] == ["In P4"] and stats["malformed_dropped"] == 2
+    assert [a["dimension"] for a in result["analyses"]] == ["structure", "technical"]  # duplicate structure and unknown dropped
+    assert result["scores"] == [] and stats["off_mode_dimensions"] == 3
+    pc = {"scores": [{"dimension": "prompt fulfillment", "score": 3}], "analyses": []}
+    tidy_report(pc, MODES["prompt_compliance"], {})
+    assert pc["scores"][0]["dimension"] == "prompt_fulfillment"

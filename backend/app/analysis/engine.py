@@ -437,6 +437,44 @@ def _progress_reporter(progress, mode: dict, attempt: int):
     return report
 
 
+# Fragments of the JSON schema leaking into prose ("...insisted was 'scores': 2"), or advice cut off at an empty quote.
+LEAK_RE = re.compile(r"""['"]\w+['"]\s*:\s*[\[{\d'"]|(?:''|"")\s*$|\{\s*['"]\w+""")
+DIM_ALIASES = {"grammar": "technical", "grammar and punctuation": "technical", "mechanics": "technical", "conventions": "technical",
+               "transition": "structure", "transitions": "structure", "organization": "structure", "organisation": "structure",
+               "flow": "structure", "conclusion": "ending", "introduction": "opening", "hook": "opening", "detail": "specificity",
+               "details": "specificity", "insight": "reflection", "conciseness": "concision", "style": "voice"}
+
+
+def tidy_report(result: dict, mode: dict, stats: dict) -> None:
+    """Drop items with leaked schema fragments; keep analyses and scores to the mode's own dimensions (mapping near-synonyms)."""
+    dropped = 0
+    for key, fields in (("recommendations", ("action", "rationale")), ("weaknesses", ("point",)), ("strengths", ("point",)),
+                        ("line_comments", ("comment", "observation", "effect", "suggestion", "question"))):
+        keep = []
+        for item in result.get(key) or []:
+            if any(LEAK_RE.search(item.get(f) or "") for f in fields):
+                dropped += 1
+                continue
+            keep.append(item)
+        result[key] = keep
+    if dropped:
+        stats["malformed_dropped"] = dropped
+    dims = set(mode["dims"])
+    for key in ("analyses", "scores"):
+        keep, seen = [], set()
+        for a in result.get(key) or []:
+            d = (a.get("dimension") or "").strip().lower().replace("_", " ")
+            d = d if d in dims else DIM_ALIASES.get(d, d)
+            d = d.replace(" ", "_") if d.replace(" ", "_") in dims else d
+            if d not in dims or d in seen:
+                stats["off_mode_dimensions"] = stats.get("off_mode_dimensions", 0) + 1
+                continue
+            a["dimension"] = d
+            seen.add(d)
+            keep.append(a)
+        result[key] = keep
+
+
 def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: dict, stats: dict) -> None:
     """Add unambiguous mechanical fixes the model missed (would of, alot, missing apostrophes, compound numbers).
 
@@ -545,6 +583,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     context = " ".join(filter(None, [essay.prompt, essay.institution, getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
                                      getattr(essay, "research_notes", "")]))
     result, vstats = validate_report(report, text, allowed, context)
+    tidy_report(result, m, vstats)
     add_rule_corrections(result, text, stats.get("mechanics", []), m, vstats)
     _cap(result, m, vstats)
     timings["validation_ms"] = _ms(t)
