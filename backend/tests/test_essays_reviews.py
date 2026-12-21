@@ -97,7 +97,7 @@ def test_validation_enforces_specificity():
         "weaknesses": [{"point": "Add more detail.", "quote": "", "priority": "important"},
                        {"point": "In P2, 'I learned a lot' names a lesson without showing it.", "quote": "[P2] I learned a lot.", "priority": "critical"}],
         "line_comments": [{"quote": "I learned a lot.", "comment": "Be more specific here."},
-                          {"quote": "I learned a lot.", "comment": "'learned a lot' is a summary; end on what you now do differently in the kitchen."},
+                          {"quote": "I learned a lot.", "comment": "'learned a lot' is a summary; end on what you now do differently when you cook."},
                           {"quote": "I learned a lot.", "comment": "This closing line summarises instead of showing what the rice taught you."}],
         "corrections": [], "recommendations": [{"action": "Rewrite the final sentence of P2 around one concrete change in your behaviour."}]})
     out, stats = validate_report(rep, text, set())
@@ -106,7 +106,7 @@ def test_validation_enforces_specificity():
     w = out["weaknesses"][0]
     assert w["quote"] == "I learned a lot." and w["quote_ref"]["paragraph"] == 2
     # the vague line comment is dropped and the duplicate span is collapsed
-    assert len(out["line_comments"]) == 1 and "kitchen" in out["line_comments"][0]["comment"]
+    assert len(out["line_comments"]) == 1 and "when you cook" in out["line_comments"][0]["observation"]
     assert stats["generic_dropped"] == 2 and stats["duplicates_dropped"] == 1
 
 

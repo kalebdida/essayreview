@@ -4,6 +4,8 @@ Usage (from backend/):
   python -m eval.run_eval --model qwen3:4b                         # full suite (fixtures/suite.json)
   python -m eval.run_eval --model qwen3:1.7b --only strong_ps,generic_ps
   python -m eval.run_eval --model qwen3:4b --mode grammar --only grammar_weak_ideas
+  python -m eval.run_eval --model qwen3:4b --rag --label with-kb   # same, retrieving from your knowledge base
+  python -m eval.run_eval --resume data/evals/<file>.json ...      # continue an interrupted run
   python -m eval.run_eval --rescore data/evals/<file>.json         # re-score stored outputs without a model
 
 Writes data/evals/<timestamp>-<model>.json with the full validated output of every review, so results can be
@@ -23,7 +25,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from app.analysis.engine import VAGUE_RE, run_review
-from app.analysis.grounding import adds_unsupported_detail, content_words, invented_names, vocab
+from app.analysis.grounding import adds_unsupported_detail, content_words, invented_names, invented_referents, strip_invented_examples, vocab
 from app.config import get_settings
 
 FIX = Path(__file__).parent / "fixtures" / "suite.json"
@@ -75,10 +77,12 @@ def score(fx: dict, out: dict) -> dict:
         displayed_text.append((c["corrected"], c["quote"]))
     invented = [s for s, q in displayed_text if adds_unsupported_detail(s, q, text, ctx)[0]]
     commentary = " ".join(t for t, _, _ in critiques(r)) + " " + " ".join(s["point"] for s in r.get("strengths", []))
-    names = invented_names(commentary, text, ctx)
+    commentary += " " + " ".join(c.get("question") or "" for c in r.get("line_comments", []))
+    names = invented_names(commentary, text, ctx) + invented_referents(commentary, text, ctx)
+    invented += [t for t, _, _ in critiques(r) if strip_invented_examples(t, text, ctx)[1]]
     raw_acc = qv / qc if qc else 1.0
     dims["grounding"] = {"score": round(raw_acc * (0 if invented else 1) * (1 if not names else 0.5), 2),
-                         "detail": f"model quote accuracy {qv}/{qc}; displayed rewrites adding details: {len(invented)}; names not in essay: {names}; "
+                         "detail": f"model quote accuracy {qv}/{qc}; displayed rewrites or examples adding details: {len(invented)}; people/names not in essay: {names}; "
                                    f"withheld by validator: {v.get('suggestions_withheld', 0)} rewrites, {v.get('misquotes_dropped', 0)} misquotes, {v.get('low_confidence', 0)} low-confidence"}
 
     # 2. Specificity: displayed critiques anchored to a verified passage or a paragraph, and free of stock phrasing.
@@ -244,6 +248,7 @@ async def main():
     ap.add_argument("--only", default=None, help="comma-separated fixture ids")
     ap.add_argument("--label", default="")
     ap.add_argument("--rescore", default=None, help="re-score a stored results file (no model calls)")
+    ap.add_argument("--rag", action="store_true", help="retrieve from the knowledge base in MARGIN_DATABASE_URL, as a live review does")
     ap.add_argument("--resume", default=None, help="continue a results file, skipping fixtures already in it")
     a = ap.parse_args()
     fixtures = {f["id"]: f for f in json.loads(FIX.read_text())}
@@ -268,6 +273,11 @@ async def main():
         d.mkdir(parents=True, exist_ok=True)
         path = d / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{a.model.replace(':', '_')}{'-' + a.label if a.label else ''}.json"
     done = {x["fixture"] for x in runs}
+    retrieve = None
+    if a.rag:
+        from app.db import SessionLocal
+        from app.knowledge.retrieve import make_review_retriever
+        retrieve = make_review_retriever(SessionLocal())
 
     def save():  # written after every essay so an interruption loses at most one run
         path.write_text(json.dumps({"summary": summarise(runs, a.model) | {"label": a.label}, "runs": runs}, indent=1))
@@ -281,9 +291,10 @@ async def main():
         t0 = time.time()
         x = {"fixture": fid, "mode": mode}
         try:
-            out = await run_review(essay=essay, text=fx["text"], mode=mode, model=a.model)
+            out = await run_review(essay=essay, text=fx["text"], mode=mode, model=a.model, retrieve=retrieve)
             x |= {"scores": score(fx, out), "validation": out["validation"], "output": {"result": out["result"], "validation": out["validation"]},
-                  "prompt_tokens": out["prompt_tokens"], "output_tokens": out["output_tokens"]}
+                  "prompt_tokens": out["prompt_tokens"], "output_tokens": out["output_tokens"],
+                  "rag": bool(retrieve), "sources": [{k: v for k, v in src.items() if k in ("id", "title", "section")} for src in out.get("sources", [])]}
         except Exception as e:  # noqa: BLE001
             x |= {"error": f"{type(e).__name__}: {str(e)[:300]}"}
         x["seconds"] = round(time.time() - t0)

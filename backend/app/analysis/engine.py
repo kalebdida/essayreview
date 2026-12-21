@@ -143,10 +143,11 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     context: other student-written text (prompt, institution, notes) whose names are not invented.
     Items that survive get confidence "high" or "medium". Items with low confidence are moved to
     result["uncertain"] so they are never presented as authoritative."""
-    from .grounding import (adds_unsupported_detail, correction_is_minimal, fix_paragraph_ref, inner_quotes, invented_names, misquotes)
+    from .grounding import (adds_unsupported_detail, correction_is_minimal, fix_paragraph_ref, inner_quotes, invented_names, invented_referents,
+                            misquotes, strip_invented_examples)
     from .prompts import strip_labels
     stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": [], "generic_dropped": 0,
-             "duplicates_dropped": 0, "suggestions_withheld": 0, "questions_dropped": 0, "corrections_rejected": 0, "misquotes_dropped": 0,
+             "duplicates_dropped": 0, "suggestions_withheld": 0, "questions_dropped": 0, "examples_withheld": 0, "corrections_rejected": 0, "misquotes_dropped": 0,
              "paragraph_refs_corrected": 0, "low_confidence": 0}
 
     paras = paragraphs(text)
@@ -170,11 +171,17 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         """Confidence for a piece of commentary; 'drop' when it puts words in the student's mouth."""
         if misquotes(commentary, text):
             return "drop", ["quotes words that are not in your essay"], commentary
+        commentary, n_ex = strip_invented_examples(commentary, text, context)
+        stats["examples_withheld"] = stats.get("examples_withheld", 0) + n_ex
         conf, reasons = "high", []
         names = invented_names(commentary, text, context)
         if names:
             conf = "low"
             reasons.append("mentions " + ", ".join(names[:3]) + ", which does not appear in your essay")
+        refs_ = invented_referents(commentary, text, context)
+        if refs_:
+            conf = "low"
+            reasons.append("refers to " + ", ".join(f"a {r}" for r in refs_[:3]) + ", which your essay doesn't mention")
         fixed, st = fix_paragraph_ref(commentary, (ref or {}).get("paragraph") if ref else None, n_paras)
         if st == "corrected":
             stats["paragraph_refs_corrected"] += 1
@@ -286,7 +293,8 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
                 item["suggestion"], item["benefit"], item["drawback"] = "", "", ""
                 if not item.get("question"):
                     item["question"] = GENERIC_QUESTION
-        if item.get("question") and (invented_names(item["question"], text, context) or misquotes(item["question"], text)):
+        if item.get("question") and (invented_names(item["question"], text, context) or invented_referents(item["question"], text, context)
+                                     or misquotes(item["question"], text)):
             stats["questions_dropped"] += 1
             item["question"] = GENERIC_QUESTION if item.get("withheld_suggestion") else ""
         actionable = item.get("suggestion", "") or item.get("question", "")

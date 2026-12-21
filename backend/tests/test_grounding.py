@@ -214,3 +214,40 @@ def test_common_errors_are_flagged(text, issue):
 def test_common_error_flags_skip_correct_usage():
     clean = "Its handle broke. Their car is red. It took forty-two tries. I would have gone. The dog wagged its tail; there are three."
     assert analyze(clean)["mechanics"] == []
+
+
+SPARSE = ("Something changed the summer before tenth grade. My family was different after that.\n\n"
+          "Then I started going on long walks in the evenings.\n\nI am more patient now.\n\nThat is why I want to study psychology.")
+
+
+def test_question_presupposing_a_person_not_in_the_essay_is_dropped():
+    # A real failure: the model asked about "the patient" in an essay with no patient ("patient" there is an adjective).
+    rep = base_report(line_comments=[{"quote": "Then I started going on long walks in the evenings.", "observation": "P2 says the walks happened but not what they did for you.",
+                                      "effect": "The turn to psychology feels unexplained.", "priority": "important", "suggestion": "",
+                                      "question": "What did the patient actually say to you?"}])
+    out, stats = validate_report(rep, SPARSE, set())
+    assert "patient" not in (out["line_comments"][0].get("question") or "")
+    assert stats["questions_dropped"] == 1
+
+
+def test_recommendation_example_that_invents_an_event_is_removed():
+    # A real failure: "e.g., 'One evening, I saw a child struggling with a toy...'" in an essay with no such moment.
+    rep = base_report(recommendations=[{"action": "In P2, add a specific moment from the walk that led to insight (e.g., 'One evening, I saw a child struggling with a toy and realized how patience helps')",
+                                        "rationale": "Shows the change instead of stating it.", "priority": "important", "source_ids": []}])
+    out, stats = validate_report(rep, SPARSE, set())
+    assert out["recommendations"][0]["action"] == "In P2, add a specific moment from the walk that led to insight"
+    assert stats["examples_withheld"] == 1
+
+
+def test_examples_built_from_the_students_words_are_kept():
+    rep = base_report(recommendations=[{"action": "In P2, end on the walks themselves, e.g. 'I walked until it got dark.'",
+                                        "rationale": "", "priority": "optional", "source_ids": []}])
+    out, stats = validate_report(rep, SPARSE + " I walked until it got dark.", set())
+    assert "I walked until it got dark" in out["recommendations"][0]["action"] and stats["examples_withheld"] == 0
+
+
+def test_people_the_essay_mentions_are_not_flagged():
+    from app.analysis.grounding import invented_referents
+    assert invented_referents("Ask what the patient said.", "The patient in room four never spoke.") == []
+    assert invented_referents("What did your coach say?", "Mom drove me to practice.") == ["coach"]
+    assert invented_referents("Name the field you want.", "I like biology.") == []

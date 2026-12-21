@@ -165,3 +165,61 @@ def fix_paragraph_ref(text: str, correct: int | None, n_paragraphs: int) -> tupl
             return PARA_REF_RE.sub(f"P{correct}", text), "corrected"
         return text, "mismatch"  # may legitimately point elsewhere ("this repeats P1"); lowers confidence only
     return text, "ok"
+
+
+# People and places a reviewer might presuppose ("the patient", "your coach"). Mentioning one the student never wrote
+# about invents part of their life. Kept to concrete, rarely figurative nouns.
+REFERENT_NOUNS = set("""patient doctor nurse surgeon teacher coach mentor tutor mother mom mum father dad brother sister sibling
+grandmother grandma grandfather grandpa aunt uncle cousin friend classmate teammate boss manager customer client child kid baby
+toddler neighbor neighbour stranger counselor principal professor therapist priest pastor rabbi imam dog cat puppy kitten
+hospital clinic kitchen church mosque temple synagogue beach laboratory library restaurant farm garage gym classroom hotel
+airport mountain lake ocean village""".split())
+
+
+AMBIGUOUS_REFERENTS = ("patient",)
+
+
+def invented_referents(commentary: str, essay: str, extra_context: str = "") -> list[str]:
+    """People or places named in commentary that the essay (and the student's own metadata) never mention."""
+    ref = (essay or "") + "\n" + (extra_context or "")
+    ev = vocab(ref)
+    # Words that are also adjectives ("I am more patient now") count as a person only after a determiner or as a plural.
+    for w in AMBIGUOUS_REFERENTS:
+        if not re.search(rf"\b(the|a|an|my|our|his|her|their|this|that|each|every|one|another)\s+{w}\b|\b{w}s\b", ref, re.I):
+            ev.discard(_stem(w))
+    found = []
+    for w in re.findall(r"[A-Za-z]+", commentary or ""):
+        lw = w.lower()
+        base = lw[:-1] if lw.endswith("s") and lw[:-1] in REFERENT_NOUNS else lw
+        if base in REFERENT_NOUNS and _stem(base) not in ev and _stem(lw) not in ev and base not in found:
+            found.append(base)
+    return found
+
+
+def strip_invented_examples(commentary: str, essay: str, extra_context: str = "") -> tuple[str, int]:
+    """Remove proposed example wording ("e.g. 'One evening I saw...'") that supplies events the essay doesn't contain.
+
+    The advice around it stays; only the made-up example goes."""
+    out, removed = commentary or "", 0
+    for q, proposed in inner_quotes(out):
+        if not proposed:
+            continue
+        d = new_details(q, essay, extra_context)
+        if not (d["names"] or d["numbers"] or (len(d["new_words"]) >= 3 and d["new_ratio"] > 0.35)):
+            continue
+        i = out.find(q)
+        if i < 0:
+            continue
+        j = i + len(q) + 1  # past the closing quote mark
+        open_paren = out.rfind("(", 0, i)
+        close_paren = out.find(")", j - 1)
+        if open_paren != -1 and close_paren != -1 and i - open_paren <= 40 and "(" not in out[open_paren + 1:i] and ")" not in out[open_paren:i]:
+            a, b = open_paren, close_paren + 1
+        else:
+            lead = re.search(r"[,;:]?\s*(\(?e\.g\.,?|for example,?|such as|like|something like|for instance,?)\s*[\"“'‘]?$", out[max(0, i - 40):i], re.I)
+            a = max(0, i - 40) + lead.start() if lead else i - 1
+            b = j
+        out = (out[:a].rstrip() + " " + out[b:].lstrip()).strip()
+        out = re.sub(r"\s+([,.;:!?])", r"\1", re.sub(r"\s{2,}", " ", out))
+        removed += 1
+    return out, removed

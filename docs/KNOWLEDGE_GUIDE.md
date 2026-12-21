@@ -39,4 +39,20 @@ Add essays only with permission. Select text to annotate it as effective, ineffe
 Edit any module's Markdown body, mistakes, exercises, examples and quiz. Add suggested reading only from verified sources.
 
 ## How retrieval uses your content
-For each review, MARGIN builds a focused query from the review mode, the essay category and the essay's opening. It retrieves the top four chunks with hybrid semantic plus BM25 search, plus up to four approved Principle Cards, and passes only those to the model, labelled `S1…`/`P…`. The model may cite them only by id, and invalid ids are stripped. The whole knowledge base is never sent.
+For each review, MARGIN builds a focused query from the review mode, the essay category and the essay's opening. It retrieves the top four chunks with hybrid semantic plus BM25 search, plus up to four approved Principle Cards, and passes only those to the model, labelled `S1…` (sources) and `C…` (Principle Cards, so they can't be confused with the `[P#]` paragraph labels). The model may cite them only by id, and invalid ids are stripped. The whole knowledge base is never sent.
+
+## Before and after adding resources: measure it
+Adding resources should make reviews better, but it is still worth checking. The evaluation suite can run with and without retrieval on the same eight fictional essays:
+
+```bash
+cd backend
+python -m eval.run_eval --model qwen3:4b --label no-kb                # baseline: no retrieval
+python -m eval.run_eval --model qwen3:4b --rag --label with-kb        # retrieves from backend/data/margin.db
+python -m eval.report data/evals/*-no-kb.json data/evals/*-with-kb.json
+```
+
+Each run stores which sources were retrieved for every essay, so you can see whether the right material was found. A full run takes about an hour on a 4-core CPU.
+
+**What to expect.** Retrieved excerpts add up to roughly 1,000–1,500 prompt tokens per review. That adds about 5–15 seconds of prompt reading on CPU, plus slightly slower writing because the context is longer. Generation still dominates, so a review should take seconds, not minutes, longer (see [PERFORMANCE.md](PERFORMANCE.md)).
+
+**What helps most.** Short, well-sectioned guidance with clear headings (one idea per section) retrieves better than long narrative chapters. Approved Principle Cards are the most reliable way to steer reviews, because they're short, structured, and you've checked them.
