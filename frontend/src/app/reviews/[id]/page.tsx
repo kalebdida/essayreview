@@ -404,6 +404,8 @@ export default function ReviewReport() {
                 {v.suggestions_withheld ? ` ${v.suggestions_withheld} rewrite(s) held back for adding details you didn't write.` : ""}
                 {v.corrections_rejected ? ` ${v.corrections_rejected} "correction(s)" rejected for rewriting rather than fixing.` : ""}
                 {v.misquotes_dropped ? ` ${v.misquotes_dropped} note(s) dropped for misquoting you.` : ""}
+                {v.examples_withheld ? ` ${v.examples_withheld} made-up example(s) removed from advice.` : ""}
+                {v.questions_dropped ? ` ${v.questions_dropped} question(s) removed for assuming things your essay doesn't say.` : ""}
                 {` Model ${r.model}${r.duration_ms ? `, ${Math.round(r.duration_ms / 1000)}s` : ""}. Reviewed the version saved when the review started.`}</span></p>
           </div>
           <div className="relative h-[260px] lg:h-[320px] print:hidden" role="img" aria-label={`Readiness: ${rd.label}. ${counts.strength} strengths, ${counts.issue + counts.line} issues and line notes.`}>
