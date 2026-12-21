@@ -25,6 +25,17 @@ export function diffWords(a: string, b: string): Part[] {
 
 export function Diff({ a, b, className }: { a: string; b: string; className?: string }) {
   const parts = React.useMemo(() => diffWords(a, b), [a, b]);
+  const same = parts.filter((p) => p.op === "same").reduce((n, p) => n + p.t.replace(/\s/g, "").length, 0);
+  const total = Math.max(a.replace(/\s/g, "").length, b.replace(/\s/g, "").length, 1);
+  if (same / total < 0.5) {
+    // Mostly rewritten: an interleaved diff would be noise, so show before and after.
+    return (
+      <div className={className}>
+        <p className="text-ink-3 line-through decoration-margin/60"><span className="mr-2 inline-block align-middle font-sans text-[11px] font-bold not-italic text-margin">Before</span>{a}</p>
+        <p className="mt-2 text-sage"><span className="mr-2 inline-block align-middle font-sans text-[11px] font-bold not-italic text-sage">After</span>{b}</p>
+      </div>
+    );
+  }
   return (
     <p className={className}>
       {parts.map((p, i) => p.op === "same" ? <span key={i}>{p.t}</span> :

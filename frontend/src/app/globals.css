@@ -49,7 +49,6 @@
 html { background: var(--color-paper); color: var(--color-ink); color-scheme: dark; }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-optical-sizing: auto; }
 ::selection { background: var(--color-hi); color: var(--color-paper); }
-body > * { position: relative; z-index: 1; }
 
 /* Scrollbars in ink */
 * { scrollbar-width: thin; scrollbar-color: var(--color-rule) transparent; }

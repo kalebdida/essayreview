@@ -1,13 +1,13 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileText, FolderKanban, GraduationCap, LayoutDashboard, Library, LogOut, Menu, Settings, Shield, X } from "lucide-react";
+import { ChevronDown, FileText, FolderKanban, GraduationCap, LayoutDashboard, Library, LogOut, Menu, Settings, Shield, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { cn } from "@/lib/api";
 import { useRequireAuth } from "./auth";
-import { Spinner } from "./ui";
+import { Dot, Spinner } from "./ui";
 
 export const InkField = dynamic(() => import("./three/ink-field"), { ssr: false });
 
@@ -16,20 +16,20 @@ export function Logo({ className }: { className?: string }) {
     <Link href="/" className={cn("group inline-flex items-center gap-2 font-display text-[1.35rem] font-extrabold tracking-[-.03em]", className)} aria-label="MARGIN AI home">
       <span className="relative">
         <span className="relative z-10">margin</span>
-        <span className="absolute -inset-x-1 bottom-[.12em] z-0 h-[.42em] origin-left scale-x-100 rounded-sm bg-hi/90 transition-transform duration-500 group-hover:scale-x-[1.12]" />
+        <span className="absolute -inset-x-1 bottom-[.12em] z-0 h-[.42em] origin-left rounded-sm bg-hi/90 transition-transform duration-500 group-hover:scale-x-[1.12]" />
       </span>
       <span className="rounded-md border border-hi/50 px-1.5 py-px text-[10px] font-bold tracking-normal text-hi">AI</span>
     </Link>
   );
 }
 
+/* Each destination has its own highlighter colour, used for its dot and its active pill. */
 const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/essays", label: "Essays", icon: FileText },
-  { href: "/projects", label: "Applications", icon: FolderKanban },
-  { href: "/academy", label: "Writing Academy", icon: GraduationCap },
-  { href: "/library", label: "Library", icon: Library },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, color: "#ffe14d" },
+  { href: "/essays", label: "Essays", icon: FileText, color: "#ff6fae" },
+  { href: "/projects", label: "Applications", icon: FolderKanban, color: "#7cc4ff" },
+  { href: "/academy", label: "Academy", icon: GraduationCap, color: "#5fe8b5" },
+  { href: "/library", label: "Library", icon: Library, color: "#ffa34d" },
 ];
 const ADMIN_NAV = [
   ["/admin", "Overview"], ["/admin/knowledge", "Knowledge base"], ["/admin/principles", "Principle Cards"], ["/admin/examples", "Example essays"],
@@ -37,35 +37,113 @@ const ADMIN_NAV = [
   ["/admin/quality", "Review quality"], ["/admin/dataset", "Annotation dataset"], ["/admin/errors", "Errors"],
 ];
 
-function Nav({ path, admin, onNavigate, idp }: { path: string; admin: boolean; onNavigate: () => void; idp: string }) {
+function useOutside(open: boolean, close: () => void) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close(); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("mousedown", h); document.addEventListener("keydown", k);
+    return () => { document.removeEventListener("mousedown", h); document.removeEventListener("keydown", k); };
+  }, [open, close]);
+  return ref;
+}
+
+function NavPill({ item, on, onClick, idp }: { item: (typeof NAV)[number]; on: boolean; onClick?: () => void; idp: string }) {
+  const I = item.icon;
   return (
-    <nav className="flex flex-col gap-0.5">
-      {NAV.map(({ href, label, icon: I }) => {
-        const on = path.startsWith(href);
-        return (
-          <Link key={href} href={href} onClick={onNavigate}
-            className={cn("focus-ring group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors", on ? "text-paper" : "text-ink-2 hover:text-ink")}>
-            {on && <motion.span layoutId={`nav-pill-${idp}`} className="absolute inset-0 rounded-xl bg-hi shadow-[0_8px_24px_-10px_rgb(255_225_77/.7)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-            {!on && <span className="absolute inset-0 rounded-xl bg-paper-2/0 transition group-hover:bg-paper-2/70" />}
-            <I size={17} strokeWidth={2} className="relative transition-transform group-hover:scale-110" /> <span className="relative">{label}</span>
-          </Link>
-        );
-      })}
-      {admin && (
-        <div className="mt-7">
-          <p className="mb-2 flex items-center gap-2 px-3 text-xs font-semibold text-margin"><Shield size={13} /> Administration</p>
-          {ADMIN_NAV.map(([href, label]) => {
-            const on = path === href || (href !== "/admin" && path.startsWith(href));
-            return (
-              <Link key={href} href={href} onClick={onNavigate} className={cn("relative block rounded-lg px-3 py-1.5 text-[13px] transition-colors", on ? "font-semibold text-ink" : "text-ink-3 hover:text-ink")}>
-                {on && <motion.span layoutId={`admin-pill-${idp}`} className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-margin" />}
-                {label}
-              </Link>
-            );
-          })}
-        </div>
-      )}
-    </nav>
+    <Link href={item.href} onClick={onClick} aria-current={on ? "page" : undefined}
+      className={cn("focus-ring group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors", on ? "text-ink" : "text-ink-2 hover:text-ink")}>
+      {on && <motion.span layoutId={`nav-${idp}`} className="absolute inset-0 rounded-full border" transition={{ type: "spring", stiffness: 420, damping: 34 }}
+        style={{ background: `${item.color}22`, borderColor: `${item.color}66`, boxShadow: `0 0 24px -6px ${item.color}aa` }} />}
+      <span className="relative flex items-center gap-2">
+        <Dot color={item.color} size={on ? 9 : 7} active={on} />
+        <I size={15} strokeWidth={2.2} className="hidden opacity-80 transition-transform group-hover:-rotate-6 group-hover:scale-110 xl:block" />
+        {item.label}
+      </span>
+    </Link>
+  );
+}
+
+function UsageRing({ used, limit }: { used: number; limit: number }) {
+  const r = 15, c = 2 * Math.PI * r, pct = limit ? used / limit : 0;
+  const color = pct > 0.85 ? "#ff6fae" : pct > 0.6 ? "#ffa34d" : "#5fe8b5";
+  return (
+    <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden>
+      <circle cx="18" cy="18" r={r} fill="none" stroke="#2c3672" strokeWidth="2.5" />
+      <motion.circle cx="18" cy="18" r={r} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={c}
+        initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct) }} transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }}
+        style={{ filter: `drop-shadow(0 0 3px ${color})` }} />
+    </svg>
+  );
+}
+
+function AdminMenu({ path }: { path: string }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = useOutside(open, () => setOpen(false));
+  const on = path.startsWith("/admin");
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu"
+        className={cn("focus-ring group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors", on ? "text-ink" : "text-ink-2 hover:text-ink")}>
+        {on && <motion.span layoutId="nav-top" className="absolute inset-0 rounded-full border border-margin/60 bg-margin/15" style={{ boxShadow: "0 0 24px -6px #ff6faeaa" }} />}
+        <span className="relative flex items-center gap-2"><Shield size={14} className="text-margin" /> Admin
+          <motion.span animate={{ rotate: open ? 180 : 0 }}><ChevronDown size={14} /></motion.span></span>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div role="menu" initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.96 }} transition={{ duration: 0.18 }}
+            className="absolute right-0 top-full z-50 mt-3 grid w-[420px] grid-cols-2 gap-1 rounded-3xl border border-rule/80 bg-paper/95 p-2 shadow-2xl backdrop-blur-xl">
+            {ADMIN_NAV.map(([href, label], i) => {
+              const act = path === href || (href !== "/admin" && path.startsWith(href));
+              return (
+                <motion.div key={href} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
+                  <Link href={href} role="menuitem" onClick={() => setOpen(false)}
+                    className={cn("group flex items-center gap-2.5 rounded-2xl px-3 py-2 text-[13px] transition", act ? "bg-margin/15 font-semibold text-ink" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
+                    <Dot color={act ? "#ff6fae" : "#8a92c0"} size={6} active={act} />{label}
+                  </Link>
+                </motion.div>);
+            })}
+          </motion.div>)}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function UserMenu({ user, logout }: { user: any; logout: () => void }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = useOutside(open, () => setOpen(false));
+  const used = user.usage.limit - user.usage.remaining;
+  const initial = (user.name || user.email || "?").trim()[0]?.toUpperCase();
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Account menu"
+        className="focus-ring group relative flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95">
+        <UsageRing used={used} limit={user.usage.limit} />
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-paper-2 font-display text-sm font-extrabold text-ink transition-colors group-hover:bg-hi group-hover:text-paper">{initial}</span>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div role="menu" initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.96 }} transition={{ duration: 0.18 }}
+            className="absolute right-0 top-full z-50 mt-3 w-72 rounded-3xl border border-rule/80 bg-paper/95 p-4 shadow-2xl backdrop-blur-xl">
+            <p className="truncate font-semibold text-ink">{user.name || user.email}</p>
+            <p className="truncate text-xs text-ink-3">{user.email}</p>
+            <div className="mt-4 rounded-2xl bg-paper-2/60 p-3">
+              <p className="flex justify-between text-xs text-ink-2"><span>Reviews this month</span><span className="font-bold tabular-nums text-ink">{used} of {user.usage.limit}</span></p>
+              <div className="mt-2 flex flex-wrap gap-[5px]">
+                {Array.from({ length: Math.min(user.usage.limit, 40) }, (_, i) => (
+                  <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.012, type: "spring", stiffness: 500, damping: 20 }}
+                    className="h-2 w-2 rounded-full" style={i < used ? { background: "#ffe14d", boxShadow: "0 0 6px #ffe14d" } : { background: "#2c3672" }} />))}
+              </div>
+              <p className="mt-2 text-[11px] text-ink-3">Free beta. Each dot is one review.</p>
+            </div>
+            <Link href="/settings" onClick={() => setOpen(false)} role="menuitem" className="group mt-3 flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm text-ink-2 transition hover:bg-paper-2 hover:text-ink">
+              <Settings size={15} className="transition-transform group-hover:rotate-45" /> Settings</Link>
+            <button onClick={logout} role="menuitem" className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-sm text-ink-2 transition hover:bg-margin-soft hover:text-margin">
+              <LogOut size={15} /> Sign out</button>
+          </motion.div>)}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -73,44 +151,64 @@ export function AppShell({ children, admin = false, wide = false }: { children: 
   const { user, loading, logout } = useRequireAuth({ admin });
   const path = usePathname();
   const [open, setOpen] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
+  React.useEffect(() => {
+    const f = () => setScrolled(window.scrollY > 8);
+    f(); window.addEventListener("scroll", f, { passive: true });
+    return () => window.removeEventListener("scroll", f);
+  }, []);
   if (loading || !user || (admin && user.role !== "admin")) {
     return <div className="flex min-h-screen items-center justify-center text-ink-3"><InkField /><Spinner /></div>;
   }
-  const usedPct = user.usage.limit ? 1 - user.usage.remaining / user.usage.limit : 0;
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[256px_1fr]">
+    <div className="min-h-screen">
       <InkField />
-      <aside className="glass sticky top-0 hidden h-screen flex-col border-r border-rule/70 px-4 py-6 md:flex">
-        <Logo className="mb-9 px-3" />
-        <div className="flex-1 overflow-y-auto pr-1"><Nav path={path} admin={user.role === "admin"} onNavigate={() => {}} idp="side" /></div>
-        <div className="mt-4 rounded-2xl border border-rule/70 bg-paper/50 p-4 text-xs text-ink-3">
-          <p className="truncate text-sm font-semibold text-ink">{user.name || user.email}</p>
-          <p className="mt-2 flex justify-between"><span>Reviews this month</span><span className="tabular-nums text-ink-2">{user.usage.limit - user.usage.remaining}/{user.usage.limit}</span></p>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-paper-2">
-            <motion.div className="h-full rounded-full bg-hi" initial={{ width: 0 }} animate={{ width: `${usedPct * 100}%` }} transition={{ duration: 1, ease: [0.2, 0.8, 0.2, 1] }} />
+      <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+        className="no-print sticky top-0 z-40 px-3 pt-3 md:px-6">
+        <div className={cn("mx-auto flex max-w-[1440px] items-center justify-between gap-3 rounded-full border px-3 py-1.5 transition-all duration-300 md:pl-6",
+          scrolled ? "bg-paper/90 backdrop-blur-xl border-rule/80 shadow-[0_18px_40px_-24px_rgb(0_0_0/.8)]" : "border-transparent")}>
+          <Logo />
+          <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/50 p-1 backdrop-blur-md lg:flex" aria-label="Main">
+            {NAV.map((n) => <NavPill key={n.href} item={n} on={path.startsWith(n.href)} idp="top" />)}
+            {user.role === "admin" && <AdminMenu path={path} />}
+          </nav>
+          <div className="flex items-center gap-1">
+            <div className="hidden lg:block"><UserMenu user={user} logout={logout} /></div>
+            <button aria-label="Open menu" onClick={() => setOpen(true)} className="focus-ring rounded-full p-2.5 text-ink transition hover:bg-paper-2 lg:hidden"><Menu size={20} /></button>
           </div>
-          <button onClick={logout} className="mt-3 inline-flex items-center gap-1.5 transition hover:text-margin"><LogOut size={13} /> Sign out</button>
         </div>
-      </aside>
-      <header className="glass sticky top-0 z-30 flex items-center justify-between border-b border-rule/70 px-4 py-3 md:hidden">
-        <Logo />
-        <button aria-label="Open menu" onClick={() => setOpen(true)} className="focus-ring rounded-lg p-2 text-ink"><Menu size={20} /></button>
-      </header>
+      </motion.header>
+
       <AnimatePresence>
         {open && (
-          <motion.div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.div className="h-full w-72 overflow-y-auto border-r border-rule bg-paper p-5" onClick={(e) => e.stopPropagation()}
-              initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ type: "spring", stiffness: 380, damping: 36 }}>
-              <div className="mb-6 flex items-center justify-between"><Logo /><button aria-label="Close menu" onClick={() => setOpen(false)}><X size={20} /></button></div>
-              <Nav path={path} admin={user.role === "admin"} onNavigate={() => setOpen(false)} idp="drawer" />
-              <button onClick={logout} className="mt-6 inline-flex items-center gap-1.5 px-3 text-sm text-ink-2"><LogOut size={14} /> Sign out</button>
+          <motion.div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="absolute inset-x-3 top-3 max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-[2rem] border border-rule bg-paper p-5" onClick={(e) => e.stopPropagation()}
+              initial={{ y: -40, opacity: 0, scale: 0.97 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}>
+              <div className="mb-5 flex items-center justify-between"><Logo /><button aria-label="Close menu" onClick={() => setOpen(false)} className="rounded-full p-2 hover:bg-paper-2"><X size={20} /></button></div>
+              <nav className="grid gap-1" aria-label="Main">
+                {[...NAV, { href: "/settings", label: "Settings", icon: Settings, color: "#b9a6ff" }].map((n, i) => (
+                  <motion.div key={n.href} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i }}>
+                    <NavPill item={n} on={path.startsWith(n.href)} onClick={() => setOpen(false)} idp="drawer" />
+                  </motion.div>))}
+              </nav>
+              {user.role === "admin" && (
+                <div className="mt-5 border-t border-rule pt-4">
+                  <p className="mb-2 flex items-center gap-2 px-2 text-xs font-semibold text-margin"><Shield size={13} /> Administration</p>
+                  <div className="grid grid-cols-2 gap-1">{ADMIN_NAV.map(([href, label]) => (
+                    <Link key={href} href={href} onClick={() => setOpen(false)} className={cn("group flex items-center gap-2 rounded-xl px-2 py-1.5 text-[13px]", path === href ? "bg-margin/15 text-ink" : "text-ink-2")}>
+                      <Dot color={path === href ? "#ff6fae" : "#8a92c0"} size={6} />{label}</Link>))}</div>
+                </div>)}
+              <div className="mt-5 flex items-center justify-between border-t border-rule pt-4 text-sm">
+                <span className="text-ink-2">{user.usage.limit - user.usage.remaining} of {user.usage.limit} reviews used</span>
+                <button onClick={logout} className="inline-flex items-center gap-1.5 text-ink-2 hover:text-margin"><LogOut size={14} /> Sign out</button>
+              </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-      <motion.main key={path} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
-        className={cn("min-w-0 px-4 py-8 md:px-10 md:py-12", wide ? "" : "mx-auto w-full max-w-6xl")}>{children}</motion.main>
+
+      <motion.main key={path} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+        className={cn("min-w-0 px-4 pb-12 pt-8 md:px-10 md:pt-10", wide ? "mx-auto w-full max-w-[1500px]" : "mx-auto w-full max-w-6xl")}>{children}</motion.main>
     </div>
   );
 }

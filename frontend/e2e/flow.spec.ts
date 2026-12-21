@@ -27,7 +27,8 @@ test.describe.serial("MARGIN end-to-end", () => {
   test("landing page renders with 3D hero and no fake claims", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: /Write with intention/ })).toBeVisible();
-    await expect(page.locator("canvas")).toBeVisible({ timeout: 20000 });
+    await expect(page.locator("canvas")).toHaveCount(2, { timeout: 20000 }); // ambient ink field + 3D hero
+    await expect(page.locator("canvas").last()).toBeVisible();
     await expect(page.getByText(/testimonial/i)).toHaveCount(0);
     await page.screenshot({ path: "test-results/landing.png", fullPage: false });
   });

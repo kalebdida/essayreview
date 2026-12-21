@@ -37,7 +37,7 @@ def _sanity(report: ReviewReport) -> None:
         raise ReviewError("The report contains no actionable feedback.")
 
 
-VAGUE_RE = re.compile(r"\b(add (more )?(detail|depth|specifics|examples?)|more (specific|detail(ed)?|vivid|descriptive|engaging)|be (more )?specific|elaborate( on| further)?|expand (on )?(this|it)|show,? (don'?t|do not) tell|strengthen (this|it|the)|make (this|it) (more )?(engaging|compelling|interesting|stronger|better|clearer)|consider (revising|rephrasing|rewording|improving)|could be (improved|stronger|better|clearer)|needs? (work|improvement|polish)|good job|well done|nice (job|imagery|work)|great (job|work|essay))\b", re.I)
+VAGUE_RE = re.compile(r"\b(add (more )?(detail|depth|specifics|examples?)|more (specific|detail(ed)?|vivid|descriptive|engaging)|be (more )?specific|elaborate( on| further)?|expand (on )?(this|it)|show,? (don'?t|do not) tell|strengthen (this|it|the)|make (this|it) (more )?(engaging|compelling|interesting|stronger|better|clearer)|consider (revising|rephrasing|rewording|improving)|could be (improved|stronger|better|clearer)|needs? (work|improvement|polish)|good job|well done|nice (job|imagery|work)|great (job|work|essay)|lacks? (specificity|detail|depth|clarity|focus)|could benefit from|more specific details?|as per the principles|not fully earned|could be more (focused|polished|connected|earned))\b", re.I)
 STOP = set("the a an and or but of to in on at for with is are was were be been it this that these those i my me we our you your as by from not so very just".split())
 
 
@@ -52,12 +52,44 @@ def is_generic(comment: str, quote: str = "", suggestion: str = "") -> bool:
         return True
     words = c.split()
     if VAGUE_RE.search(c):
-        anchored = bool(_content_words(c) & _content_words(quote)) or bool(re.search(r"\[?P\d+\]?|['\"“‘]", c))
+        anchored = len(_content_words(c) & _content_words(quote)) >= 2 or bool(re.search(r"\[?P\d+\]?|['\"“‘][^'\"”’]{3,}['\"”’]", c))
         if not anchored and not suggestion.strip():
             return True
         if len(words) < 7 and not suggestion.strip():
             return True
     return len(words) < 4 and not suggestion.strip()
+
+
+REPLACE_RE = re.compile(r"""^\s*(?:replace|change|rewrite|revise)\s+["'“‘](?P<old>.+?)["'”’]\s+(?:with|to|as)\s+["'“‘](?P<new>.+?)["'”’]\.?\s*$""", re.I | re.S)
+
+
+def normalize_suggestion(suggestion: str, quote: str) -> str:
+    """Turn instruction-style suggestions ("Replace 'x' with 'y'") into the replacement text for the quoted passage.
+    Returns "" when the suggestion is an instruction that can't be applied safely."""
+    sug = (suggestion or "").strip()
+    if not sug:
+        return ""
+    m2 = re.match(r"""^\s*(?:replace (?:it |this )?with|rewrite (?:it )?as|revise (?:it )?to|change (?:it )?to|try)\s*:?\s*["'“‘](?P<new>.+)["'”’]\.?\s*$""", sug, re.I | re.S)
+    if m2:
+        return m2.group("new").strip()
+    m = REPLACE_RE.match(sug)
+    if m:
+        old, new = m.group("old").strip(), m.group("new").strip()
+        if old and old in quote:
+            return quote.replace(old, new, 1)
+        if old.strip(" .") == quote.strip(" ."):
+            return new
+        return ""
+    if re.match(r"^\s*(consider|try|you (could|should|might)|add|remove|cut|delete|explain|describe|replace|change)\b", sug, re.I) and len(set(sug.lower().split()) & set(quote.lower().split())) < 3:
+        return ""  # advice, not a rewrite: keep it out of the one-click replacement
+    return sug.strip('"“”')
+
+
+def restates_quote(point: str, quote: str) -> bool:
+    """True when a 'critique' is just the quoted passage (plus a paragraph label) with no judgement of its own."""
+    from .prompts import strip_labels
+    pw, qw = _content_words(strip_labels(point)), _content_words(quote)
+    return bool(quote) and len(pw - qw) < 3 and len(pw & qw) >= 3
 
 
 def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str]) -> tuple[dict, dict]:
@@ -93,7 +125,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     # Weaknesses must be specific: drop stock critiques that don't engage with a verified passage.
     kept_w = []
     for w in out["weaknesses"]:
-        if is_generic(w["point"], w.get("quote", "")) and not w.get("quote_ref"):
+        if is_generic(w["point"], w.get("quote", "")) or restates_quote(w["point"], w.get("quote", "")) or len(w["point"].split()) < 4:
             stats["generic_dropped"] += 1
             continue
         kept_w.append(w)
@@ -106,9 +138,15 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
             if not r:
                 stats["items_dropped"] += 1
                 continue
-            if key == "line_comments" and is_generic(item["comment"], r["text"], item.get("suggestion", "")):
-                stats["generic_dropped"] += 1
-                continue
+            if key == "line_comments":
+                if item.get("suggestion"):
+                    fixed = normalize_suggestion(item["suggestion"], r["text"])
+                    if fixed != item["suggestion"]:
+                        stats["suggestions_normalized"] = stats.get("suggestions_normalized", 0) + 1
+                    item["suggestion"] = "" if fixed.strip() == r["text"].strip() else fixed
+                if is_generic(item["comment"], r["text"], item.get("suggestion", "")) or restates_quote(item["comment"], r["text"]):
+                    stats["generic_dropped"] += 1
+                    continue
             span = (r["start"], r["end"])
             if span in seen:
                 stats["duplicates_dropped"] += 1

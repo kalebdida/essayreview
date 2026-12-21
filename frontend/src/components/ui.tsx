@@ -113,7 +113,27 @@ export function Stat({ label, value, hint }: { label: string; value: React.React
   );
 }
 
+/** A bright, glowing status dot. Grows and rings on hover of its nearest `.group`, and can pulse to draw attention. */
+export function Dot({ color, size = 9, pulse = false, active = false, className }: { color: string; size?: number; pulse?: boolean; active?: boolean; className?: string }) {
+  return (
+    <span className={cn("relative inline-flex shrink-0 items-center justify-center", className)} style={{ width: size, height: size }} aria-hidden>
+      {(pulse || active) && <span className="absolute inset-0 animate-ping rounded-full" style={{ background: color, opacity: 0.55 }} />}
+      <span className="absolute -inset-[3px] scale-50 rounded-full opacity-0 transition-all duration-300 group-hover:scale-100 group-hover:opacity-100" style={{ boxShadow: `0 0 0 1.5px ${color}` }} />
+      <span className="relative h-full w-full rounded-full transition-transform duration-300 ease-out group-hover:scale-125 group-active:scale-90"
+        style={{ background: `radial-gradient(circle at 35% 30%, #fff8 0, ${color} 45%)`, boxShadow: `0 0 8px 1px ${color}cc, 0 0 18px 2px ${color}55` }} />
+    </span>
+  );
+}
+
+export const TONE_COLOR: Record<string, string> = { red: "#ff6fae", green: "#5fe8b5", ochre: "#ffa34d", hi: "#ffe14d", sky: "#7cc4ff", neutral: "#a7b0e0", ink: "#f4f0e6" };
+
 export const PRIORITY_TONE: Record<string, "red" | "ochre" | "neutral"> = { critical: "red", important: "ochre", optional: "neutral", minor: "neutral" };
 export function PriorityBadge({ p }: { p: string }) {
-  return <Badge tone={PRIORITY_TONE[p] || "neutral"}>{p === "critical" ? "Critical" : p === "important" ? "Important" : "Optional"}</Badge>;
+  const tone = PRIORITY_TONE[p] || "neutral";
+  return (
+    <Badge tone={tone} className="group gap-1.5 pl-2 transition-transform hover:scale-105">
+      <Dot color={TONE_COLOR[tone]} size={7} pulse={p === "critical"} />
+      {p === "critical" ? "Critical" : p === "important" ? "Important" : "Optional"}
+    </Badge>
+  );
 }

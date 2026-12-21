@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useFetch } from "@/components/auth";
 import { AnimatedNumber } from "@/components/motion";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, Empty, PageHeader, Spinner, Stat } from "@/components/ui";
+import { Badge, Button, Card, Dot, Empty, PageHeader, Spinner, Stat } from "@/components/ui";
+
+const RD_COLOR: Record<string, string> = { not_ready: "#ff6fae", needs_revision: "#ffa34d", nearly_ready: "#ffe14d", ready: "#5fe8b5" };
 import { CATEGORY_LABELS, fmtDate, READINESS } from "@/lib/api";
 
 export default function Dashboard() {
@@ -47,7 +49,7 @@ export default function Dashboard() {
                   <ul className="stagger space-y-2">{data.reviews.map((r: any) => (
                     <li key={r.id}><Link href={`/reviews/${r.id}`} className="flex items-center justify-between lift rounded-xl border border-rule/70 bg-card/80 px-4 py-3 text-sm">
                       <span className="capitalize">{r.mode.replace(/_/g, " ")}</span>
-                      {r.readiness ? <span className={`rounded-full px-2 py-0.5 text-xs ${READINESS[r.readiness].tone}`}>{READINESS[r.readiness].label}</span> : <Badge>{r.status}</Badge>}
+                      {r.readiness ? <span className={`group inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${READINESS[r.readiness].tone}`}><Dot color={RD_COLOR[r.readiness]} size={7} />{READINESS[r.readiness].label}</span> : <Badge>{r.status}</Badge>}
                     </Link></li>))}</ul>)}
               </div>
               <div>

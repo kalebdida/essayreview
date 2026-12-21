@@ -56,9 +56,9 @@ Non-negotiable rules:
 Output must be a single JSON object matching the provided schema. Field guide:
 - verdict: 2-4 full sentences giving your overall assessment of this draft (not a single word).
 - readiness.level: not_ready | needs_revision | nearly_ready | ready; readiness.explanation: 1-3 sentences on what stands between the draft and submission.
-- strengths / weaknesses: point = one specific sentence naming the paragraph ([P#]) and what exactly works or fails; quote = verbatim supporting span (required for weaknesses).
+- strengths / weaknesses: point = your own judgement in one specific sentence, naming the paragraph ([P#]) and what exactly works or fails and why. Never just repeat the quote in point. quote = verbatim supporting span (required for weaknesses).
 - analyses: one entry per focus dimension; assessment = 2-4 sentences.
-- line_comments: quote = exact passage; comment = what exactly in that passage works or doesn't and the effect on a reader; suggestion = optional short revision in the student's voice (empty if none); benefit / drawback of that suggestion.
+- line_comments: quote = exact passage; comment = what exactly in that passage works or doesn't and the effect on a reader; suggestion = ONLY the rewritten text that would directly replace the quoted passage, in the student's voice (never instructions like "Replace X with Y" or "Consider adding"; leave empty if you are asking a question instead); benefit / drawback of that suggestion.
 - corrections: quote = exact erroneous text; corrected = minimal fix; explanation = the rule.
 - recommendations: action = concrete next step tied to a specific paragraph or passage (e.g. "In P2, cut the sentence starting 'Ever since I was young' and open with the hospital scene"); rationale = why it matters; priority; source_ids = ids of reference material used (may be empty)."""
 

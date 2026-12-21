@@ -119,7 +119,7 @@ export default function Workspace() {
           </Card>
         </div>
 
-        <aside className="xl:sticky xl:top-6 xl:h-[calc(100vh-3rem)] xl:overflow-y-auto">
+        <aside className="xl:sticky xl:top-[88px] xl:h-[calc(100vh-6.5rem)] xl:overflow-y-auto">
           <div className="glass mb-4 flex flex-wrap gap-1 rounded-full border border-rule/70 p-1 text-sm" role="tablist">
             {([["review", "Review"], ["suggestions", "Suggestions"], ["history", "History"], ["details", "Details"], ["stats", "Stats"]] as [Tab, string][]).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("relative flex-1 rounded-full px-3 py-1.5 font-semibold transition-colors", tab === k ? "text-paper" : "text-ink-2 hover:text-ink")}>

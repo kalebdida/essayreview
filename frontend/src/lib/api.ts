@@ -35,7 +35,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
 export const READINESS: Record<string, { label: string; tone: string }> = {
   not_ready: { label: "Not ready", tone: "bg-margin-soft text-margin" },
   needs_revision: { label: "Needs revision", tone: "bg-ochre-soft text-ochre" },
-  nearly_ready: { label: "Nearly ready", tone: "bg-sage-soft text-sage" },
+  nearly_ready: { label: "Nearly ready", tone: "bg-hi-soft text-hi" },
   ready: { label: "Ready", tone: "bg-sage text-paper" },
 };
 export function countWords(text: string) {

@@ -10,7 +10,7 @@ import { useFetch } from "@/components/auth";
 import { Diff } from "@/components/diff";
 import { AnimatedNumber, FillBar } from "@/components/motion";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, ErrorNote, PriorityBadge, Spinner, Textarea } from "@/components/ui";
+import { Badge, Button, Dot, ErrorNote, PriorityBadge, Spinner, Textarea } from "@/components/ui";
 import { api, cn, READINESS } from "@/lib/api";
 
 const ReadinessOrb = dynamic(() => import("@/components/three/readiness-orb"), { ssr: false });
@@ -62,7 +62,7 @@ function buildNotes(r: any): Note[] {
 }
 
 /* ---------- annotated essay ---------- */
-function AnnotatedEssay({ text, notes, active, onPick, hidden }: { text: string; notes: Note[]; active: string | null; onPick: (id: string) => void; hidden: Set<Kind> }) {
+function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight }: { text: string; notes: Note[]; active: string | null; onPick: (id: string) => void; hidden: Set<Kind>; spotlight?: Kind | null }) {
   const [hover, setHover] = React.useState<{ n: Note; x: number; y: number } | null>(null);
   const box = React.useRef<HTMLDivElement>(null);
   const spans = notes.filter((n) => n.ref && !hidden.has(n.kind)).sort((a, b) => a.ref!.start - b.ref!.start || (b.ref!.end - b.ref!.start) - (a.ref!.end - a.ref!.start));
@@ -76,11 +76,11 @@ function AnnotatedEssay({ text, notes, active, onPick, hidden }: { text: string;
           const st = Math.max(s.ref!.start, p.start), en = Math.min(s.ref!.end, p.end);
           if (en <= st || st < pos) continue;
           if (st > pos) out.push(text.slice(pos, st));
-          const c = KIND[s.kind], on = active === s.id, idx = k++;
+          const c = KIND[s.kind], on = active === s.id || spotlight === s.kind, idx = k++, dim = !!spotlight && spotlight !== s.kind;
           out.push(
             <mark key={s.id + st} id={st === s.ref!.start ? `span-${s.id}` : undefined} onClick={() => onPick(s.id)} data-kind={s.kind}
               onMouseEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(), pr = box.current!.getBoundingClientRect(); setHover({ n: s, x: Math.min(r.left - pr.left, pr.width - 300), y: r.bottom - pr.top }); }}
-              className="cursor-pointer rounded-[3px] px-[1px] text-ink transition-[color,box-shadow] duration-300"
+              className={cn("cursor-pointer rounded-[3px] px-[1px] text-ink transition-[color,box-shadow,opacity] duration-300", dim && "opacity-40")}
               style={{
                 backgroundImage: `linear-gradient(${on ? c.color : c.soft}, ${on ? c.color : c.soft})`, backgroundRepeat: "no-repeat", backgroundPosition: "0 100%",
                 backgroundSize: "100% 100%", color: on ? "#0e1433" : undefined, boxShadow: `inset 0 -2px 0 ${c.color}`,
@@ -124,6 +124,7 @@ function NoteCard({ n, active, onLocate, onAct, busy }: { n: Note; active: boole
       style={{ ["--ring" as any]: c.color, borderColor: active ? c.color : undefined }}>
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: c.color }} />
       <div className="mb-2.5 flex flex-wrap items-center gap-2">
+        <span className="group inline-flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: c.color }}><Dot color={c.color} size={8} active={active} />{c.label}</span>
         {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
         {n.para && <button onClick={onLocate} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{n.para}</button>}
         {n.subjective && <Badge>Matter of taste</Badge>}
@@ -257,6 +258,7 @@ export default function ReviewReport() {
   const { data: r, reload, error } = useFetch<any>(`/reviews/${id}`);
   const [active, setActive] = React.useState<string | null>(null);
   const [hidden, setHidden] = React.useState<Set<Kind>>(new Set());
+  const [hot, setHot] = React.useState<Kind | null>(null);
   const [prio, setPrio] = React.useState<string>("all");
   const [walk, setWalk] = React.useState<number | null>(null);
   const [section, setSection] = React.useState<string>("issues");
@@ -348,15 +350,22 @@ export default function ReviewReport() {
               <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", delay: 0.3 }} className={cn("rounded-full px-3 py-1 text-sm font-bold", rd.tone)}>{rd.label}</motion.span>
             </div>
             <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}
-              className="mt-5 max-w-3xl font-serif text-[1.4rem] leading-[1.6] text-ink md:text-[1.65rem]">{res.verdict}</motion.p>
+              className="mt-5 max-w-3xl font-serif text-[1.15rem] leading-[1.6] text-ink sm:text-[1.4rem] md:text-[1.65rem]">{res.verdict}</motion.p>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-2">
               <span className="font-semibold text-ink">Before you submit: </span>{res.readiness.explanation}</motion.p>
             <div className="stagger mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {(["issue", "line", "fix", "strength"] as Kind[]).map((k) => (
-                <button key={k} onClick={() => counts[k] && scrollTo(SEC_OF[k])} className="lift rounded-2xl border border-rule/70 bg-paper/50 px-4 py-3 text-left">
-                  <p className="font-display text-3xl font-extrabold" style={{ color: KIND[k].color }}><AnimatedNumber value={counts[k]} /></p>
-                  <p className="text-[13px] text-ink-2">{KIND[k].plural}</p>
-                </button>))}
+                <motion.button key={k} whileHover={{ y: -4, scale: 1.02 }} whileTap={{ scale: 0.96 }} onClick={() => counts[k] && scrollTo(SEC_OF[k])}
+                  onMouseEnter={() => setHot(k)} onMouseLeave={() => setHot(null)}
+                  className="group relative overflow-hidden rounded-2xl border bg-paper/50 px-4 py-3 text-left transition-colors"
+                  style={{ borderColor: hot === k ? KIND[k].color : "rgb(44 54 114 / .7)", boxShadow: hot === k ? `0 14px 36px -18px ${KIND[k].color}` : undefined }}>
+                  <span className="absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-60" style={{ background: KIND[k].color }} />
+                  <div className="relative flex items-center gap-2.5">
+                    <Dot color={KIND[k].color} size={11} pulse={k === "issue" && counts.issue > 0} />
+                    <p className="font-display text-3xl font-extrabold" style={{ color: KIND[k].color }}><AnimatedNumber value={counts[k]} /></p>
+                  </div>
+                  <p className="relative mt-0.5 text-[13px] text-ink-2">{KIND[k].plural}</p>
+                </motion.button>))}
             </div>
             <p className="mt-6 flex items-start gap-1.5 text-xs leading-relaxed text-ink-3"><Info size={13} className="mt-0.5 shrink-0" />
               <span>{v.quotes_verified ?? 0} of {v.quotes_checked ?? 0} quotations verified against your text.
@@ -371,31 +380,33 @@ export default function ReviewReport() {
         </header>
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-          <section className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pr-2" aria-label="Your essay with annotations">
+          <section className="lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-2" aria-label="Your essay with annotations">
             <div className="rounded-3xl border border-rule/70 bg-card/70 p-5 md:p-8">
               <div className="mb-6 flex flex-wrap items-center gap-2 print:hidden">
                 <span className="mr-1 text-xs font-semibold text-ink-3">Show</span>
                 {(["issue", "line", "fix", "strength"] as Kind[]).filter((k) => counts[k]).map((k) => {
                   const off = hidden.has(k);
                   return (
-                    <button key={k} onClick={() => { const h = new Set(hidden); if (off) h.delete(k); else h.add(k); setHidden(h); }} aria-pressed={!off}
-                      className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all active:scale-95", off ? "border-rule text-ink-3 opacity-60" : "text-ink")}
-                      style={{ borderColor: off ? undefined : KIND[k].color + "88", background: off ? undefined : KIND[k].soft }}>
-                      <span className="h-2 w-2 rounded-full" style={{ background: KIND[k].color }} />{KIND[k].plural} {counts[k]}
-                    </button>);
+                    <motion.button key={k} whileHover={{ y: -2 }} whileTap={{ scale: 0.92 }} onClick={() => { const h = new Set(hidden); if (off) h.delete(k); else h.add(k); setHidden(h); }} aria-pressed={!off}
+                      title={off ? `Show ${KIND[k].plural.toLowerCase()}` : `Hide ${KIND[k].plural.toLowerCase()}`}
+                      className={cn("group inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors", off ? "border-rule text-ink-3" : "text-ink")}
+                      style={{ borderColor: off ? undefined : KIND[k].color + "aa", background: off ? undefined : KIND[k].soft, boxShadow: off ? undefined : `0 0 18px -6px ${KIND[k].color}` }}>
+                      <Dot color={off ? "#4a5390" : KIND[k].color} size={9} />{KIND[k].plural}
+                      <span className="rounded-full px-1.5 tabular-nums" style={{ background: off ? undefined : KIND[k].color, color: off ? undefined : "#0e1433" }}>{counts[k]}</span>
+                    </motion.button>);
                 })}
               </div>
-              <AnnotatedEssay text={r.reviewed_text} notes={notes} active={active} onPick={pick} hidden={hidden} />
+              <AnnotatedEssay text={r.reviewed_text} notes={notes} active={active} onPick={pick} hidden={hidden} spotlight={hot} />
             </div>
           </section>
 
           <section className="min-w-0">
-            <nav className="glass sticky top-2 z-20 mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 p-1.5 print:hidden" aria-label="Report sections">
+            <nav className="glass sticky top-[84px] z-20 mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 p-1.5 print:hidden" aria-label="Report sections">
               {SECTIONS.filter(([k]) => sectionCount[k] > 0).map(([k, l]) => (
                 <button key={k} onClick={() => scrollTo(k)}
                   className={cn("relative whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors", section === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
-                  {section === k && <motion.span layoutId="sec-pill" className="absolute inset-0 rounded-xl bg-hi" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                  <span className="relative">{l}</span>
+                  {section === k && <motion.span layoutId="sec-pill" className="absolute inset-0 rounded-xl" style={{ background: SEC_COLOR[k] }} transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                  <span className="relative flex items-center gap-1.5"><span className="group"><Dot color={section === k ? "#0e1433" : SEC_COLOR[k]} size={6} /></span>{l}</span>
                 </button>))}
             </nav>
 
@@ -403,9 +414,10 @@ export default function ReviewReport() {
               <div className="mb-6 flex flex-wrap items-center gap-2 print:hidden">
                 <span className="text-xs font-semibold text-ink-3">Priority</span>
                 {["all", "critical", "important", "optional"].map((p) => (
-                  <button key={p} onClick={() => setPrio(p)} className={cn("relative rounded-full px-3 py-1 text-xs font-semibold capitalize transition", prio === p ? "text-paper" : "bg-paper-2/60 text-ink-2 hover:text-ink")}>
-                    {prio === p && <motion.span layoutId="prio-pill" className="absolute inset-0 rounded-full bg-ink" />}<span className="relative">{p}</span>
-                  </button>))}
+                  <motion.button key={p} whileTap={{ scale: 0.92 }} onClick={() => setPrio(p)} className={cn("group relative rounded-full px-3 py-1 text-xs font-semibold capitalize transition", prio === p ? "text-paper" : "bg-paper-2/60 text-ink-2 hover:text-ink")}>
+                    {prio === p && <motion.span layoutId="prio-pill" className="absolute inset-0 rounded-full bg-ink" />}
+                    <span className="relative flex items-center gap-1.5">{p !== "all" && <Dot color={{ critical: "#ff6fae", important: "#ffa34d", optional: "#a7b0e0" }[p]!} size={7} />}{p}</span>
+                  </motion.button>))}
               </div>)}
 
             <div className="space-y-14">
@@ -499,10 +511,11 @@ export default function ReviewReport() {
   );
 }
 
+const SEC_COLOR: Record<string, string> = { issues: "#ff6fae", lines: "#ffa34d", fixes: "#7cc4ff", plan: "#ffe14d", strengths: "#5fe8b5", scores: "#ffe14d", analysis: "#b9a6ff", prompt: "#7cc4ff", sources: "#a7b0e0" };
 function Section({ id, title, sub, children }: { id: string; title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <section id={`sec-${id}`} className="scroll-mt-24">
-      <h2 className="font-display text-[1.7rem] font-bold tracking-[-.015em]">{title}</h2>
+    <section id={`sec-${id}`} className="scroll-mt-44">
+      <h2 className="group flex items-center gap-3 font-display text-[1.7rem] font-bold tracking-[-.015em]"><Dot color={SEC_COLOR[id] || "#ffe14d"} size={11} />{title}</h2>
       {sub && <p className="mt-1 text-sm text-ink-3">{sub}</p>}
       <div className="mt-5 space-y-3">{children}</div>
     </section>

@@ -109,6 +109,31 @@ def test_validation_enforces_specificity():
     assert stats["generic_dropped"] == 2 and stats["duplicates_dropped"] == 1
 
 
+def test_validation_rejects_restated_quotes_and_instruction_suggestions():
+    from app.analysis.engine import normalize_suggestion
+    q = "The data were inconvenient."
+    assert normalize_suggestion("Replace 'inconvenient' with 'stubborn'", q) == "The data were stubborn."
+    assert normalize_suggestion("Replace 'The data were inconvenient.' with 'The numbers refused to agree.'", q) == "The numbers refused to agree."
+    assert normalize_suggestion("Consider adding a detail about the pot.", q) == ""
+    assert normalize_suggestion("The data were stubborn.", q) == "The data were stubborn."
+    assert normalize_suggestion("Replace with: 'The numbers refused to agree.'", q) == "The numbers refused to agree."
+    from app.analysis.engine import is_generic
+    assert is_generic("The reflection is not fully earned and lacks specificity, as per the principles provided.", "Then, in ninth-grade chemistry, I cooked forty-two pots of rice.")
+    assert not is_generic("In P3, 'it was local' states the insight; show the dented pot beside the new one first.", "The rule wasn't wrong; it was local.")
+    text = "I cooked forty-two pots of rice over six weeks.\n\nThe data were inconvenient. I still use my knuckle."
+    rep = ReviewReport.model_validate({
+        "verdict": "A draft with a concrete experiment at its centre and a quick ending.", "readiness": {"level": "needs_revision", "explanation": "The ending moves too fast."},
+        "strengths": [], "analyses": [], "corrections": [], "recommendations": [{"action": "Slow down the ending in P2."}],
+        "weaknesses": [{"point": "[P1] 'I cooked forty-two pots of rice over six weeks.'", "quote": "I cooked forty-two pots of rice over six weeks."},
+                       {"point": "In P2 the essay jumps from the failed experiment straight to the conclusion without the conversation that changed your mind.", "quote": "The data were inconvenient."}],
+        "line_comments": [{"quote": "The data were inconvenient.", "comment": "'Inconvenient' undersells the moment your hypothesis broke; name what the numbers actually did.",
+                           "suggestion": "Replace 'inconvenient' with 'stubborn'"}]})
+    out, stats = validate_report(rep, text, set())
+    assert len(out["weaknesses"]) == 1 and "conversation" in out["weaknesses"][0]["point"]
+    assert out["line_comments"][0]["suggestion"] == "The data were stubborn."
+    assert stats["generic_dropped"] == 1 and stats["suggestions_normalized"] == 1
+
+
 def test_prompt_numbers_paragraphs_and_forbids_vagueness():
     from types import SimpleNamespace
     from app.analysis.prompts import build_prompts
