@@ -7,6 +7,7 @@ Usage (from backend/):
   python -m eval.run_eval --model qwen3:4b --rag --label with-kb   # same, retrieving from your knowledge base
   python -m eval.run_eval --resume data/evals/<file>.json ...      # continue an interrupted run
   python -m eval.run_eval --rescore data/evals/<file>.json         # re-score stored outputs without a model
+  python -m eval.run_eval --rescore <file> --revalidate             # ...after applying the current validator to them
 
 Writes data/evals/<timestamp>-<model>.json with the full validated output of every review, so results can be
 re-read, re-scored, and compared across models and code versions.
@@ -260,12 +261,30 @@ async def main():
     ap.add_argument("--label", default="")
     ap.add_argument("--rescore", default=None, help="re-score a stored results file (no model calls)")
     ap.add_argument("--rag", action="store_true", help="retrieve from the knowledge base in MARGIN_DATABASE_URL, as a live review does")
+    ap.add_argument("--revalidate", action="store_true",
+                    help="with --rescore: run the current validator over the stored outputs first (new checks apply on top of the old ones)")
     ap.add_argument("--resume", default=None, help="continue a results file, skipping fixtures already in it")
     a = ap.parse_args()
     fixtures = {f["id"]: f for f in json.loads(FIX.read_text())}
     if a.rescore:
         data = json.loads(Path(a.rescore).read_text())
         for x in data["runs"]:
+            if x.get("output") and a.revalidate:
+                from app.analysis.engine import validate_report
+                from app.analysis.schema import ReviewReport
+                f = fixtures[x["fixture"]]
+                ctx = " ".join(filter(None, [f.get("prompt", ""), f.get("institution", "")]))
+                kept_uncertain = x["output"]["result"].get("uncertain", [])
+                res, st = validate_report(ReviewReport.model_validate(x["output"]["result"]), f["text"],
+                                          {s["id"] for s in x.get("sources", [])}, context=ctx)
+                res["uncertain"] = kept_uncertain + res.get("uncertain", [])
+                x["output"]["result"] = res
+                v = x["output"]["validation"]
+                for k, val in st.items():  # quote counts are the model's own; keep the original ones
+                    if k in ("quotes_checked", "quotes_verified", "timings") or not val:
+                        continue
+                    v[k] = v.get(k, 0) + val if isinstance(val, int) else val
+                x["validation"] = v
             if x.get("output"):
                 fx = dict(fixtures[x["fixture"]], mode=x["mode"])
                 x["scores"] = score(fx, x["output"])
@@ -275,6 +294,8 @@ async def main():
         for k in ("label", "rag"):  # keep how the run was made; only the scores change
             if k in old:
                 data["summary"][k] = old[k]
+        if a.revalidate:
+            data["summary"]["revalidated"] = True
         data["summary"]["rescored"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M+00:00")
         Path(a.rescore).write_text(json.dumps(data, indent=1))
         print("SUMMARY", json.dumps(data["summary"]))

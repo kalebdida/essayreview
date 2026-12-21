@@ -16,7 +16,8 @@ def fmt(v, pct=False):
 
 def main(paths: list[str]):
     data = [json.loads(Path(p).read_text()) for p in paths]
-    names = [f"{d['summary']['model']}" + (f" ({d['summary'].get('label')})" if d["summary"].get("label") else "") for d in data]
+    names = [f"{d['summary']['model']}" + (f" ({d['summary'].get('label')}" + (", revalidated" if d["summary"].get("revalidated") else "") + ")"
+                                            if d["summary"].get("label") else "") for d in data]
     print("| | " + " | ".join(names) + " |")
     print("|---|" + "---|" * len(data))
     rows = [("Essays completed", lambda s: f"{s['completed']}/{s['fixtures']}"), ("Overall score", lambda s: fmt(s["overall"])),

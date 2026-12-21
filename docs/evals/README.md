@@ -54,7 +54,7 @@ All three files were rescored with the same, current scorer.
 | structure | 1.00 | 1.00 | 0.83 |
 | grammar | 0.76 | 0.73 | 0.79 |
 | prompt fit | 1.00 | 1.00 | 1.00 |
-| actionability | 0.93 | 0.81 | 0.85 |
+| actionability | 0.93 | 0.79 | 0.85 |
 
 Per essay (overall / seconds):
 

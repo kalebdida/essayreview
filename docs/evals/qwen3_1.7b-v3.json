@@ -1,7 +1,7 @@
 {
  "summary": {
   "model": "qwen3:1.7b",
-  "date": "2026-12-21T13:59+00:00",
+  "date": "2026-12-21T14:05+00:00",
   "fixtures": 8,
   "completed": 8,
   "overall": 0.81,
@@ -20,7 +20,7 @@
   "quote_accuracy": 0.986,
   "mean_seconds": 208,
   "label": "v3",
-  "rescored": "2026-12-21T13:59+00:00"
+  "rescored": "2026-12-21T14:05+00:00"
  },
  "runs": [
   {
