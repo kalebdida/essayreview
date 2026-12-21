@@ -5,7 +5,7 @@ DEFAULT_FLAGS = {
     "registration_open": (True, "Allow new users to register"),
     "writing_profile": (True, "Allow consenting users to build a personalised writing profile"),
     "application_map": (True, "Enable the Application Essay Map analysis"),
-    "principle_suggestions": (True, "Allow drafting Principle Cards from knowledge chunks with the local model"),
+    "auto_cards": (True, "Cards read from supplied sources go live once they pass the automatic checks (off: they wait as drafts)"),
     "example_library": (True, "Show published example essays to students"),
 }
 

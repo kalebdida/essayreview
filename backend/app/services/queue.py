@@ -127,5 +127,7 @@ async def execute(review_id: int):
 
 
 def enqueue(review_id: int):
+    from .worker import reviews_first
+    reviews_first.set()  # students come before background reading
     _cancel[review_id] = asyncio.Event()
     asyncio.get_running_loop().create_task(execute(review_id))

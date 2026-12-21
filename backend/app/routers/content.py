@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from ..analysis.text_stats import locate_quote
 from ..db import get_db
 from ..deps import get_current_user, require_admin
+from ..knowledge.study import refresh_technique_cards
 from ..models import AcademyModule, AcademyProgress, ExampleAnnotation, ExampleEssay, SavedResource, User
 from ..services.flags import flag_enabled
 
@@ -31,9 +32,11 @@ class ExampleIn(BaseModel):
     published: bool = False
 
 
-def ex_out(db, e: ExampleEssay, full=True):
+def ex_out(db, e: ExampleEssay, full=True, admin=False):
     d = {k: getattr(e, k) for k in ["id", "title", "category", "prompt", "word_limit", "institution", "verification", "source", "permission",
-                                    "strengths", "weaknesses", "characteristics", "principle_ids", "published", "created_at"]}
+                                    "strengths", "weaknesses", "characteristics", "principle_ids", "published", "accepted", "created_at"]}
+    if admin:
+        d |= {"filename": e.filename, "study_status": e.study_status, "study_note": e.study_note}
     if full:
         d["text"] = e.text
         d["annotations"] = [{"id": a.id, "start": a.start, "end": a.end, "quote": a.quote, "note": a.note, "kind": a.kind}
@@ -50,7 +53,7 @@ def list_examples(user: User = Depends(get_current_user), db: Session = Depends(
         if not flag_enabled(db, "example_library"):
             return []
         q = q.where(ExampleEssay.published.is_(True))
-    return [ex_out(db, e, False) for e in db.scalars(q.order_by(ExampleEssay.id.desc()))]
+    return [ex_out(db, e, False, user.role == "admin") for e in db.scalars(q.order_by(ExampleEssay.id.desc()))]
 
 
 @router.get("/examples/{eid}")
@@ -58,7 +61,7 @@ def get_example(eid: int, user: User = Depends(get_current_user), db: Session = 
     e = db.get(ExampleEssay, eid)
     if not e or (user.role != "admin" and not e.published):
         raise HTTPException(404, "Not found")
-    return ex_out(db, e)
+    return ex_out(db, e, admin=user.role == "admin")
 
 
 @router.post("/examples")
@@ -74,6 +77,8 @@ def update_example(eid: int, body: ExampleIn, admin: User = Depends(require_admi
     e = db.get(ExampleEssay, eid)
     if not e:
         raise HTTPException(404, "Not found")
+    if body.published and body.permission == "private_study":
+        raise HTTPException(422, "This essay was supplied for private study only. Record the writer's permission before publishing it.")
     for k, v in body.model_dump().items():
         setattr(e, k, v)
     # re-anchor annotations to the (possibly) edited text
@@ -84,7 +89,7 @@ def update_example(eid: int, body: ExampleIn, admin: User = Depends(require_admi
         else:
             db.delete(a)
     db.commit()
-    return ex_out(db, e)
+    return ex_out(db, e, admin=True)
 
 
 @router.delete("/examples/{eid}")
@@ -94,6 +99,7 @@ def delete_example(eid: int, admin: User = Depends(require_admin), db: Session =
         raise HTTPException(404, "Not found")
     db.delete(e)
     db.commit()
+    refresh_technique_cards(db)  # the counts behind "seen in N essays" must stay true
     return {"ok": True}
 
 

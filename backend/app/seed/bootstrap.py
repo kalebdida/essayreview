@@ -27,9 +27,11 @@ def bootstrap(db):
     # The review queue is in-process: anything queued or running when the server stopped will never finish.
     # Mark it failed so the student can start a new review (only one active review is allowed per user).
     from datetime import datetime, timezone
-    from ..models import Review
+    from ..models import KnowledgeSource, Review
     for rv in db.scalars(select(Review).where(Review.status.in_(["queued", "running"]))):
         rv.status, rv.progress = "failed", "Interrupted"
         rv.error = "The server restarted before this review finished. It was not counted against your quota; please run it again."
         rv.finished_at = datetime.now(timezone.utc)
+    for src in db.scalars(select(KnowledgeSource).where(KnowledgeSource.status == "processing")):  # start interrupted files over
+        src.status, src.progress = "pending", 0
     db.commit()

@@ -1,7 +1,7 @@
 """SQLAlchemy ORM models. Every user-owned row carries user_id for isolation."""
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -161,9 +161,21 @@ class KnowledgeSource(Base):
     chunk_count: Mapped[int] = mapped_column(Integer, default=0)
     outline: Mapped[list] = mapped_column(JSON, default=list)
     embedding_model: Mapped[str] = mapped_column(String(120), default="")
+    use_ocr: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # Automatic reading: the local model works through the chunks in order and writes Principle Cards.
+    read_status: Mapped[str] = mapped_column(String(20), default="off", server_default="off")  # off|pending|done|failed
+    read_pos: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # next chunk idx to read; survives restarts
+    read_note: Mapped[str] = mapped_column(Text, default="", server_default="")
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SourceFile(Base):
+    """The uploaded original, kept in the database so one backup covers everything and no server disk is needed."""
+    __tablename__ = "source_files"
+    source_id: Mapped[int] = mapped_column(ForeignKey("knowledge_sources.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class KnowledgeChunk(Base):
@@ -194,7 +206,9 @@ class PrincipleCard(Base):
     related_ids: Mapped[list] = mapped_column(JSON, default=list)
     confidence: Mapped[str] = mapped_column(String(40), default="stylistic_preference")
     status: Mapped[str] = mapped_column(String(20), default="draft")  # draft | approved | archived
-    origin: Mapped[str] = mapped_column(String(30), default="manual")  # manual | suggested
+    # manual = written by a person; auto = read from a source by the local model; essays = counted across studied essays
+    origin: Mapped[str] = mapped_column(String(30), default="manual")
+    evidence: Mapped[str] = mapped_column(Text, default="", server_default="")  # verbatim source passage; admin only
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -215,6 +229,12 @@ class ExampleEssay(Base):
     characteristics: Mapped[str] = mapped_column(Text, default="")
     principle_ids: Mapped[list] = mapped_column(JSON, default=list)
     published: Mapped[bool] = mapped_column(Boolean, default=False)
+    accepted: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # as reported by the supplier, not verified
+    filename: Mapped[str] = mapped_column(String(300), default="", server_default="")  # admin only: may contain a student's name
+    sha256: Mapped[str] = mapped_column(String(64), index=True, default="", server_default="")
+    study_status: Mapped[str] = mapped_column(String(20), default="off", server_default="off")  # off|pending|done|failed
+    study_note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    techniques: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

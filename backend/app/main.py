@@ -8,7 +8,8 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .db import SessionLocal
-from .routers import admin, auth, content, essays, knowledge, me, principles, projects, reviews, system
+from .routers import admin, auth, content, essays, knowledge, me, principles, projects, reviews, supply, system
+from .services import worker
 
 
 @asynccontextmanager
@@ -19,7 +20,9 @@ async def lifespan(app: FastAPI):
         bootstrap(db)
     finally:
         db.close()
+    worker.start()
     yield
+    worker.stop()
 
 
 settings = get_settings()
@@ -54,5 +57,5 @@ async def security_mw(request: Request, call_next):
     return resp
 
 
-for r in (auth, essays, reviews, projects, knowledge, principles, content, me, admin, system):
+for r in (auth, essays, reviews, projects, knowledge, supply, principles, content, me, admin, system):
     app.include_router(r.router)

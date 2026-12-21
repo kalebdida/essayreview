@@ -1,10 +1,16 @@
 """Text extraction preserving headings, sections and page references. Reports problems instead of hiding them."""
+import io
+import posixpath
 import re
 import shutil
+import zipfile
 from dataclasses import dataclass, field
 
 ALLOWED = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-           ".txt": "text/plain", ".md": "text/markdown", ".markdown": "text/markdown", ".html": "text/html", ".htm": "text/html"}
+           ".txt": "text/plain", ".md": "text/markdown", ".markdown": "text/markdown", ".html": "text/html", ".htm": "text/html",
+           ".epub": "application/epub+zip", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+IMAGES = (".png", ".jpg", ".jpeg")
+MAX_UNPACKED = 300 * 1024 * 1024  # refuse archives that expand far beyond any real book
 
 
 @dataclass
@@ -22,6 +28,7 @@ class Extracted:
     warnings: list[str] = field(default_factory=list)
     ocr_used: bool = False
     title_hint: str = ""
+    author_hint: str = ""
 
     @property
     def char_count(self) -> int:
@@ -32,12 +39,16 @@ def ocr_available() -> bool:
     return shutil.which("tesseract") is not None
 
 
-def extract_pdf(path: str, use_ocr: bool = False) -> Extracted:
+def extract_pdf(data: bytes, use_ocr: bool = False, filetype: str = "pdf") -> Extracted:
+    """PDFs, and photos of pages (which are treated as a one-page scan)."""
     import pymupdf
     ex = Extracted()
-    doc = pymupdf.open(path)
+    doc = pymupdf.open(stream=data, filetype=filetype)
+    if doc.needs_pass:
+        raise ValueError("This PDF is password-protected. Remove the password and send it again.")
     ex.page_count = doc.page_count
     ex.title_hint = (doc.metadata or {}).get("title") or ""
+    ex.author_hint = (doc.metadata or {}).get("author") or ""
     toc = doc.get_toc(simple=True)  # [level, title, page]
     toc_by_page: dict[int, list] = {}
     for lvl, title, pg in toc:
@@ -76,14 +87,18 @@ def extract_pdf(path: str, use_ocr: bool = False) -> Extracted:
         if use_ocr and ocr_available():
             for i in empty_pages:
                 try:
-                    tp = doc[i - 1].get_textpage_ocr(full=True)
-                    t = doc[i - 1].get_text(textpage=tp).strip()
-                    if t:
-                        ex.blocks.append(Block(text=t, page=i))
-                        ex.ocr_used = True
+                    page = doc[i - 1]  # keep the page alive while its text page is used
+                    tp = page.get_textpage_ocr(full=True, dpi=200)
+                    for b in page.get_text("blocks", textpage=tp):
+                        if b[6] == 0 and b[4].strip():
+                            ex.blocks.append(Block(text=b[4].strip(), page=i))
+                            ex.ocr_used = True
                 except Exception as e:  # noqa: BLE001
                     ex.warnings.append(f"OCR failed on page {i}: {e}")
             ex.blocks.sort(key=lambda b: (b.page or 0))
+            still = [i for i in empty_pages if not any(b.page == i for b in ex.blocks)]
+            if still:
+                ex.warnings.append(f"{len(still)} of {doc.page_count} pages were blank or unreadable even with text recognition (pages: {_ranges(still)}).")
         else:
             ex.warnings.append(f"{len(empty_pages)} of {doc.page_count} pages had no extractable text (pages: {_ranges(empty_pages)}). "
                                + ("Enable OCR and reprocess to attempt recognition." if ocr_available() else "These may be scanned images; local OCR (tesseract) is not installed."))
@@ -105,10 +120,10 @@ def _ranges(nums: list[int]) -> str:
     return ", ".join(out[:20])
 
 
-def extract_docx(path: str) -> Extracted:
+def extract_docx(data: bytes) -> Extracted:
     import docx
     ex = Extracted()
-    d = docx.Document(path)
+    d = docx.Document(io.BytesIO(data))
     ex.title_hint = d.core_properties.title or ""
     for p in d.paragraphs:
         t = p.text.strip()
@@ -151,14 +166,23 @@ def extract_markdown(text: str) -> Extracted:
     return ex
 
 
-def extract_html(raw: str) -> Extracted:
+def extract_html(raw: str, divs: bool = False) -> Extracted:
     from bs4 import BeautifulSoup
     soup = BeautifulSoup(raw, "html.parser")
     for t in soup(["script", "style", "nav", "footer", "header", "aside", "form", "noscript", "iframe"]):
         t.decompose()
-    ex = Extracted(title_hint=(soup.title.string.strip() if soup.title and soup.title.string else ""))
+    meta = soup.find("meta", attrs={"name": "author"})
+    ex = Extracted(title_hint=(soup.title.string.strip() if soup.title and soup.title.string else ""),
+                   author_hint=(meta.get("content") or "").strip() if meta else "")
     root = soup.find("article") or soup.find("main") or soup.body or soup
-    for el in root.find_all(["h1", "h2", "h3", "h4", "p", "li", "blockquote"]):
+    tags = ["h1", "h2", "h3", "h4", "p", "li", "blockquote"]
+    found = root.find_all(tags)
+    if divs or sum(len(e.get_text()) for e in found if not e.find(tags)) < 0.5 * len(root.get_text()):  # paragraphs marked up as plain <div>s
+        tags = tags + ["div"]
+        found = root.find_all(tags)
+    for el in found:
+        if el.name in ("li", "blockquote", "div") and el.find(tags):
+            continue  # its children are visited on their own; taking both would duplicate the text
         t = re.sub(r"\s+", " ", el.get_text(" ")).strip()
         if not t:
             continue
@@ -169,17 +193,53 @@ def extract_html(raw: str) -> Extracted:
     return ex
 
 
-def extract(path: str, ext: str, use_ocr: bool = False) -> Extracted:
+def extract_epub(data: bytes) -> Extracted:
+    """An EPUB is a zip of XHTML chapters; the OPF file lists them in reading order."""
+    import xml.etree.ElementTree as ET
+    local = lambda el: el.tag.rsplit("}", 1)[-1]  # noqa: E731
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+        if sum(i.file_size for i in z.infolist()) > MAX_UNPACKED:
+            raise ValueError("This EPUB unpacks to an unreasonable size.")
+        names = set(z.namelist())
+        opf_path = next(el.get("full-path") for el in ET.fromstring(z.read("META-INF/container.xml")).iter() if local(el) == "rootfile")
+        opf = ET.fromstring(z.read(opf_path))
+    except (zipfile.BadZipFile, KeyError, StopIteration, ET.ParseError) as e:
+        raise ValueError("This file is not a readable EPUB.") from e
+    base = posixpath.dirname(opf_path)
+    text_of = lambda tag: next(((el.text or "").strip() for el in opf.iter() if local(el) == tag and el.text), "")  # noqa: E731
+    ex = Extracted(title_hint=text_of("title"), author_hint=text_of("creator"))
+    from urllib.parse import unquote
+    items = {el.get("id"): posixpath.normpath(posixpath.join(base, unquote(el.get("href") or ""))) for el in opf.iter() if local(el) == "item"}
+    chapters = [items.get(el.get("idref")) for el in opf.iter() if local(el) == "itemref"]
+    encrypted = z.read("META-INF/encryption.xml").decode("utf-8", "ignore") if "META-INF/encryption.xml" in names else ""
+    if "META-INF/rights.xml" in names or any(c and c in encrypted for c in chapters):
+        raise ValueError("This EPUB is copy-protected (DRM), so its text can't be read. A DRM-free copy or a PDF will work.")
+    missing = 0
+    for c in chapters:
+        if c not in names:
+            missing += 1
+            continue
+        ex.blocks.extend(extract_html(z.read(c).decode("utf-8", "replace"), divs=True).blocks)
+    if missing:
+        ex.warnings.append(f"{missing} chapter file(s) listed in the EPUB were missing.")
+    return ex
+
+
+def extract(data: bytes, ext: str, use_ocr: bool = False) -> Extracted:
     ext = ext.lower()
     if ext == ".pdf":
-        return extract_pdf(path, use_ocr)
+        return extract_pdf(data, use_ocr)
+    if ext in IMAGES:
+        return extract_pdf(data, True, ext.lstrip("."))
     if ext == ".docx":
-        return extract_docx(path)
-    raw = open(path, "rb").read()
+        return extract_docx(data)
+    if ext == ".epub":
+        return extract_epub(data)
     try:
-        text = raw.decode("utf-8")
+        text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        text = raw.decode("latin-1")
+        text = data.decode("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "cp1252", "replace")
     if ext in (".md", ".markdown"):
         return extract_markdown(text)
     if ext in (".html", ".htm"):

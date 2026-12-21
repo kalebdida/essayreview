@@ -2,6 +2,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -32,10 +33,11 @@ class Settings(BaseSettings):
     # Embeddings (local)
     embedding_provider: str = "ollama"  # ollama | sentence-transformers
     embedding_model: str = "nomic-embed-text"
-    vector_backend: str = "chroma"  # chroma | numpy
+    # auto = pgvector on PostgreSQL, Chroma on SQLite. Explicit values: pgvector | chroma | numpy
+    vector_backend: str = "auto"
 
     # Limits
-    max_upload_mb: int = 25
+    max_upload_mb: int = 100
     max_essay_words: int = 2500
     review_concurrency: int = 1
     default_review_quota: int = 30  # reviews per rolling 30 days, per user
@@ -45,9 +47,18 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: str | None = None
 
+    @field_validator("database_url")
+    @classmethod
+    def _driver(cls, v: str) -> str:
+        """Managed hosts hand out postgres:// or postgresql:// URLs; SQLAlchemy needs the driver named."""
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
+
     @property
-    def upload_dir(self) -> Path:
-        return self.data_dir / "uploads"
+    def is_postgres(self) -> bool:
+        return self.database_url.startswith("postgresql")
 
     @property
     def chroma_dir(self) -> Path:
@@ -60,7 +71,6 @@ def get_settings() -> Settings:
     if s.env == "production" and (s.secret_key == "change-me-in-production" or len(s.secret_key) < 32):
         raise RuntimeError("Set MARGIN_SECRET_KEY to a random value of at least 32 characters in production.")
     s.data_dir.mkdir(parents=True, exist_ok=True)
-    s.upload_dir.mkdir(parents=True, exist_ok=True)
     try:
         s.data_dir.chmod(0o700)
     except OSError:

@@ -1,0 +1,262 @@
+"""The supplier inbox: raw files in, reading and studying automatic, nothing private leaking out."""
+import io
+import json
+import zipfile
+
+import pytest
+
+from app.config import get_settings
+from app.db import SessionLocal
+from app.knowledge import read, study
+from app.knowledge.extract import extract, ocr_available
+from app.knowledge.metadata import guess
+from app.llm.base import LLMResult, LLMUnavailable
+from app.models import ExampleAnnotation, ExampleEssay, KnowledgeSource, PrincipleCard, Review, User
+from app.services import worker
+
+from .conftest import make_user
+
+CHAPTER = ("When you revise, look for the sentence that explains what the scene has already shown and take it out. Readers enjoy working out a feeling "
+           "from what a character does with their hands. ") + "Good revision is patient work and it rewards several short sessions over a single long one. " * 12
+
+
+def epub(title="Quiet Revisions", author="Mara Ellery", encrypted=False):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("mimetype", "application/epub+zip")
+        z.writestr("META-INF/container.xml", '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/book.opf"/></rootfiles></container>')
+        if encrypted:
+            z.writestr("META-INF/encryption.xml", '<encryption><CipherReference URI="OEBPS/b.xhtml"/></encryption>')
+        z.writestr("OEBPS/book.opf", f'<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>{title}</dc:title><dc:creator>{author}</dc:creator></metadata>'
+                   '<manifest><item id="z" href="b.xhtml"/><item id="a" href="a%20one.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="z"/></spine></package>')
+        z.writestr("OEBPS/a one.xhtml", "<html><body><h1>First chapter</h1><div>Div text only.</div><ul><li><p>Nested once.</p></li></ul></body></html>")
+        z.writestr("OEBPS/b.xhtml", f"<html><body><h1>Second chapter</h1><p>{CHAPTER}</p></body></html>")
+    return b.getvalue()
+
+
+def zipped(files):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for n, d in files.items():
+            z.writestr(n, d)
+    return b.getvalue()
+
+
+class FakeModel:
+    def __init__(self, *answers):
+        self.answers, self.seen = list(answers), []
+
+    async def generate(self, system, user, **kw):
+        self.seen.append(user)
+        a = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if isinstance(a, BaseException):
+            raise a
+        return LLMResult(text=a if isinstance(a, str) else json.dumps(a), model="fake")
+
+
+@pytest.fixture
+def quiet(monkeypatch):
+    """Take the background thread out of the picture and drive the worker by hand, with stand-in embeddings."""
+    import hashlib
+    worker.stop()
+
+    def fake_embed(texts, kind="document"):  # same first words → same vector; otherwise unrelated
+        out = []
+        for t in texts:
+            h = hashlib.sha256(" ".join(t.lower().split()[:4]).encode()).digest()
+            out.append([(b - 127.5) / 127.5 for b in h * 24])
+        return out
+    monkeypatch.setattr("app.knowledge.ingest.embed_sync", fake_embed)
+    monkeypatch.setattr("app.knowledge.read.embed_sync", fake_embed)
+    db = SessionLocal()
+    db.query(KnowledgeSource).update({"read_status": "off"})
+    db.query(ExampleEssay).update({"study_status": "off"})
+    db.query(Review).filter(Review.status.in_(["queued", "running"])).update({"status": "failed"})
+    db.commit()
+    yield db
+    db.close()
+    worker.start()
+
+
+def drain(db, n=60):
+    for _ in range(n):
+        if not worker.step(db):
+            return
+    raise AssertionError("worker never ran dry")
+
+
+def use(monkeypatch, model):
+    monkeypatch.setattr("app.knowledge.read.get_provider", lambda: model)
+    monkeypatch.setattr("app.knowledge.study.get_provider", lambda: model)
+    return model
+
+
+# ---------- files ----------
+def test_epub_reads_chapters_in_spine_order_without_duplicates():
+    ex = extract(epub(), ".epub")
+    assert [b.heading for b in ex.blocks if b.heading] == ["First chapter", "Second chapter"]
+    assert [b.text for b in ex.blocks[1:3]] == ["Div text only.", "Nested once."]
+    assert guess(ex, "download (3).epub") == ("Quiet Revisions", "Mara Ellery")
+    with pytest.raises(ValueError, match="copy-protected"):
+        extract(epub(encrypted=True), ".epub")
+
+
+def test_title_and_author_come_from_the_file_or_stay_blank():
+    html = b"<html><head><title>x</title></head><body><h1>How to End an Essay</h1><p>By Dana Whitlock</p><p>Endings matter.</p></body></html>"
+    assert guess(extract(html, ".html"), "saved-page.html") == ("How to End an Essay", "Dana Whitlock")
+    assert guess(extract(b"Plain words with no byline.", ".txt"), "on_writing-well.txt") == ("on writing well", "")
+
+
+@pytest.mark.skipif(not ocr_available(), reason="needs tesseract")
+def test_photo_of_a_page_is_read_with_ocr():
+    import pymupdf
+    d = pymupdf.open()
+    d.new_page(width=600, height=200).insert_text((30, 80), "Specific detail earns the reader's trust.", fontsize=22)
+    ex = extract(d[0].get_pixmap(dpi=200).tobytes("png"), ".png")
+    assert "Specific detail earns" in ex.blocks[0].text and ex.ocr_used
+
+
+# ---------- books and articles ----------
+GOOD = {"evidence": "When you revise, look for the sentence that explains what the scene has already shown and take it out.",
+        "name": "Remove explanations the scene covers", "category": "concision", "problem": "Sentences repeat what a scene already makes clear.",
+        "guidance": "After revising a scene, delete any sentence explaining its feeling, since readers can already see it."}
+
+
+def test_supply_reads_a_zip_and_lessons_go_live(client, admin_h, user_h, quiet, monkeypatch):
+    invented = {**GOOD, "evidence": "The best essays always mention a grandmother and her kitchen.", "name": "Mention family"}
+    copied = {**GOOD, "name": "Work patiently", "guidance": "Remember that good revision is patient work and it rewards several short sessions over a single long one."}
+    named = {**GOOD, "name": "Please readers at colleges", "guidance": "After revising a scene, delete the sentence explaining feeling because readers at Stanford already see it."}
+    fake = use(monkeypatch, FakeModel({"cards": [GOOD, invented, copied]}, {"cards": [named, {**GOOD}]}, {"cards": []}))
+    z = zipped({"books/quiet.epub": epub(), "__MACOSX/x": b"junk", "notes.xyz": b"?", "old.mobi": b"BOOKMOBI", "broken.pdf": b"nope",
+                "article.txt": ("Second source about revising scenes. " + CHAPTER).encode()})
+    r = client.post("/api/supply", files={"file": ("pile.zip", z)}, headers=admin_h).json()["results"]
+    by = {x["file"]: x for x in r}
+    assert by["quiet.epub"]["ok"] and by["article.txt"]["ok"] and len(r) == 5
+    assert "EPUB or PDF" in by["old.mobi"]["message"] and not by["broken.pdf"]["ok"] and not by["notes.xyz"]["ok"]
+    drain(quiet)
+    box = client.get("/api/supply", headers=admin_h).json()
+    book = next(s for s in box["sources"] if s["id"] == by["quiet.epub"]["source_id"])
+    assert (book["title"], book["author"], book["state"], book["lessons"], book["drafts"]) == ("Quiet Revisions", "Mara Ellery", "done", 1, 0)
+    assert "lesson" in book["message"] and "<passage>" in fake.seen[0]
+    article = next(s for s in box["sources"] if s["id"] == by["article.txt"]["source_id"])
+    assert article["lessons"] == 0 and article["drafts"] == 1  # the repeat was skipped, the one naming a college waits for a person
+    # the lesson is live for students, without the copyrighted passage behind it
+    mine = [c for c in client.get("/api/principles", headers=user_h).json() if c["source_id"] == book["id"]]
+    assert len(mine) == 1 and mine[0]["evidence"] == "" and mine[0]["source_label"] == "Quiet Revisions by Mara Ellery"
+    assert GOOD["evidence"] in next(c for c in client.get("/api/principles", headers=admin_h).json() if c["id"] == mine[0]["id"])["evidence"]
+    # the same file again is recognised
+    again = client.post("/api/supply", files={"file": ("copy.epub", epub())}, headers=admin_h).json()["results"][0]
+    assert not again["ok"] and "Already sent" in again["message"]
+    # removing the book removes what was learned from it
+    client.delete(f"/api/knowledge/sources/{book['id']}", headers=admin_h)
+    assert not [c for c in client.get("/api/principles", headers=admin_h).json() if c["name"] == GOOD["name"] and c["status"] == "approved"]
+
+
+def test_auto_cards_can_be_switched_off_and_private_sources_never_go_live(client, admin_h, quiet, monkeypatch):
+    use(monkeypatch, FakeModel({"cards": [GOOD]}))
+    sid = client.post("/api/supply", files={"file": ("p.epub", epub(title="Private one"))}, headers=admin_h).json()["results"][0]["source_id"]
+    client.patch(f"/api/knowledge/sources/{sid}", json={"rights": "private_research"}, headers=admin_h)
+    drain(quiet)
+    quiet.expire_all()
+    assert [c.status for c in quiet.query(PrincipleCard).filter_by(source_id=sid)] == ["draft"]
+    client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h)
+
+
+def test_reading_waits_for_reviews_and_survives_a_missing_model(client, admin_h, quiet, monkeypatch):
+    fake = use(monkeypatch, FakeModel(LLMUnavailable("Ollama is not running"), {"cards": [GOOD]}))
+    sid = client.post("/api/supply", files={"file": ("w.epub", epub(title="Waiting"))}, headers=admin_h).json()["results"][0]["source_id"]
+    assert worker.step(quiet)  # indexing doesn't need the language model
+    h = make_user(client)
+    eid = client.post("/api/essays", json={"title": "t", "content_html": "<p>words</p>"}, headers=h).json()["id"]
+    uid = quiet.query(User).order_by(User.id.desc()).first().id
+    rv = Review(essay_id=eid, user_id=uid, mode="grammar", status="queued")
+    quiet.add(rv)
+    quiet.commit()
+    assert worker.step(quiet) is False and not fake.seen  # a student is waiting: the book can wait
+    rv.status = "failed"
+    quiet.commit()
+    assert worker.step(quiet) is False
+    msg = next(s for s in client.get("/api/supply", headers=admin_h).json()["sources"] if s["id"] == sid)
+    assert msg["state"] == "working" and "Waiting for the language model" in msg["message"]
+    drain(quiet)
+    quiet.expire_all()
+    assert quiet.get(KnowledgeSource, sid).read_status == "done"
+    client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h)
+
+
+# ---------- accepted essays ----------
+def essay(n, extra=""):
+    return (f"The bus was already late when I dropped jar number {n + 3} on the kitchen floor. I swept glass for an hour and nobody asked me why. "
+            f"I had been certain that careful people never break things. {extra}By spring I was teaching my cousin to sweep. "
+            "I handed over the broom and went to look for another jar.")
+
+
+STUDIED = {"found": [{"quote": "The bus was already late when I dropped jar", "technique": "opens_in_a_moment", "why": "The first line puts the reader inside a small accident."},
+                     {"quote": "I handed over the broom and went to look for another jar.", "technique": "ending_stays_open", "why": "Her surgeon father in Paris would be proud of this image."},
+                     {"quote": "The bus was already late", "technique": "ending_returns", "why": "Misplaced on purpose."},
+                     {"quote": "a sentence that is not there", "technique": "honest_doubt", "why": "Invented."}]}
+
+
+def test_accepted_essays_are_split_studied_and_kept_private(client, admin_h, user_h, quiet, monkeypatch):
+    use(monkeypatch, FakeModel(STUDIED))
+    pack = (f"Essay 1\nName: Jordan Placeholder\nPrompt: Describe a community you belong to.\n{essay(1, 'Write to me at jordan@example.com or 555-123-4567. ')}\n\n"
+            f"Why this essay works:\n\nThe committee loved the jar and everything it says about persistence and family.\n\nEssay 2\n\n{essay(2)}")
+    r = client.post("/api/supply", files={"file": ("Jordan Placeholder accepted.txt", pack.encode())}, data={"kind": "essays"}, headers=admin_h).json()["results"][0]
+    assert r["essays"] == 2 and "commentary" in r["message"]
+    client.post("/api/supply", files={"file": ("third.txt", essay(3).encode())}, data={"kind": "essays"}, headers=admin_h)
+    drain(quiet)
+    quiet.expire_all()
+    rows = quiet.query(ExampleEssay).filter(ExampleEssay.accepted.is_(True)).order_by(ExampleEssay.id.desc()).limit(3).all()
+    first = rows[2]
+    assert first.category == "community" and first.prompt.startswith("Describe a community")
+    assert "jordan@example.com" not in first.text and "555" not in first.text and "Placeholder" not in first.text + first.title
+    assert first.techniques == ["opens_in_a_moment", "ending_stays_open"]
+    notes = {a.note for a in quiet.query(ExampleAnnotation).filter_by(example_id=first.id)}
+    assert "Open inside a moment. The first line puts the reader inside a small accident." in notes
+    assert "End without a moral." in notes  # passage kept, invented explanation dropped
+    # no permission: students can't list or open them, and they can't be published by accident
+    assert not [e for e in client.get("/api/examples", headers=user_h).json() if e["accepted"]]
+    assert client.get(f"/api/examples/{first.id}", headers=user_h).status_code == 404
+    body = client.get(f"/api/examples/{first.id}", headers=admin_h).json()
+    assert client.put(f"/api/examples/{first.id}", json={**body, "published": True}, headers=admin_h).status_code == 422
+    # three essays share a technique, so it becomes a lesson whose count is real and which contains nothing from the essays
+    card = next(c for c in client.get("/api/principles", headers=user_h).json() if c["name"] == "Open inside a moment")
+    assert card["source_label"] == "Seen in 3 of 3 accepted essays supplied to MARGIN" and "jar" not in json.dumps(card)
+    # and it disappears when an essay is withdrawn
+    client.delete(f"/api/examples/{first.id}", headers=admin_h)
+    assert all(c["name"] != "Open inside a moment" for c in client.get("/api/principles", headers=user_h).json())
+
+
+def test_permission_publishes_and_long_files_are_explained(client, admin_h, user_h, quiet, monkeypatch):
+    use(monkeypatch, FakeModel({"found": []}))
+    r = client.post("/api/supply", files={"file": ("ok.txt", essay(9).encode())}, data={"kind": "essays", "may_show": "true"}, headers=admin_h).json()["results"][0]
+    assert r["ok"]
+    shown = [e for e in client.get("/api/examples", headers=user_h).json() if e["accepted"]]
+    assert len(shown) == 1 and "filename" not in shown[0]
+    long = client.post("/api/supply", files={"file": ("many.txt", (essay(1) + " ") .encode() * 40)}, data={"kind": "essays"}, headers=admin_h).json()["results"][0]
+    assert not long["ok"] and "One essay per file" in long["message"].replace("Send one", "One")
+
+
+def test_only_admins_can_supply(client, user_h):
+    assert client.post("/api/supply", files={"file": ("a.txt", b"hello")}, headers=user_h).status_code == 403
+    assert client.get("/api/supply", headers=user_h).status_code == 403
+
+
+@pytest.mark.skipif(not get_settings().is_postgres, reason="PostgreSQL only: run with MARGIN_TEST_DATABASE_URL")
+def test_postgres_holds_vectors_files_and_search_together(client, admin_h, quiet, monkeypatch):
+    from sqlalchemy import text
+
+    from app.knowledge.retrieve import keyword_search
+    from app.knowledge.store import PgVectorStore, get_store
+    use(monkeypatch, FakeModel({"cards": []}))
+    assert isinstance(get_store(), PgVectorStore)
+    sid = client.post("/api/supply", files={"file": ("pg.txt", b"Marmalade metaphors distract readers. " * 30)}, headers=admin_h).json()["results"][0]["source_id"]
+    drain(quiet)
+    n = lambda t: quiet.execute(text(f"SELECT count(*) FROM {t} WHERE source_id = :s"), {"s": sid}).scalar()  # noqa: E731
+    assert n("knowledge_vectors") == n("knowledge_chunks") > 0 and n("source_files") == 1
+    hits = keyword_search(quiet, "a metaphor about marmalade's & | ! :* taste", 5, [sid])  # stemmed match; operators are harmless
+    assert hits and hits[0][1] > 0 and keyword_search(quiet, "the of '", 5, [sid]) == []
+    vec = quiet.execute(text("SELECT embedding::text FROM knowledge_vectors WHERE source_id = :s LIMIT 1"), {"s": sid}).scalar()
+    assert round(get_store().query(json.loads(vec), 1, [sid])[0][1], 3) == 1.0 and get_store().query(json.loads(vec), 1, []) == []
+    client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h)
+    assert n("knowledge_vectors") == n("source_files") == 0

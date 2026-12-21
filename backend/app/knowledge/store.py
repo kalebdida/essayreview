@@ -1,13 +1,56 @@
-"""Persistent local vector store. Chroma by default; a numpy/SQLite fallback keeps the app usable without Chroma."""
+"""Vector store. pgvector inside PostgreSQL in production; Chroma (or plain numpy files) next to SQLite in development."""
 import json
+import logging
 import threading
 
 import numpy as np
+from sqlalchemy import text
 
 from ..config import get_settings
+from ..db import engine
+
+log = logging.getLogger("margin.knowledge")
 
 _lock = threading.Lock()
 _store = None
+
+
+class PgVectorStore:
+    """Vectors live beside the chunks they belong to, so deleting a source removes them too (foreign key).
+
+    Exact nearest-neighbour scan: always finds the true best matches even with a source filter. Add an HNSW index
+    when the library passes roughly 100,000 chunks (hundreds of books)."""
+    def __init__(self):
+        with engine.begin() as c:
+            c.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+            c.execute(text("CREATE TABLE IF NOT EXISTS knowledge_vectors (chunk_id integer PRIMARY KEY REFERENCES knowledge_chunks(id) "
+                           "ON DELETE CASCADE, source_id integer NOT NULL, embedding vector NOT NULL)"))
+            c.execute(text("CREATE INDEX IF NOT EXISTS ix_knowledge_vectors_source ON knowledge_vectors (source_id)"))
+
+    def upsert(self, ids, vectors, metas):
+        rows = [{"i": int(i), "s": m["source_id"], "v": _lit(v)} for i, v, m in zip(ids, vectors, metas)]
+        with engine.begin() as c:
+            c.execute(text("INSERT INTO knowledge_vectors VALUES (:i, :s, CAST(:v AS vector)) "
+                           "ON CONFLICT (chunk_id) DO UPDATE SET embedding = excluded.embedding, source_id = excluded.source_id"), rows)
+
+    def delete_source(self, source_id: int):
+        with engine.begin() as c:
+            c.execute(text("DELETE FROM knowledge_vectors WHERE source_id = :s"), {"s": source_id})
+
+    def query(self, vector, k: int, source_ids: list[int] | None = None):
+        where = "" if source_ids is None else "WHERE source_id = ANY(:sids)"
+        with engine.connect() as c:
+            rows = c.execute(text(f"SELECT chunk_id, 1 - (embedding <=> CAST(:v AS vector)) FROM knowledge_vectors {where} "
+                                  "ORDER BY embedding <=> CAST(:v AS vector) LIMIT :k"), {"v": _lit(vector), "k": k, "sids": source_ids})
+            return [(int(i), float(sim)) for i, sim in rows]
+
+    def count(self):
+        with engine.connect() as c:
+            return c.execute(text("SELECT count(*) FROM knowledge_vectors")).scalar()
+
+
+def _lit(v) -> str:
+    return "[" + ",".join(f"{x:.7g}" for x in v) + "]"
 
 
 class ChromaStore:
@@ -95,11 +138,12 @@ def get_store():
     global _store
     with _lock:
         if _store is None:
-            if get_settings().vector_backend == "chroma":
-                try:
-                    _store = ChromaStore()
-                except Exception:  # noqa: BLE001
-                    _store = NumpyStore()
-            else:
+            s = get_settings()
+            want = s.vector_backend if s.vector_backend != "auto" else ("pgvector" if s.is_postgres else "chroma")
+            cls = {"pgvector": PgVectorStore, "chroma": ChromaStore}.get(want, NumpyStore)
+            try:
+                _store = cls()
+            except Exception as e:  # noqa: BLE001  the app stays usable; the admin overview names the store in use
+                log.warning("%s vector store unavailable (%s); using the numpy store instead.", want, type(e).__name__)
                 _store = NumpyStore()
     return _store

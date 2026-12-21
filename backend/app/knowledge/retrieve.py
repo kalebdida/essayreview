@@ -1,10 +1,13 @@
-"""Hybrid retrieval: local semantic search + BM25 keyword search, fused with reciprocal-rank fusion."""
+"""Hybrid retrieval: local semantic search + keyword search, fused with reciprocal-rank fusion.
+
+Keyword search uses PostgreSQL's full-text index in production and an in-Python BM25 on SQLite."""
 import math
 import re
 from collections import Counter
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
+from ..config import get_settings
 from ..models import KnowledgeChunk, KnowledgeSource, PrincipleCard
 from .embed import embed_sync
 from .store import get_store
@@ -38,6 +41,19 @@ def bm25(query: str, docs: list[tuple[int, str]], k: int) -> list[tuple[int, flo
     return sorted(scores, key=lambda x: -x[1])[:k]
 
 
+def keyword_search(db, query: str, k: int, sids: list[int]) -> list[tuple[int, float]]:
+    if get_settings().is_postgres:
+        words = {w.strip("'") for w in _tok(query)}  # _tok leaves only [a-z0-9'], so the tsquery needs no escaping
+        q = " | ".join(sorted(w for w in words if w and "'" not in w))
+        if not q:
+            return []
+        rows = db.execute(text("SELECT id, ts_rank_cd(tsv, q, 1) AS r FROM knowledge_chunks, to_tsquery('english', :q) q "
+                               "WHERE tsv @@ q AND source_id = ANY(:sids) ORDER BY r DESC, id LIMIT :k"), {"q": q, "sids": sids, "k": k})
+        return [(r.id, float(r.r)) for r in rows]
+    rows = db.execute(select(KnowledgeChunk.id, KnowledgeChunk.text, KnowledgeChunk.section).where(KnowledgeChunk.source_id.in_(sids))).all()
+    return bm25(query, [(r.id, f"{r.section} {r.text}") for r in rows], k)
+
+
 def visible_source_ids(db, include_private: bool) -> list[int]:
     q = select(KnowledgeSource.id).where(KnowledgeSource.status.in_(["ready", "partial"]))
     if not include_private:
@@ -49,8 +65,7 @@ def search(db, query: str, k: int = 6, include_private: bool = False, semantic: 
     sids = visible_source_ids(db, include_private)
     if not sids:
         return []
-    rows = db.execute(select(KnowledgeChunk.id, KnowledgeChunk.text, KnowledgeChunk.section).where(KnowledgeChunk.source_id.in_(sids))).all()
-    kw = bm25(query, [(r.id, f"{r.section} {r.text}") for r in rows], k * 3)
+    kw = keyword_search(db, query, k * 3, sids)
     sem, sem_error = [], None
     if semantic:
         try:

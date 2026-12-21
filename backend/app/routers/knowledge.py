@@ -1,6 +1,4 @@
-import json
-import os
-import uuid
+from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -12,10 +10,12 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user, require_admin
 from ..knowledge.extract import ALLOWED, ocr_available
-from ..knowledge.ingest import sha256_bytes, start_processing
+from ..knowledge.metadata import filename_title
 from ..knowledge.retrieve import search
 from ..knowledge.store import get_store
-from ..models import KnowledgeChunk, KnowledgeSource, User
+from ..models import KnowledgeChunk, KnowledgeSource, PrincipleCard, User
+from ..services import worker
+from .supply import add_source, check_file
 
 router = APIRouter(prefix="/api/knowledge", tags=["knowledge"])
 RIGHTS = ["public_domain", "open_license", "permission_granted", "user_created", "private_research", "reference_only"]
@@ -24,7 +24,7 @@ RIGHTS = ["public_domain", "open_license", "permission_granted", "user_created",
 def source_out(s: KnowledgeSource) -> dict:
     return {k: getattr(s, k) for k in ["id", "title", "author", "publication", "publication_date", "source_url", "categories", "tags", "rights", "visibility",
                                         "notes", "filename", "mime", "status", "progress", "stage", "error", "warnings", "page_count", "char_count",
-                                        "ocr_used", "chunk_count", "outline", "embedding_model", "created_at", "processed_at"]}
+                                        "ocr_used", "chunk_count", "outline", "embedding_model", "read_status", "read_note", "read_pos", "created_at", "processed_at"]}
 
 
 def _meta(title, author, publication, publication_date, source_url, categories, tags, rights, visibility, notes):
@@ -55,33 +55,11 @@ def list_sources(admin: User = Depends(require_admin), db: Session = Depends(get
 async def upload_source(file: UploadFile = File(...), title: str = Form(""), author: str = Form(""), publication: str = Form(""),
                         publication_date: str = Form(""), source_url: str = Form(""), categories: str = Form(""), tags: str = Form(""),
                         rights: str = Form("reference_only"), visibility: str = Form("shared"), notes: str = Form(""), use_ocr: bool = Form(False),
-                        allow_duplicate: bool = Form(False), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    s = get_settings()
-    ext = os.path.splitext(file.filename or "")[1].lower()
-    if ext not in ALLOWED:
-        raise HTTPException(415, f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(ALLOWED))}")
-    data = await file.read()
-    if len(data) > s.max_upload_mb * 1024 * 1024:
-        raise HTTPException(413, f"File exceeds {s.max_upload_mb} MB limit")
-    if not data:
-        raise HTTPException(422, "Empty file")
-    if ext == ".pdf" and not data.startswith(b"%PDF"):
-        raise HTTPException(422, "File does not look like a valid PDF")
-    if ext == ".docx" and not data.startswith(b"PK"):
-        raise HTTPException(422, "File does not look like a valid DOCX")
-    digest = sha256_bytes(data)
-    dup = db.scalar(select(KnowledgeSource).where(KnowledgeSource.sha256 == digest))
-    if dup and not allow_duplicate:
-        raise HTTPException(409, json.dumps({"message": f"This file was already uploaded as '{dup.title}' (#{dup.id}).", "duplicate_id": dup.id}))
-    stored = s.upload_dir / f"{uuid.uuid4().hex}{ext}"
-    stored.write_bytes(data)
-    os.chmod(stored, 0o600)
-    src = KnowledgeSource(**_meta(title or os.path.splitext(file.filename)[0], author, publication, publication_date, source_url, categories, tags, rights, visibility, notes),
-                          filename=file.filename, file_path=str(stored), mime=ALLOWED[ext], sha256=digest, created_by=admin.id)
-    db.add(src)
-    db.commit()
-    start_processing(src.id, use_ocr=use_ocr)
-    return source_out(src)
+                        admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    name, data = file.filename or "file", await file.read()
+    ext = check_file(name, data)
+    fields = _meta(title or filename_title(name), author, publication, publication_date, source_url, categories, tags, rights, visibility, notes)
+    return source_out(add_source(db, name, data, ext, admin.id, use_ocr=use_ocr, **fields))
 
 
 class UrlIn(BaseModel):
@@ -129,17 +107,9 @@ async def ingest_url(body: UrlIn, admin: User = Depends(require_admin), db: Sess
     if "html" not in r.headers.get("content-type", ""):
         raise HTTPException(415, "URL ingestion supports HTML articles. Download PDFs and upload them as files.")
     data = r.content[: get_settings().max_upload_mb * 1024 * 1024]
-    digest = sha256_bytes(data)
-    if (dup := db.scalar(select(KnowledgeSource).where(KnowledgeSource.sha256 == digest))):
-        raise HTTPException(409, json.dumps({"message": f"Already ingested as '{dup.title}' (#{dup.id}).", "duplicate_id": dup.id}))
-    stored = get_settings().upload_dir / f"{uuid.uuid4().hex}.html"
-    stored.write_bytes(data)
-    src = KnowledgeSource(**_meta(body.title or body.url, body.author, body.publication, body.publication_date, body.url, body.categories, body.tags,
-                                  body.rights, body.visibility, body.notes), filename=body.url[:300], file_path=str(stored), mime="text/html", sha256=digest, created_by=admin.id)
-    db.add(src)
-    db.commit()
-    start_processing(src.id)
-    return source_out(src)
+    fields = _meta(body.title or body.url, body.author, body.publication, body.publication_date, body.url, body.categories, body.tags,
+                   body.rights, body.visibility, body.notes)
+    return source_out(add_source(db, body.url, data, ".html", admin.id, **fields))
 
 
 def _own(db, sid):
@@ -193,28 +163,30 @@ def patch_source(sid: int, body: SourcePatch, admin: User = Depends(require_admi
 @router.post("/sources/{sid}/reprocess")
 def reprocess(sid: int, use_ocr: bool = False, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     s = _own(db, sid)
-    s.status, s.progress, s.stage = "pending", 0, "Queued for reprocessing"
+    s.status, s.progress, s.stage, s.use_ocr = "pending", 0, "Queued for reprocessing", use_ocr
     db.commit()
-    start_processing(sid, use_ocr=use_ocr)
+    worker.wake()
     return source_out(s)
 
 
 @router.post("/reindex")
 def reindex_all(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    ids = list(db.scalars(select(KnowledgeSource.id).where(KnowledgeSource.status != "processing")))
-    for sid in ids:
-        start_processing(sid, sync=False)
-    return {"queued": len(ids)}
+    rows = list(db.scalars(select(KnowledgeSource).where(KnowledgeSource.status != "processing")))
+    for s in rows:
+        s.status, s.progress, s.stage = "pending", 0, "Queued for reprocessing"
+    db.commit()
+    worker.wake()
+    return {"queued": len(rows)}
 
 
 @router.delete("/sources/{sid}")
 def delete_source(sid: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     s = _own(db, sid)
     get_store().delete_source(s.id)
-    try:
-        os.remove(s.file_path)
-    except OSError:
-        pass
+    if s.file_path:  # sources added before files moved into the database
+        Path(s.file_path).unlink(missing_ok=True)
+    # What the system learned from this source goes with it; cards a person wrote stay.
+    db.query(PrincipleCard).filter(PrincipleCard.source_id == s.id, PrincipleCard.origin == "auto").delete()
     db.delete(s)
     db.commit()
     return {"ok": True}
