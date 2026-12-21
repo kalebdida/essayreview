@@ -1,0 +1,44 @@
+"""Resolves the active provider and model. Admin-selected model is stored in app_settings."""
+from ..config import get_settings
+from .base import LLMUnavailable
+from .ollama import OllamaProvider
+
+_provider = None
+
+# Curated, verified catalog (licenses checked against model cards; see docs/MODELS.md).
+MODEL_CATALOG = [
+    {"name": "qwen3:4b", "family": "Qwen3", "params": "4B", "license": "Apache-2.0", "approx_ram_gb": 3.5,
+     "notes": "Default. Best quality/speed balance on 16 GB CPU laptops; reliable JSON with schema-constrained output."},
+    {"name": "qwen3:1.7b", "family": "Qwen3", "params": "1.7B", "license": "Apache-2.0", "approx_ram_gb": 2.0,
+     "notes": "Fast fallback for low-memory machines; noticeably shallower feedback."},
+    {"name": "qwen3:8b", "family": "Qwen3", "params": "8B", "license": "Apache-2.0", "approx_ram_gb": 6.5,
+     "notes": "Higher quality, slow on CPU (expect several minutes per comprehensive review)."},
+    {"name": "gemma3:4b", "family": "Gemma 3", "params": "4B", "license": "Gemma Terms of Use", "approx_ram_gb": 4.0,
+     "notes": "Strong prose quality; custom license with use restrictions—review before commercial use."},
+    {"name": "mistral:7b", "family": "Mistral", "params": "7B", "license": "Apache-2.0", "approx_ram_gb": 5.0,
+     "notes": "Older but permissive; weaker structured output than Qwen3."},
+    {"name": "llama3.2:3b", "family": "Llama 3.2", "params": "3B", "license": "Llama 3.2 Community License", "approx_ram_gb": 3.0,
+     "notes": "Capable; community license with attribution and acceptable-use terms."},
+]
+EMBEDDING_CATALOG = [
+    {"name": "nomic-embed-text", "license": "Apache-2.0", "dims": 768, "notes": "Default local embedding model (~275 MB)."},
+]
+
+
+def get_provider():
+    global _provider
+    s = get_settings()
+    if _provider is None:
+        if s.llm_provider != "ollama":
+            raise LLMUnavailable(f"Unsupported provider '{s.llm_provider}'. Only local providers are supported.")
+        _provider = OllamaProvider()
+    return _provider
+
+
+def active_model(db=None) -> str:
+    if db is not None:
+        from ..models import AppSetting
+        row = db.get(AppSetting, "llm")
+        if row and row.value.get("model"):
+            return row.value["model"]
+    return get_settings().llm_model

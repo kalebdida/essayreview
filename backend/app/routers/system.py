@@ -1,0 +1,21 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from ..config import get_settings
+from ..db import get_db
+from ..llm.registry import active_model, get_provider
+
+router = APIRouter(prefix="/api", tags=["system"])
+
+
+@router.get("/health")
+async def health(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    h = await get_provider().health()
+    model = active_model(db)
+    emb = get_settings().embedding_model
+    installed = h.get("models", [])
+    return {"api": "ok", "database": "ok", "ai_runtime": "ok" if h["ok"] else "unavailable", "model": model,
+            "model_installed": model in installed, "embedding_model": emb, "embedding_installed": any(n.split(":")[0] == emb.split(":")[0] for n in installed),
+            "message": None if h["ok"] and model in installed else (h.get("error") or f"Install the model with: ollama pull {model}")}

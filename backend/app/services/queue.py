@@ -1,0 +1,103 @@
+"""In-process review queue with configurable concurrency and cancellation.
+Single-process by design (one laptop / one server). For multi-worker deployments see docs/DEPLOYMENT.md."""
+import asyncio
+import traceback
+from datetime import datetime, timezone
+
+from ..analysis.engine import ReviewError, run_review
+from ..config import get_settings
+from ..db import SessionLocal
+from ..knowledge.retrieve import make_review_retriever
+from ..llm.base import LLMUnavailable
+from ..models import AppSetting, Essay, ErrorLog, EssayVersion, Review, Suggestion
+
+_cancel: dict[int, asyncio.Event] = {}
+_sem: asyncio.Semaphore | None = None
+_sem_size = 0
+
+
+def _concurrency(db) -> int:
+    row = db.get(AppSetting, "queue")
+    return int(row.value.get("concurrency", get_settings().review_concurrency)) if row else get_settings().review_concurrency
+
+
+def queue_position(db, review_id: int) -> int:
+    ids = [r.id for r in db.query(Review.id).filter(Review.status == "queued").order_by(Review.id)]
+    return ids.index(review_id) + 1 if review_id in ids else 0
+
+
+def cancel(review_id: int) -> bool:
+    ev = _cancel.get(review_id)
+    if ev:
+        ev.set()
+        return True
+    return False
+
+
+async def _get_sem():
+    global _sem, _sem_size
+    db = SessionLocal()
+    n = max(1, _concurrency(db))
+    db.close()
+    if _sem is None or n != _sem_size:
+        _sem, _sem_size = asyncio.Semaphore(n), n
+    return _sem
+
+
+async def execute(review_id: int):
+    ev = _cancel.setdefault(review_id, asyncio.Event())
+    sem = await _get_sem()
+    async with sem:
+        db = SessionLocal()
+        rv = db.get(Review, review_id)
+        try:
+            if ev.is_set() or rv.status == "cancelled":
+                rv.status = "cancelled"
+                db.commit()
+                return
+            rv.status, rv.progress = "running", "Preparing analysis"
+            db.commit()
+            essay = db.get(Essay, rv.essay_id)
+            ver = db.get(EssayVersion, rv.version_id)
+            text = ver.content_text
+
+            async def progress(msg):
+                rv.progress = msg
+                db.commit()
+            from ..services.flags import flag_enabled
+            retr = make_review_retriever(db) if flag_enabled(db, "rag") else None
+            out = await run_review(essay=essay, text=text, mode=rv.mode, model=rv.model, retrieve=retr, cancel_event=ev, progress=progress)
+            rv.result, rv.metrics, rv.validation, rv.sources = out["result"], out["stats"], out["validation"], out["sources"]
+            rv.prompt_tokens, rv.output_tokens, rv.duration_ms = out["prompt_tokens"], out["output_tokens"], out["duration_ms"]
+            for lc in out["result"]["line_comments"]:
+                db.add(Suggestion(review_id=rv.id, essay_id=essay.id, original=lc["quote"], suggested=lc.get("suggestion", ""), reason=lc["comment"],
+                                  benefit=lc.get("benefit", ""), drawback=lc.get("drawback", ""), kind="revision" if lc.get("suggestion") else "comment",
+                                  priority=lc["priority"], start=lc["quote_ref"]["start"], end=lc["quote_ref"]["end"]))
+            for co in out["result"]["corrections"]:
+                db.add(Suggestion(review_id=rv.id, essay_id=essay.id, original=co["quote"], suggested=co["corrected"], reason=co.get("explanation", ""),
+                                  kind="correction", priority="important", start=co["quote_ref"]["start"], end=co["quote_ref"]["end"]))
+            rv.status, rv.progress = "completed", "Done"
+            rv.finished_at = datetime.now(timezone.utc)
+            db.commit()
+            from .profile import update_profile
+            update_profile(db, rv.user_id)
+        except asyncio.CancelledError:
+            rv.status, rv.progress, rv.finished_at = "cancelled", "Cancelled by user", datetime.now(timezone.utc)
+            db.commit()
+        except (LLMUnavailable, ReviewError) as e:
+            rv.status, rv.error, rv.finished_at = "failed", str(e), datetime.now(timezone.utc)
+            db.commit()
+        except Exception as e:  # noqa: BLE001
+            db.rollback()
+            rv = db.get(Review, review_id)
+            rv.status, rv.error, rv.finished_at = "failed", f"Unexpected error: {e}", datetime.now(timezone.utc)
+            db.add(ErrorLog(where=f"review:{review_id}", message=str(e)[:1000], detail=traceback.format_exc()[-4000:]))
+            db.commit()
+        finally:
+            db.close()
+            _cancel.pop(review_id, None)
+
+
+def enqueue(review_id: int):
+    _cancel[review_id] = asyncio.Event()
+    asyncio.get_running_loop().create_task(execute(review_id))

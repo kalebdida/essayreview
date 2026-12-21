@@ -1,0 +1,58 @@
+import time
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from .config import get_settings
+from .db import SessionLocal
+from .routers import admin, auth, content, essays, knowledge, me, principles, projects, reviews, system
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    from .seed.bootstrap import bootstrap
+    db = SessionLocal()
+    try:
+        bootstrap(db)
+    finally:
+        db.close()
+    yield
+
+
+settings = get_settings()
+app = FastAPI(title="MARGIN AI", version="0.1.0-beta", lifespan=lifespan,
+              docs_url="/api/docs" if settings.env != "production" else None, openapi_url="/api/openapi.json" if settings.env != "production" else None)
+app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+                   allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+_hits: dict[str, deque] = defaultdict(deque)
+STRICT = ("/api/auth/login", "/api/auth/register")
+
+
+@app.middleware("http")
+async def security_mw(request: Request, call_next):
+    ip = request.client.host if request.client else "?"
+    path = request.url.path
+    limit = 10 if path in STRICT else settings.rate_limit_per_minute
+    key = f"{ip}:{'auth' if path in STRICT else 'api'}"
+    now = time.monotonic()
+    q = _hits[key]
+    while q and now - q[0] > 60:
+        q.popleft()
+    if settings.env != "test" and len(q) >= limit:
+        return JSONResponse({"detail": "Too many requests. Please slow down."}, status_code=429)
+    q.append(now)
+    resp = await call_next(request)
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "same-origin"
+    if path.startswith("/api/") and path not in ("/api/docs", "/api/openapi.json"):
+        resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+for r in (auth, essays, reviews, projects, knowledge, principles, content, me, admin, system):
+    app.include_router(r.router)

@@ -1,0 +1,108 @@
+"""Hybrid retrieval: local semantic search + BM25 keyword search, fused with reciprocal-rank fusion."""
+import math
+import re
+from collections import Counter
+
+from sqlalchemy import select
+
+from ..models import KnowledgeChunk, KnowledgeSource, PrincipleCard
+from .embed import embed_sync
+from .store import get_store
+
+TOK = re.compile(r"[a-z0-9']+")
+STOP = set("the a an and or of to in on for with is are was be it that this as by at from".split())
+
+
+def _tok(t: str) -> list[str]:
+    return [w for w in TOK.findall(t.lower()) if w not in STOP]
+
+
+def bm25(query: str, docs: list[tuple[int, str]], k: int) -> list[tuple[int, float]]:
+    q = _tok(query)
+    if not q or not docs:
+        return []
+    toks = [(i, _tok(t)) for i, t in docs]
+    N = len(toks)
+    avg = sum(len(t) for _, t in toks) / N
+    df = Counter(w for _, t in toks for w in set(t))
+    scores = []
+    for i, t in toks:
+        tf = Counter(t)
+        s = 0.0
+        for w in q:
+            if w in tf:
+                idf = math.log(1 + (N - df[w] + 0.5) / (df[w] + 0.5))
+                s += idf * tf[w] * 2.2 / (tf[w] + 1.2 * (0.25 + 0.75 * len(t) / avg))
+        if s > 0:
+            scores.append((i, s))
+    return sorted(scores, key=lambda x: -x[1])[:k]
+
+
+def visible_source_ids(db, include_private: bool) -> list[int]:
+    q = select(KnowledgeSource.id).where(KnowledgeSource.status.in_(["ready", "partial"]))
+    if not include_private:
+        q = q.where(KnowledgeSource.visibility == "shared")
+    return list(db.scalars(q))
+
+
+def search(db, query: str, k: int = 6, include_private: bool = False, semantic: bool = True) -> list[dict]:
+    sids = visible_source_ids(db, include_private)
+    if not sids:
+        return []
+    rows = db.execute(select(KnowledgeChunk.id, KnowledgeChunk.text, KnowledgeChunk.section).where(KnowledgeChunk.source_id.in_(sids))).all()
+    kw = bm25(query, [(r.id, f"{r.section} {r.text}") for r in rows], k * 3)
+    sem, sem_error = [], None
+    if semantic:
+        try:
+            sem = get_store().query(embed_sync([query], kind="query")[0], k * 3, sids)
+        except Exception as e:  # noqa: BLE001  keyword search still works if embeddings are down
+            sem_error = str(e)
+    fused: dict[int, float] = {}
+    for rank, (cid, _) in enumerate(sem):
+        fused[cid] = fused.get(cid, 0) + 1 / (60 + rank)
+    for rank, (cid, _) in enumerate(kw):
+        fused[cid] = fused.get(cid, 0) + 1 / (60 + rank)
+    top = sorted(fused.items(), key=lambda x: -x[1])[:k]
+    out = []
+    for n, (cid, score) in enumerate(top, start=1):
+        ch = db.get(KnowledgeChunk, cid)
+        if not ch:
+            continue
+        src = db.get(KnowledgeSource, ch.source_id)
+        out.append({"id": f"S{n}", "chunk_id": ch.id, "source_id": src.id, "title": src.title, "author": src.author,
+                    "publication": src.publication, "section": ch.section, "page_start": ch.page_start, "page_end": ch.page_end,
+                    "rights": src.rights, "text": ch.text, "score": round(score, 4),
+                    "excerpt_visible": src.rights != "reference_only",
+                    "match": ("semantic+keyword" if cid in dict(sem) and cid in dict(kw) else "semantic" if cid in dict(sem) else "keyword")})
+    if sem_error and out:
+        out[0]["note"] = "Semantic search unavailable; keyword results only."
+    return out
+
+
+def principles_for(db, categories: list[str], query: str, k: int = 4) -> list[dict]:
+    cards = list(db.scalars(select(PrincipleCard).where(PrincipleCard.status == "approved")))
+    if not cards:
+        return []
+    ranked = bm25(query + " " + " ".join(categories), [(c.id, f"{c.name} {c.category} {c.description} {c.problem}") for c in cards], k * 2)
+    byid = {c.id: c for c in cards}
+    chosen = [byid[i] for i, _ in ranked]
+    for c in cards:
+        if c.category in categories and c not in chosen:
+            chosen.append(c)
+    return [{"id": f"P{c.id}", "card_id": c.id, "name": c.name, "category": c.category, "guidance": c.guidance or c.description,
+             "source_label": c.source_label, "source_ref": c.source_ref, "confidence": c.confidence, "kind": "principle"} for c in chosen[:k]]
+
+
+def make_review_retriever(db):
+    from ..analysis.modes import MODES
+
+    async def retrieve(mode, essay, text):
+        import asyncio
+        m = MODES[mode]
+        # Focused query: mode topic + category + the essay's opening/closing (topic signal) — not the whole essay.
+        opening = " ".join(text.split()[:40])
+        q = f"{m['query']} {essay.category.replace('_', ' ')} {opening}"
+        refs = await asyncio.to_thread(search, db, q, 4, False)
+        principles = await asyncio.to_thread(principles_for, db, m["dims"], m["query"], 4)
+        return refs, principles
+    return retrieve
