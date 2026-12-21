@@ -52,13 +52,13 @@ def has_kw(s: str, kws: list[str]) -> bool:
 
 
 def critiques(r: dict) -> list[tuple[str, dict | None, str]]:
-    """(text, quote_ref, priority) for everything presented as a problem."""
+    """(text, quote_ref, priority) for everything displayed as a critique (low-confidence analyses are hidden in the UI)."""
     out = [(w["point"], w.get("quote_ref"), w.get("priority", "important")) for w in r.get("weaknesses", [])]
     # current schema: observation + effect; older outputs: comment
     out += [(" ".join(x for x in (c.get("observation"), c.get("effect")) if x) or c.get("comment", ""), c.get("quote_ref"), c.get("priority", "important"))
             for c in r.get("line_comments", [])]
     out += [(x["action"] + " " + x.get("rationale", ""), None, x.get("priority", "important")) for x in r.get("recommendations", [])]
-    out += [(a["assessment"], a.get("quote_ref"), "important") for a in r.get("analyses", [])]
+    out += [(a["assessment"], a.get("quote_ref"), "important") for a in r.get("analyses", []) if a.get("confidence") != "low"]
     return out
 
 

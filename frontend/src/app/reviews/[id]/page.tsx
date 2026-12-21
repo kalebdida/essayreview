@@ -485,8 +485,10 @@ export default function ReviewReport() {
                   <div key={i} className="rounded-2xl border border-rule/70 bg-card/80 p-4">
                     <div className="flex items-center justify-between gap-3"><span className="font-semibold">{DIM_LABEL(s.dimension)}</span><span className="font-display text-xl font-extrabold tabular-nums text-ink">{s.score}<span className="text-sm text-ink-3"> / 5</span></span></div>
                     <FillBar value={s.score} max={5} className="mt-2" delay={i * 0.08} color={s.score >= 4 ? "bg-sage" : s.score >= 3 ? "bg-hi" : "bg-margin"} />
-                    <p className="mt-2.5 text-sm leading-relaxed text-ink-2">{s.rationale}</p>
-                    {q && <p className="mt-2.5 rounded-xl border-l-2 border-hi bg-paper/50 px-3.5 py-2 font-serif text-sm italic text-ink-2">&ldquo;{q}&rdquo;</p>}
+                    {s.confidence === "low"
+                      ? <p className="mt-2.5 text-sm leading-relaxed text-ink-3">MARGIN couldn&rsquo;t verify its explanation for this score{s.confidence_reasons?.length ? ` (${s.confidence_reasons.join("; ")})` : ""}, so it isn&rsquo;t shown. Treat this number as unexplained.</p>
+                      : <p className="mt-2.5 text-sm leading-relaxed text-ink-2">{s.confidence === "medium" && <span className="mr-1.5 align-middle" title="MARGIN is less sure about this explanation: check it against your own reading."><Badge tone="ochre">Tentative</Badge></span>}{s.rationale}</p>}
+                    {s.confidence !== "low" && q && <p className="mt-2.5 rounded-xl border-l-2 border-hi bg-paper/50 px-3.5 py-2 font-serif text-sm italic text-ink-2">&ldquo;{q}&rdquo;</p>}
                   </div>); })}
               </Section>}
               {res.analyses.length > 0 && !(res.scores?.length && res.analyses.every((a: any) => a.score)) && <Section id="analysis" title="Analysis by dimension">
@@ -497,8 +499,10 @@ export default function ReviewReport() {
                     </button>
                     <AnimatePresence initial={false}>{openDim === i && (
                       <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }}>
-                        <div className="px-5 pb-5 text-[15px] leading-relaxed text-ink-2"><p>{a.assessment}</p>
-                          {a.quote && <p className="mt-3 rounded-xl border-l-2 border-hi bg-paper/50 px-3.5 py-2 font-serif italic">&ldquo;{a.quote}&rdquo;</p>}</div>
+                        <div className="px-5 pb-5 text-[15px] leading-relaxed text-ink-2">{a.confidence === "low"
+                          ? <p className="text-ink-3">MARGIN couldn&rsquo;t verify this assessment{a.confidence_reasons?.length ? ` (${a.confidence_reasons.join("; ")})` : ""}, so it isn&rsquo;t shown.</p>
+                          : <p>{a.confidence === "medium" && <span className="mr-1.5 align-middle"><Badge tone="ochre">Tentative</Badge></span>}{a.assessment}</p>}
+                          {a.confidence !== "low" && a.quote && <p className="mt-3 rounded-xl border-l-2 border-hi bg-paper/50 px-3.5 py-2 font-serif italic">&ldquo;{a.quote}&rdquo;</p>}</div>
                       </motion.div>)}</AnimatePresence>
                   </div>))}
               </Section>}

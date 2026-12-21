@@ -372,7 +372,10 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     out["recommendations"].sort(key=lambda r: order[r["priority"]])
     out["weaknesses"].sort(key=lambda r: order[r["priority"]])
     # Scores come from the analyses (one pass); the rationale is the assessment itself.
-    scores = out.get("scores") or [{"dimension": a["dimension"], "score": a["score"], "rationale": a["assessment"]}
+    # A score inherits its analysis's confidence, so an explanation the validator could not trust is never shown as fact.
+    scores = out.get("scores") or [{"dimension": a["dimension"], "score": a["score"], "rationale": a["assessment"],
+                                    "confidence": a.get("confidence", "high"),
+                                    **({"confidence_reasons": a["confidence_reasons"]} if a.get("confidence_reasons") else {})}
                                    for a in out["analyses"] if a.get("score")]
     for sc in scores:
         sc["rubric"] = SCORE_RUBRIC[sc["score"]]

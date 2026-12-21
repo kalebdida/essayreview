@@ -178,6 +178,21 @@ airport mountain lake ocean village""".split())
 
 AMBIGUOUS_REFERENTS = ("patient",)
 
+# A referent also counts as mentioned when the essay uses one of these words for the same thing
+# ("listen in class" licenses "classroom"; "my mother" licenses "mom").
+REFERENT_ALIASES = {
+    "classroom": ("class", "school", "lesson", "lecture", "seminar"),
+    "classmate": ("class", "peer", "peers"),
+    "teacher": ("class", "instructor"),
+    "mom": ("mother", "mum", "mama"), "mum": ("mother", "mom", "mama"), "mother": ("mom", "mum", "mama"),
+    "dad": ("father", "papa"), "father": ("dad", "papa"),
+    "grandma": ("grandmother", "nana"), "grandmother": ("grandma", "nana"),
+    "grandpa": ("grandfather",), "grandfather": ("grandpa",),
+    "kid": ("child", "children", "kids"), "child": ("kid", "kids", "children"),
+    "laboratory": ("lab",), "neighbor": ("neighbour",), "neighbour": ("neighbor",),
+    "sibling": ("brother", "sister"), "gym": ("practice", "workout"),
+}
+
 
 def invented_referents(commentary: str, essay: str, extra_context: str = "") -> list[str]:
     """People or places named in commentary that the essay (and the student's own metadata) never mention."""
@@ -191,7 +206,8 @@ def invented_referents(commentary: str, essay: str, extra_context: str = "") -> 
     for w in re.findall(r"[A-Za-z]+", commentary or ""):
         lw = w.lower()
         base = lw[:-1] if lw.endswith("s") and lw[:-1] in REFERENT_NOUNS else lw
-        if base in REFERENT_NOUNS and _stem(base) not in ev and _stem(lw) not in ev and base not in found:
+        aliased = any(_stem(a) in ev for a in REFERENT_ALIASES.get(base, ()))
+        if base in REFERENT_NOUNS and _stem(base) not in ev and _stem(lw) not in ev and not aliased and base not in found:
             found.append(base)
     return found
 

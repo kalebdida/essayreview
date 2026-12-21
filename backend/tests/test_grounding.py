@@ -117,7 +117,7 @@ def test_unverified_prompt_evidence_cannot_prove_a_requirement():
 def test_scores_come_from_analyses_and_carry_the_rubric():
     rep = base_report(analyses=[{"dimension": "specificity", "assessment": "P1's knuckle detail is concrete.", "quote": "the first knuckle", "score": 4}])
     out, _ = validate_report(rep, ESSAY, set())
-    assert out["scores"] == [{"dimension": "specificity", "score": 4, "rationale": "P1's knuckle detail is concrete.", "rubric": out["scores"][0]["rubric"]}]
+    assert out["scores"] == [{"dimension": "specificity", "score": 4, "rationale": "P1's knuckle detail is concrete.", "confidence": "high", "rubric": out["scores"][0]["rubric"]}]
     assert out["scores"][0]["rubric"].startswith("Strong")
 
 
@@ -251,3 +251,20 @@ def test_people_the_essay_mentions_are_not_flagged():
     assert invented_referents("Ask what the patient said.", "The patient in room four never spoke.") == []
     assert invented_referents("What did your coach say?", "Mom drove me to practice.") == ["coach"]
     assert invented_referents("Name the field you want.", "I like biology.") == []
+
+
+def test_referent_licensed_by_a_related_word_is_not_flagged():
+    from app.analysis.grounding import invented_referents
+
+    essay = "It has also changed how I listen in class. My mother still laughs about it."
+    assert invented_referents("P6 links growth to classroom behavior and to her mom.", essay) == []
+    assert invented_referents("Name the coach who pushed you.", essay) == ["coach"]
+
+
+def test_score_inherits_low_confidence_of_its_analysis():
+    rep = base_report(analyses=[{"dimension": "reflection", "assessment": "P2 ties the growth to her coach's advice.", "score": 4},
+                                {"dimension": "voice", "assessment": "The image 'tested it with forty-two pots of rice' is concrete.", "score": 3}])
+    out, _ = validate_report(rep, ESSAY, set())
+    by = {s["dimension"]: s for s in out["scores"]}
+    assert by["reflection"]["confidence"] == "low" and by["reflection"]["confidence_reasons"]
+    assert by["voice"]["confidence"] != "low"
