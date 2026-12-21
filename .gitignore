@@ -13,3 +13,4 @@ frontend/playwright-report/
 .DS_Store
 frontend/.preview-build/
 preview-out/
+frontend/tsconfig.tsbuildinfo
