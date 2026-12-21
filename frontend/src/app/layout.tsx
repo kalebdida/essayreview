@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: { default: "MARGIN AI — Write with intention. Revise with purpose.", template: "%s · MARGIN AI" },
   description: "An independent essay review and writing-improvement platform for college applicants, powered by locally hosted open-weight AI.",
 };
-export const viewport: Viewport = { themeColor: "#f5f0e6", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0e1433", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

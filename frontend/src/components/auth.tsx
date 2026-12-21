@@ -11,6 +11,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<User | null>(null);
   const [loading, setLoading] = React.useState(true);
   const refresh = React.useCallback(async () => {
+    // The static preview build has no backend: skip the session check entirely.
+    if (process.env.NEXT_PUBLIC_PREVIEW === "1") { setLoading(false); return; }
     try { setUser(await api<User>("/auth/me")); } catch { setUser(null); } finally { setLoading(false); }
   }, []);
   React.useEffect(() => { refresh(); }, [refresh]);

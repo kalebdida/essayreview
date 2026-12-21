@@ -62,6 +62,8 @@ function Demo() {
   );
 }
 
+const PREVIEW = process.env.NEXT_PUBLIC_PREVIEW === "1";
+
 export default function Landing() {
   const { user } = useAuth();
   return (
@@ -72,7 +74,8 @@ export default function Landing() {
         <nav className="flex items-center gap-2 text-sm">
           <a href="#demo" className="hidden px-3 py-2 text-ink-2 transition hover:text-ink sm:block">See a review</a>
           <a href="#how" className="hidden px-3 py-2 text-ink-2 transition hover:text-ink sm:block">How it works</a>
-          {user ? <Button asChild size="sm"><Link href="/dashboard">Open workspace</Link></Button> : (<>
+          {PREVIEW ? <span className="rounded-full border border-hi/50 px-3 py-1.5 text-xs font-semibold text-hi">Preview</span> :
+            user ? <Button asChild size="sm"><Link href="/dashboard">Open workspace</Link></Button> : (<>
             <Link href="/login" className="px-3 py-2 text-ink-2 transition hover:text-ink">Sign in</Link>
             <Button asChild size="sm"><Link href="/register">Join the free beta</Link></Button></>)}
         </nav>
@@ -95,10 +98,12 @@ export default function Landing() {
             MARGIN reads your essay like a demanding editor. It quotes the exact sentences that work and the ones that don&rsquo;t, explains why, and suggests a fix you can take or leave, in your own voice.
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.42, duration: 0.7 }} className="mt-10 flex flex-wrap gap-3">
+            {PREVIEW ? <Button asChild size="lg"><a href="#demo">See a sample review <ArrowRight size={16} /></a></Button> : <>
             <Button asChild size="lg"><Link href={user ? "/essays/new" : "/register"}>Review my essay <ArrowRight size={16} /></Link></Button>
-            <Button asChild size="lg" variant="outline"><a href="#demo">See a sample review</a></Button>
+            <Button asChild size="lg" variant="outline"><a href="#demo">See a sample review</a></Button></>}
           </motion.div>
-          <p className="mt-7 text-xs text-ink-3">Runs on open-weight models on our own hardware. No paid AI APIs. Reviews are limited during the beta.</p>
+          {PREVIEW ? <p className="mt-7 max-w-xl rounded-2xl border border-rule/70 bg-card/60 px-4 py-3 text-sm text-ink-2">This is a static preview of the interface. MARGIN runs reviews on an open-weight model on its own hardware, so nothing on this page sends your writing anywhere, and sign-up isn&rsquo;t open here yet.</p> :
+          <p className="mt-7 text-xs text-ink-3">Runs on open-weight models on our own hardware. No paid AI APIs. Reviews are limited during the beta.</p>}
         </div>
         <div className="relative h-[380px] md:h-[560px]" aria-hidden><HeroScene /></div>
       </section>
@@ -172,7 +177,7 @@ export default function Landing() {
             <p className="mx-auto mt-5 max-w-2xl font-serif text-lg leading-relaxed text-paper/80">
               MARGIN is a writing tool, not an admissions office. Its scores are diagnostic, never predictions. A local model is slower than a commercial cloud service (a full review can take several minutes) and it can be wrong. Use it to see your draft more clearly, then trust your judgment.
             </p>
-            <Button asChild size="lg" className="mt-9 bg-paper text-ink hover:shadow-[0_10px_30px_-10px_rgb(14_20_51/.6)]"><Link href={user ? "/dashboard" : "/register"}>Join the free beta</Link></Button>
+            {!PREVIEW && <Button asChild size="lg" className="mt-9 bg-paper text-ink hover:bg-paper/90"><Link href={user ? "/dashboard" : "/register"}>Join the free beta</Link></Button>}
           </Reveal>
         </div>
       </section>

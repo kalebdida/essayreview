@@ -11,3 +11,5 @@ frontend/test-results/
 frontend/playwright-report/
 *.log
 .DS_Store
+frontend/.preview-build/
+preview-out/
