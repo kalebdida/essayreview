@@ -1,10 +1,10 @@
-"""Provider abstraction for local model runtimes. No paid cloud providers are implemented on purpose."""
+"""What every model runtime offers. The owner picks one (MARGIN_LLM_PROVIDER); nothing here ever switches to another."""
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 
 class LLMUnavailable(Exception):
-    """Raised when the local runtime or model cannot be reached. Never triggers a cloud fallback."""
+    """Raised when the model cannot be used. Never triggers a fallback to another provider."""
 
 
 @dataclass

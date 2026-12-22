@@ -1,6 +1,7 @@
 """Resolves the active provider and model. Admin-selected model is stored in app_settings."""
 from ..config import get_settings
 from .base import LLMUnavailable
+from .hosted import HostedProvider
 from .ollama import OllamaProvider
 
 _provider = None
@@ -28,6 +29,11 @@ MODEL_CATALOG = [
     {"name": "llama3.2:3b", "family": "Llama 3.2", "params": "3B", "license": "Llama 3.2 Community License", "approx_ram_gb": 3.0,
      "notes": "Capable; community license with attribution and acceptable-use terms."},
 ]
+# Open-weight models run by a hosting company (MARGIN_LLM_PROVIDER=hosted). Not yet measured on the review suite: see docs/MODELS.md.
+HOSTED_CATALOG = [
+    {"name": "google/gemma-4-26B-A4B-it", "family": "Gemma 4", "params": "26B (4B active)", "license": "Apache-2.0", "approx_ram_gb": 0, "notes": "Hosted default. The bigger sibling of the local default."},
+    {"name": "google/gemma-4-31B-it-turbo", "family": "Gemma 4", "params": "31B", "license": "Apache-2.0", "approx_ram_gb": 0, "notes": "Largest Gemma 4, for almost the same price."},
+]
 EMBEDDING_CATALOG = [
     {"name": "nomic-embed-text", "license": "Apache-2.0", "dims": 768, "notes": "Default local embedding model (~275 MB)."},
 ]
@@ -35,6 +41,8 @@ EMBEDDING_CATALOG = [
 
 def inference_is_local(url: str | None = None) -> bool:
     """True when the model server is on this machine or a private network address, so essays never leave it."""
+    if url is None and get_settings().hosted:
+        return False
     import ipaddress
     import socket
     from urllib.parse import urlparse
@@ -55,9 +63,10 @@ def get_provider():
     global _provider
     s = get_settings()
     if _provider is None:
-        if s.llm_provider != "ollama":
-            raise LLMUnavailable(f"Unsupported provider '{s.llm_provider}'. Only local providers are supported.")
-        _provider = OllamaProvider()
+        kinds = {"ollama": OllamaProvider, "hosted": HostedProvider}
+        if s.llm_provider not in kinds:
+            raise LLMUnavailable(f"Unknown MARGIN_LLM_PROVIDER '{s.llm_provider}'. Use 'ollama' or 'hosted'.")
+        _provider = kinds[s.llm_provider]()
     return _provider
 
 
@@ -68,7 +77,7 @@ LIGHT_MODES = ["grammar", "proofread"]
 def model_info(name: str) -> dict:
     """Catalog entry for a model; unknown models are treated as full-tier but unverified."""
     base = name if ":" in name else f"{name}:latest"
-    for m in MODEL_CATALOG:
+    for m in MODEL_CATALOG + HOSTED_CATALOG:
         if m["name"] in (name, base):
             return {"name": name, "tier": m.get("tier", "full"), "verified": "tier" in m, "notes": m["notes"], "light_modes": LIGHT_MODES}
     return {"name": name, "tier": "full", "verified": False, "notes": "Not evaluated by MARGIN.", "light_modes": LIGHT_MODES}
@@ -78,6 +87,7 @@ def active_model(db=None) -> str:
     if db is not None:
         from ..models import AppSetting
         row = db.get(AppSetting, "llm")
-        if row and row.value.get("model"):
-            return row.value["model"]
-    return get_settings().llm_model
+        chosen = row.value.get("model") if row else None
+        if chosen and ("/" in chosen) == get_settings().hosted:  # a choice made for the other kind of provider doesn't apply
+            return chosen
+    return get_settings().hosted_model if get_settings().hosted else get_settings().llm_model

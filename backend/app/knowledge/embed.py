@@ -1,4 +1,4 @@
-"""Local embeddings. Default: Ollama nomic-embed-text. Optional: sentence-transformers if installed."""
+"""Text to vectors. Locally with Ollama (nomic-embed-text) or sentence-transformers; on the hosted service when the review model is hosted too."""
 import httpx
 
 from ..config import get_settings
@@ -17,7 +17,11 @@ def _prefix(texts, kind):
 
 def embed_sync(texts: list[str], kind: str = "document") -> list[list[float]]:
     s = get_settings()
-    if s.embedding_provider == "sentence-transformers":
+    provider, model = s.embedder
+    if provider == "hosted":
+        from ..llm.hosted import embed_hosted
+        return embed_hosted(texts, model)
+    if provider == "sentence-transformers":
         global _st_model
         try:
             from sentence_transformers import SentenceTransformer

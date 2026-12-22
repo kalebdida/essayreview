@@ -1,4 +1,5 @@
 import re
+import secrets
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -23,6 +24,7 @@ class RegisterIn(BaseModel):
     password: str = Field(min_length=10, max_length=200)
     name: str = Field(default="", max_length=120)
     invite_code: str | None = None
+    setup_code: str | None = None
 
 
 class LoginIn(BaseModel):
@@ -48,15 +50,22 @@ def invites_required(db) -> bool:
     return bool(row.value.get("require_invite")) if row else get_settings().require_invite_code
 
 
+def waiting_for_owner(db) -> bool:
+    return bool(get_settings().setup_code) and db.scalar(select(User.id).where(User.role == "admin").limit(1)) is None
+
+
 @router.get("/config")
 def auth_config(db: Session = Depends(get_db)):
-    return {"registration_open": flag_enabled(db, "registration_open"), "invite_required": invites_required(db)}
+    return {"registration_open": flag_enabled(db, "registration_open"), "invite_required": invites_required(db), "waiting_for_owner": waiting_for_owner(db)}
 
 
 @router.post("/register")
 def register(body: RegisterIn, resp: Response, db: Session = Depends(get_db)):
     if not flag_enabled(db, "registration_open"):
         raise HTTPException(403, "Registration is currently closed.")
+    owner = waiting_for_owner(db)
+    if owner and not secrets.compare_digest((body.setup_code or "").encode(), get_settings().setup_code.encode()):
+        raise HTTPException(403, "MARGIN isn't open yet. Its owner needs to sign up first.")
     email = body.email.strip().lower()
     if not EMAIL.match(email):
         raise HTTPException(422, "Enter a valid email address.")
@@ -64,13 +73,13 @@ def register(body: RegisterIn, resp: Response, db: Session = Depends(get_db)):
         raise HTTPException(422, "Password must be at least 10 characters and include letters and numbers.")
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(409, "An account with this email already exists.")
-    if invites_required(db):
+    if invites_required(db) and not owner:
         code = db.scalar(select(InviteCode).where(InviteCode.code == (body.invite_code or "").strip()))
         if not code or code.uses_left <= 0:
             raise HTTPException(403, "A valid invitation code is required during this beta.")
         code.uses_left -= 1
     first = db.scalar(select(User.id).limit(1)) is None
-    u = User(email=email, password_hash=hash_password(body.password), name=body.name.strip(), role="admin" if first else "student")
+    u = User(email=email, password_hash=hash_password(body.password), name=body.name.strip(), role="admin" if first or owner else "student")
     db.add(u)
     db.commit()
     log(db, u.id, "register")

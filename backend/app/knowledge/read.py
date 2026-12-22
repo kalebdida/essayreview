@@ -63,7 +63,7 @@ def next_passage(chunks: list[KnowledgeChunk]) -> list[KnowledgeChunk]:
     return out
 
 
-def _copied_run(text: str, source: str, n: int = 9) -> bool:
+def copied_run(text: str, source: str, n: int = 9) -> bool:
     norm = lambda t: re.findall(r"[a-z0-9']+", t.lower().replace("’", "'"))  # noqa: E731
     w, src = norm(text), " " + " ".join(norm(source)) + " "
     return any(f" {' '.join(w[i:i + n])} " in src for i in range(len(w) - n + 1))
@@ -80,7 +80,7 @@ def check_card(card: dict, passage: str) -> tuple[str, str]:
         return "drop", "too thin to be useful"
     if MECHANICS.search(own) or not card_category(card):
         return "drop", "a spelling, punctuation or usage rule"
-    if _copied_run(advice, passage):
+    if copied_run(advice, passage):
         return "drop", "copies the source's wording"
     known = {_stem(w) for w in content_words(passage)}
     words = {_stem(w) for w in content_words(own)}

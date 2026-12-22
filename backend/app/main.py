@@ -43,7 +43,7 @@ STRICT = ("/api/auth/login", "/api/auth/register")
 
 @app.middleware("http")
 async def security_mw(request: Request, call_next):
-    ip = request.client.host if request.client else "?"
+    ip = (settings.client_ip_header and request.headers.get(settings.client_ip_header)) or (request.client.host if request.client else "?")
     path = request.url.path
     # Signed-in students are counted one by one: a whole classroom can share one address.
     token = None if path in STRICT else (request.headers.get("authorization", "")[7:] or request.cookies.get(COOKIE_NAME))

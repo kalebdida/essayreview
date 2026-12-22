@@ -75,7 +75,7 @@ def process_source(db, src: KnowledgeSource) -> None:
         warn = list(ex.warnings)
         status = "partial" if any("no extractable text" in w or "failed" in w for w in warn) else "ready"
         _set(db, src, status=status, progress=100, stage="Indexed" + (" (incomplete extraction; see warnings)" if status == "partial" else ""),
-             embedding_model=get_settings().embedding_model, processed_at=datetime.now(timezone.utc), read_pos=0,
+             embedding_model=get_settings().embedder[1], processed_at=datetime.now(timezone.utc), read_pos=0,
              warnings=warn + ([f"Extracted {ex.char_count:,} characters ({raw_chars - ex.char_count:,} removed as artifacts)."] if raw_chars else []))
     except LLMUnavailable:  # the embedding model is restarting or missing: keep the file queued
         db.rollback()

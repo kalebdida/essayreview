@@ -366,8 +366,11 @@ def test_leaked_schema_fragments_and_off_mode_dimensions_are_removed():
     stats = {}
     tidy_report(result, MODES["comprehensive"], stats)
     assert [r["action"][:5] for r in result["recommendations"]] == ["In P4"] and stats["malformed_dropped"] == 2
-    assert [a["dimension"] for a in result["analyses"]] == ["structure", "technical"]  # duplicate structure and unknown dropped
-    assert result["scores"] == [] and stats["off_mode_dimensions"] == 3
+    assert [a["dimension"] for a in result["analyses"]] == ["structure"]  # duplicate, unknown and not asked for in this mode: dropped
+    grammar = {"analyses": [{"dimension": "Grammar and punctuation", "assessment": "b"}, {"dimension": "structure", "assessment": "c"}], "scores": [], "recommendations": []}
+    tidy_report(grammar, MODES["line_by_line"], {})
+    assert [a["dimension"] for a in grammar["analyses"]] == ["technical"]
+    assert result["scores"] == [] and stats["off_mode_dimensions"] == 4
     pc = {"scores": [{"dimension": "prompt fulfillment", "score": 3}], "analyses": []}
     tidy_report(pc, MODES["prompt_compliance"], {})
     assert pc["scores"][0]["dimension"] == "prompt_fulfillment"

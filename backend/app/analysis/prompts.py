@@ -66,7 +66,7 @@ Useful: observation "'really long time', 'just' and 'not moving at all' say one 
 
 Write a single JSON object, compactly: no line breaks or indentation between fields. Fields, in order:
 - changes: the few problems that hold the whole essay back, most serious first; this is the student's revision plan. quote = the passage that shows the problem best; problem = one specific sentence naming the paragraph, what fails there, and why it matters (never just the quote again); fix = one concrete step the student can take today, tied to a paragraph and to material already in the essay (e.g. "In P2, cut the sentence starting 'Ever since I was young' and open with the hospital scene"); source_ids = ids of the reference material used (may be empty).
-- line_comments: other sentences the student should change, not the passages already covered in changes. Praise belongs in strengths. If a sentence works, say nothing about it. quote = the exact passage (one sentence or less); observation = what those words say or do, at most 15 words; effect = what that does to a reader, at most 12 words; suggestion = replacement text for exactly the quoted passage, made from the student's own words and clearly better than the original (never an instruction; swapping words for synonyms is not a fix; empty if the fix needs information only the student has); question = what to ask the student when it does (otherwise empty). A vague or general sentence needs a question, not a rewrite. Every line comment needs a suggestion or a question.
+- line_comments: other sentences the student should change, not the passages already covered in changes. Praise belongs in strengths. If a sentence works, or its fault is only slight, say nothing about it: an empty list is a good answer for a strong draft. quote = the exact passage (one sentence or less); observation = what those words say or do, at most 15 words; effect = what that does to a reader, at most 12 words; suggestion = replacement text for exactly the quoted passage, made from the student's own words and clearly better than the original (never an instruction; swapping words for synonyms is not a fix; empty if the fix needs information only the student has); question = what to ask the student when it does (otherwise empty). A vague or general sentence needs a question, not a rewrite. Every line comment needs a suggestion or a question.
 - corrections: quote = exact erroneous text; corrected = the minimal fix (same words except the error); explanation = the rule in a few words. Deliberate stylistic fragments are not errors.
 - strengths: quote = the exact words that work and must survive revision; point = why they work, in one specific sentence.
 - remembered: what a reader would still know about the writer an hour later, at most three things, each at most 10 words and taken from the essay, e.g. "Takes broken clocks apart before anyone asks". Be honest: if only a general trait would stay, write just that trait, e.g. "Hardworking".
@@ -123,7 +123,10 @@ def build_prompts(*, mode: str, essay, text: str, stats: dict, refs: list[dict],
         for p in principles:
             u.append(f"[{p['id']}] PRINCIPLE: {p['name']} — {p['guidance'][:400]}")
         for r in refs:
-            u.append(f"[{r['id']}] ({r['title']}{', ' + r['section'] if r.get('section') else ''}): {r['text'][:700]}")
+            u.append(f"[{r['id']}] ({r['title']}{', ' + r['section'] if r.get('section') else ''}): {r['text'][:get_settings().library_share[1]]}")
+        if refs:
+            u.append("The passages above come from books. Some may be parts of other people's essays. Use them only to judge better: put the advice in your own words, "
+                     "and never copy, quote or mention another person's essay or story.")
         u.append("</reference_material>")
     # Nobody outside can guess the tag, so an essay can't close it; the same essay always gets the same one (see engine.read_ahead).
     tag = f"student_essay_{hmac.new(get_settings().secret_key.encode(), text.encode(), 'sha256').hexdigest()[:8]}"

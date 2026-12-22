@@ -62,7 +62,8 @@ def visible_source_ids(db, include_private: bool) -> list[int]:
     return list(db.scalars(q))
 
 
-def search(db, query: str, k: int = 6, include_private: bool = False, semantic: bool = True, craft_only: bool = False) -> list[dict]:
+def search(db, query: str, k: int = 6, include_private: bool = False, semantic: bool = True, craft_only: bool = False, vector: list[float] | None = None) -> list[dict]:
+    """`vector`: the query's embedding, when the caller already has it."""
     sids = visible_source_ids(db, include_private)
     if not sids:
         return []
@@ -70,7 +71,7 @@ def search(db, query: str, k: int = 6, include_private: bool = False, semantic: 
     sem, sem_error = [], None
     if semantic:
         try:
-            sem = get_store().query(embed_sync([query], kind="query")[0], k * 3, sids)
+            sem = get_store().query(vector or embed_sync([query], kind="query")[0], k * 3, sids)
         except Exception as e:  # noqa: BLE001  keyword search still works if embeddings are down
             sem_error = str(e)
     fused: dict[int, float] = {}
@@ -96,6 +97,23 @@ def search(db, query: str, k: int = 6, include_private: bool = False, semantic: 
     return out
 
 
+def passages_for(db, topics: list[str], k: int, per_source: int = 4) -> list[dict]:
+    """The best passage for each topic in turn, then the second-best ones, until there are `k`. No single book fills the list."""
+    topics = [t for t in dict.fromkeys(topics) if t]
+    try:
+        vectors = embed_sync(topics, kind="query")  # one request for all of them
+    except Exception:  # noqa: BLE001  keyword search still works if embeddings are down
+        vectors = None
+    found = [search(db, t, k, semantic=vectors is not None, craft_only=True, vector=vectors[i] if vectors else None) for i, t in enumerate(topics)]
+    out, seen, used = [], set(), Counter()
+    for r in (row[n] for n in range(k) for row in found if n < len(row)):
+        if len(out) < k and r["chunk_id"] not in seen and used[r["source_id"]] < per_source:
+            seen.add(r["chunk_id"])
+            used[r["source_id"]] += 1
+            out.append(r | {"id": f"S{len(out) + 1}"})
+    return out
+
+
 def principles_for(db, queries: list[str], categories: list[str], k: int = 5, skip: str = "") -> list[dict]:
     """The best lesson for each query in turn, most specific query first, then second-best ones until there are `k`."""
     cards = list(db.scalars(select(PrincipleCard).where(PrincipleCard.status == "approved", PrincipleCard.category != skip).order_by(PrincipleCard.id)))
@@ -117,8 +135,12 @@ def make_review_retriever(db):
         m = MODES[mode]
         # What this draft seems to need first, then its kind of essay, then the lens. Never the essay's own words: they find passages on the same subject, not advice.
         topics = signals(text, essay.category) + ([ESSAY_TOPICS[essay.category]] if essay.category in ESSAY_TOPICS else []) + [m["query"]]
-        refs = await asyncio.to_thread(search, db, " ".join(topics[:3]), 2, craft_only=True)
-        principles = await asyncio.to_thread(principles_for, db, topics, m["dims"], 5,
+        passages, _, lessons = get_settings().library_share
+        if passages <= len(topics):  # too few to take one for each topic
+            refs = await asyncio.to_thread(search, db, " ".join(topics[:3]), passages, craft_only=True)
+        else:
+            refs = await asyncio.to_thread(passages_for, db, topics, passages)
+        principles = await asyncio.to_thread(principles_for, db, topics, m["dims"], lessons,
                                              "" if essay.category in ("why_college", "scholarship", "other") else "institutional_fit")
         return refs, principles
     return retrieve

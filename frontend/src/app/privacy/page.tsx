@@ -9,6 +9,7 @@ const H = ({ children, id }: { children: React.ReactNode; id?: string }) => <h2 
 
 export default function Privacy() {
   const contact = process.env.MARGIN_CONTACT_EMAIL;
+  const host = process.env.MARGIN_LLM_PROVIDER === "hosted" ? process.env.MARGIN_HOSTED_NAME || "DeepInfra" : null;
   return (
     <main className="mx-auto max-w-2xl px-6 py-10 text-[15px] leading-relaxed text-ink-2 [&_p]:mt-3 [&_strong]:text-ink">
       <Logo />
@@ -16,8 +17,11 @@ export default function Privacy() {
       <p>What MARGIN stores, who can see it, and how to take it back.</p>
 
       <H>Your essays</H>
-      <p>Essays, drafts, application notes and reviews are stored in MARGIN&rsquo;s database on the server that runs this site. Other students can&rsquo;t see them, and the administration pages don&rsquo;t show them. As with any website, whoever operates the server and its database could technically reach the data stored there.</p>
-      <p>Reviews are written by an open-weight language model running on MARGIN&rsquo;s own server. <strong>Your essay is not sent to an outside AI company.</strong> It is never used to train a model, and it is never used in anyone else&rsquo;s review. When you open the review panel, the model reads your draft in advance so the review can start sooner; nothing is written or kept unless you ask for the review.</p>
+      <p>Essays, drafts, application notes and reviews are stored in MARGIN&rsquo;s database{host ? "" : <> on the server that runs this site</>}. Other students can&rsquo;t see them, and the administration pages don&rsquo;t show them. As with any website, whoever operates the server and its database could technically reach the data stored there.</p>
+      {host ? <>
+      <p>Reviews are written by an open-weight language model that runs on the servers of <strong>{host}</strong>, a company that hosts AI models. When you ask for a review, your draft, the essay prompt and any notes you added to the essay are sent there, without your name or email address. (If your essay itself contains your name, that is part of the draft.) Nothing is sent before you press Run.</p>
+      <p>{host === "DeepInfra" ? <>DeepInfra states that it processes such requests in memory, doesn&rsquo;t keep them afterwards and doesn&rsquo;t train on them; see its <a className="font-semibold text-hi underline" href="https://docs.deepinfra.com/account/data-privacy">data privacy page</a>. </> : null}MARGIN itself never uses your essay to train a model, and never uses it in anyone else&rsquo;s review.</p>
+      </> : <p>Reviews are written by an open-weight language model running on MARGIN&rsquo;s own server. <strong>Your essay is not sent to an outside AI company.</strong> It is never used to train a model, and it is never used in anyone else&rsquo;s review. When you open the review panel, the model reads your draft in advance so the review can start sooner; nothing is written or kept unless you ask for the review.</p>}
 
       <H>Your account</H>
       <p>MARGIN keeps your name, email address, a one-way hash of your password, your preferences, and counts of the reviews you run. It uses one sign-in cookie. There are no ads, no trackers and no analytics from other companies. Error logs record what went wrong, with essay text removed.</p>
@@ -35,7 +39,7 @@ export default function Privacy() {
       <H id="delete">Export or delete your data</H>
       <p>Sign in and open <Link className="font-semibold text-hi underline" href="/settings">Settings</Link>. <strong>Export</strong> downloads everything stored about you. <strong>Delete account</strong> removes your account, essays, drafts, reviews and writing profile from the live database immediately. Copies in server backups last until those backups are replaced.</p>
       {contact ? <p>If you can&rsquo;t sign in, or have a question, write to <a className="font-semibold text-hi underline" href={`mailto:${contact}`}>{contact}</a>.</p> : null}
-      <p className="pt-6 text-xs text-ink-3">Last updated December 21, 2026.</p>
+      <p className="pt-6 text-xs text-ink-3">Last updated December 22, 2026.</p>
     </main>
   );
 }

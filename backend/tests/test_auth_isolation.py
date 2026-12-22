@@ -61,3 +61,34 @@ def test_export_and_delete_account(client):
     assert client.post("/api/me/delete-account", json={"password": "nope"}, headers=h).status_code == 400
     assert client.post("/api/me/delete-account", json={"password": "password1234"}, headers=h).status_code == 200
     assert client.get("/api/auth/me", headers=h).status_code == 401
+
+
+def test_on_a_public_address_only_the_owner_can_be_first(client, monkeypatch):
+    from app.config import get_settings
+    from app.db import SessionLocal
+    from app.models import User
+    db = SessionLocal()
+    admins = [u.id for u in db.query(User).filter(User.role == "admin")]
+    db.query(User).filter(User.role == "admin").update({"role": "student"})
+    db.commit()
+    made = None
+    try:
+        monkeypatch.setattr(get_settings(), "setup_code", "right-code")
+        assert client.get("/api/auth/config").json()["waiting_for_owner"]
+        who = {"email": "owner-setup@example.com", "password": "password1234", "name": "O"}
+        for code in (None, "", "wrong", "ünï"):
+            assert client.post("/api/auth/register", json=who | {"setup_code": code}).status_code == 403
+        r = client.post("/api/auth/register", json=who | {"setup_code": "right-code"})
+        client.cookies.clear()
+        made = r.json()["user"]["id"]
+        assert r.json()["user"]["role"] == "admin"
+        # from now on the code does nothing: others join as students, with or without it
+        r = client.post("/api/auth/register", json=who | {"email": "later@example.com", "setup_code": "right-code"})
+        client.cookies.clear()
+        assert r.status_code == 200 and r.json()["user"]["role"] == "student"
+    finally:
+        db.query(User).filter(User.id.in_(admins)).update({"role": "admin"})
+        if made:
+            db.query(User).filter(User.id == made).update({"role": "student"})
+        db.commit()
+        db.close()

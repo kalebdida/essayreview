@@ -14,10 +14,10 @@ SCORE_RUBRIC = {
 
 MODES = {
     "comprehensive": {
-        "label": "Comprehensive Review", "dims": ["opening", "narrative", "specificity", "reflection", "authenticity", "character", "voice", "structure", "ending", "technical"],
+        "label": "Comprehensive Review", "dims": ["opening", "structure", "specificity", "reflection", "voice", "ending"],
         "instructions": "Give a complete editorial review covering every listed dimension. Balance big-picture issues with a few precise line-level comments. Prioritise the few changes that would matter most and name what must be protected.",
         "query": "personal essay opening narrative specificity reflection voice structure ending revision",
-        "scores": True, "line_comments": (3, 6), "corrections": (0, 6),
+        "scores": True, "line_comments": (1, 4), "corrections": (0, 6),
     },
     "line_by_line": {
         "label": "Line-by-Line Review", "dims": ["specificity", "voice", "technical", "concision"],

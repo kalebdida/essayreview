@@ -586,7 +586,7 @@ export default function ReviewReport() {
               </Section>}
               {counts.strength > 0 && <Section id="strengths" title="What’s working" sub="Keep these as you revise.">{byKind("strength").map(card)}</Section>}
               {r.glance?.paragraphs.length > 1 && <Glance g={r.glance} />}
-              {res.scores?.length > 0 && <Section id="scores" title="Diagnostic scores" sub="A rough 1–5 diagnostic from a local model, not a grade or a measurement. Scores don't predict admission and can't be compared across essays; read the reasons, not the numbers.">
+              {res.scores?.length > 0 && <Section id="scores" title="Diagnostic scores" sub="A rough 1–5 diagnostic from an AI model, not a grade or a measurement. Scores don't predict admission and can't be compared across essays; read the reasons, not the numbers.">
                 {res.scores.map((s: any, i: number) => { const q = res.analyses.find((a: any) => a.dimension === s.dimension)?.quote; return (
                   <div key={i} className="rounded-2xl border border-rule/70 bg-card/80 p-4">
                     <div className="flex items-center justify-between gap-3"><span className="font-semibold">{DIM_LABEL(s.dimension)}</span><span className="font-display text-xl font-extrabold tabular-nums text-ink">{s.score}<span className="text-sm text-ink-3"> / 5</span></span></div>
@@ -651,7 +651,7 @@ export default function ReviewReport() {
                   <Textarea className="mt-3" rows={2} placeholder="What was wrong, missing, or helpful? (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
                   <Button size="sm" className="mt-3" disabled={!rating} onClick={async () => { await api(`/reviews/${id}/feedback`, { method: "POST", json: { rating, comment } }); setSent(true); }}>Send feedback</Button></>)}
               </div>
-              <p className="text-xs leading-relaxed text-ink-3">This review was produced by a locally hosted open-weight language model guided by MARGIN&rsquo;s methodology. It can miss things or be wrong, it does not represent any admissions office, and it cannot predict outcomes. Treat it as one careful reader&rsquo;s perspective.</p>
+              <p className="text-xs leading-relaxed text-ink-3">This review was produced by an open-weight language model guided by MARGIN&rsquo;s methodology. It can miss things or be wrong, it does not represent any admissions office, and it cannot predict outcomes. Treat it as one careful reader&rsquo;s perspective.</p>
             </div>
           </section>
         </div>

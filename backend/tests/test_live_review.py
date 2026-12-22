@@ -65,7 +65,7 @@ def test_each_problem_carries_its_fix_and_its_place():
     out, _ = _finish()
     issue, step = out["weaknesses"][0], out["recommendations"][0]
     assert issue["quote_ref"] == step["quote_ref"] and step["action"].startswith("In P2") and step["priority"] == issue["priority"] == "critical"
-    assert [a["dimension"] for a in out["analyses"]] == MODES["comprehensive"]["dims"] and len(out["scores"]) == 10
+    assert [a["dimension"] for a in out["analyses"]] == MODES["comprehensive"]["dims"] and len(out["scores"]) == len(MODES["comprehensive"]["dims"])
 
 
 def test_empty_rewrites_become_questions_and_praise_becomes_a_strength():

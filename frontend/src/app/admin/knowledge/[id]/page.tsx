@@ -50,7 +50,7 @@ export default function SourceDetail() {
           <Card className="p-6"><h2 className="font-display text-xl">Headings & sections</h2>
             {s.outline?.length ? <ul className="mt-3 space-y-1 text-sm">{s.outline.map((o: any, i: number) => <li key={i} style={{ paddingLeft: (o.level - 1) * 14 }}>{o.title}{o.page && <span className="text-ink-3"> · p. {o.page}</span>}</li>)}</ul> : <p className="mt-2 text-sm text-ink-3">No headings detected.</p>}</Card>
           <Card className="p-6"><h2 className="font-display text-xl">Lessons from this source</h2>
-            <p className="mt-2 text-sm text-ink-2">{s.read_status === "pending" ? s.read_note || `Being read: passage ${s.read_pos} of ${s.chunk_count}.` : s.read_note || "The local model can read this source from start to finish and turn its advice into Principle Cards."}</p>
+            <p className="mt-2 text-sm text-ink-2">{s.read_status === "pending" ? s.read_note || `Being read: passage ${s.read_pos} of ${s.chunk_count}.` : s.read_note || "The model can read this source from start to finish and turn its advice into Principle Cards."}</p>
             <Button className="mt-3" disabled={s.read_status === "pending" || !["ready", "partial"].includes(s.status)} onClick={async () => { await api(`/supply/sources/${id}/read`, { method: "POST" }); reload(); }}><Sparkles size={14} /> {s.read_status === "off" ? "Read it" : "Read it again"}</Button>
             <Link href={`/admin/principles?source=${id}`} className="ml-3 text-sm text-margin underline">See its cards</Link></Card>
         </div>

@@ -9,8 +9,10 @@ import traceback
 
 from sqlalchemy import select
 
+from ..config import get_settings
 from ..db import SessionLocal
 from ..llm.base import LLMUnavailable
+from ..llm.budget import BudgetReached, background
 from ..llm.registry import get_provider
 from ..models import ErrorLog, ExampleEssay, KnowledgeSource, Review
 
@@ -42,7 +44,7 @@ def step(db) -> bool:
         process_source(db, src)
         return True
     reviews_first.clear()  # before the check: a review is saved first and sets the flag second, so none slips through
-    if _review_active(db):
+    if not get_settings().hosted and _review_active(db):  # a hosted model serves both at once
         return False
     essay = db.scalar(select(ExampleEssay).where(ExampleEssay.study_status == "pending").order_by(ExampleEssay.id).limit(1))
     if essay:
@@ -61,14 +63,15 @@ def _model_step(db, row, fn, status_col, note_col, where) -> bool:
                 raise LLMUnavailable("still down")
             setattr(row, note_col, "")
             db.commit()
-        asyncio.run(fn(db, row, reviews_first))
+        with background():
+            asyncio.run(fn(db, row, None if get_settings().hosted else reviews_first))
         return True
     except asyncio.CancelledError:  # a review came in; the same passage is read again afterwards
         db.rollback()
         return False
-    except LLMUnavailable:  # model not running or not installed: keep the work queued (/admin/models shows the technical reason)
+    except LLMUnavailable as e:  # model not running or not installed: keep the work queued (/admin/models shows the technical reason)
         db.rollback()
-        setattr(row, note_col, WAITING)
+        setattr(row, note_col, "Paused: this month's budget for reading is used up. The rest is kept for students' reviews." if isinstance(e, BudgetReached) else WAITING)
         db.commit()
         raise
     except Exception as e:  # noqa: BLE001

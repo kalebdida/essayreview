@@ -1,0 +1,16 @@
+# MARGIN AI on Render, with the database on Supabase and the language model on DeepInfra. See docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: margin-ai
+    runtime: docker
+    plan: free          # sleeps after 15 minutes without visitors; "0.5c-512mb" ($7 a month) doesn't
+    region: frankfurt   # next to the database
+    healthCheckPath: /api/live
+    envVars:
+      - { key: MARGIN_LLM_PROVIDER, value: hosted }
+      - { key: MARGIN_HOSTED_API_KEY, sync: false }          # typed in on Render, never stored here
+      - { key: MARGIN_AI_MONTHLY_BUDGET_USD, value: "5" }
+      - { key: MARGIN_DATABASE_URL, sync: false }
+      - { key: MARGIN_SECRET_KEY, generateValue: true }
+      - { key: MARGIN_SETUP_CODE, generateValue: true }
+      - { key: MARGIN_CLIENT_IP_HEADER, value: cf-connecting-ip }

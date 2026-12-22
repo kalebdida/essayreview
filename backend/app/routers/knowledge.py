@@ -43,7 +43,7 @@ def _meta(title, author, publication, publication_date, source_url, categories, 
 def capabilities(admin: User = Depends(require_admin)):
     s = get_settings()
     return {"allowed_extensions": sorted(ALLOWED), "max_upload_mb": s.max_upload_mb, "ocr_available": ocr_available(), "rights": RIGHTS,
-            "embedding_model": s.embedding_model, "vector_backend": type(get_store()).__name__}
+            "embedding_model": s.embedder[1], "vector_backend": type(get_store()).__name__}
 
 
 @router.get("/sources")

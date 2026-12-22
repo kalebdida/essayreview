@@ -34,4 +34,9 @@ def bootstrap(db):
         rv.finished_at = datetime.now(timezone.utc)
     for src in db.scalars(select(KnowledgeSource).where(KnowledgeSource.status == "processing")):  # start interrupted files over
         src.status, src.progress = "pending", 0
+    # Vectors from another embedding model can't be compared with new ones: index those sources again.
+    for src in db.scalars(select(KnowledgeSource).where(KnowledgeSource.status.in_(["ready", "partial"]), KnowledgeSource.embedding_model.not_in(["", s.embedder[1]]))):
+        src.status, src.progress = "pending", 0
     db.commit()
+    from ..llm.budget import release_stale
+    release_stale()

@@ -60,7 +60,7 @@ async def dashboard(user: User = Depends(get_current_user), db: Session = Depend
         "upcoming_deadlines": [{"id": e.id, "title": e.title, "institution": e.institution, "deadline": e.deadline, "status": e.status} for e in upcoming],
         "usage": usage(db, user), "saved_count": db.scalar(select(func.count(SavedResource.id)).where(SavedResource.user_id == user.id)),
         "ai": {"ok": h["ok"] and model in h.get("models", []), "runtime_ok": h["ok"], "model": model,
-               "message": None if h["ok"] and model in h.get("models", []) else (h.get("error") or f"Model {model} is not installed on the local runtime.")},
+               "message": None if h["ok"] and model in h.get("models", []) else (h.get("error") or f"The review model ({model}) isn't available.")},
     }
 
 

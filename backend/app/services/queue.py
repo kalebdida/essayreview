@@ -36,7 +36,8 @@ def _redact(msg: str, essay: str) -> str:
 
 def _concurrency(db) -> int:
     row = db.get(AppSetting, "queue")
-    return int(row.value.get("concurrency", get_settings().review_concurrency)) if row else get_settings().review_concurrency
+    s = get_settings()
+    return int(row.value.get("concurrency") or 0) if row and row.value.get("concurrency") else (s.hosted_concurrency if s.hosted else s.review_concurrency)
 
 
 def queue_position(db, review_id: int) -> int:
@@ -137,7 +138,7 @@ _warm_at = 0.0
 async def warm_up():
     """Load the model and have it read the standing instructions, so the first note of the next review comes sooner. Sends no essay text."""
     global _warm_at
-    if time.monotonic() - _warm_at < 60:
+    if get_settings().hosted or time.monotonic() - _warm_at < 60:  # a hosted model is always ready, and every call costs money
         return
     _warm_at = time.monotonic()
     from ..analysis.prompts import SYSTEM_CORE

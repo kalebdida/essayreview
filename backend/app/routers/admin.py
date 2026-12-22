@@ -12,7 +12,7 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import require_admin
 from ..llm.base import LLMUnavailable
-from ..llm.registry import inference_is_local, EMBEDDING_CATALOG, MODEL_CATALOG, active_model, get_provider
+from ..llm.registry import inference_is_local, EMBEDDING_CATALOG, HOSTED_CATALOG, MODEL_CATALOG, active_model, get_provider
 from ..models import (Annotation, AppSetting, DatasetItem, ErrorLog, Essay, FeatureFlag, InviteCode, KnowledgeSource, Review, ReviewFeedback,
                       UsageEvent, User)
 from ..services.quota import default_quota, usage
@@ -151,8 +151,8 @@ async def models(admin: User = Depends(require_admin), db: Session = Depends(get
     except LLMUnavailable:
         pass
     names = {m["name"] for m in installed}
-    return {"health": h, "active_model": active_model(db), "installed": installed, "embedding_model": get_settings().embedding_model,
-            "catalog": [{**m, "installed": m["name"] in names} for m in MODEL_CATALOG], "embedding_catalog": [{**m, "installed": any(n.startswith(m["name"]) for n in names)} for m in EMBEDDING_CATALOG]}
+    return {"health": h, "active_model": active_model(db), "installed": installed, "embedding_model": get_settings().embedder[1], "hosted": get_settings().hosted,
+            "catalog": [{**m, "installed": m["name"] in names} for m in (HOSTED_CATALOG if get_settings().hosted else MODEL_CATALOG)], "embedding_catalog": [{**m, "installed": any(n.startswith(m["name"]) for n in names)} for m in EMBEDDING_CATALOG]}
 
 
 class ModelIn(BaseModel):
@@ -163,7 +163,7 @@ class ModelIn(BaseModel):
 async def set_model(body: ModelIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     names = [m["name"] for m in await get_provider().list_models()]
     if body.model not in names:
-        raise HTTPException(422, f"'{body.model}' is not installed. Pull it first (ollama pull {body.model}).")
+        raise HTTPException(422, f"'{body.model}' isn't offered here." if get_settings().hosted else f"'{body.model}' is not installed. Pull it first (ollama pull {body.model}).")
     _setting(db, "llm", {"model": body.model})
     return {"active_model": body.model}
 

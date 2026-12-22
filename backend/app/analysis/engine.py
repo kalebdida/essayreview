@@ -152,6 +152,8 @@ FAULT_RE = re.compile(r"\b(but|however|though|although|yet|risks?|weak(ens?)?|sl
                       r"cliché\w*|clich\w+|abrupt\w*|summar\w+|tells?|telling|broad\w*|abstract\w*|passive\w*|claims?|didactic|preachy|platitude\w*|buzzwords?|checklist|overload\w*|long|could|needs?|informal|errors?|"
                       r"miss(es|ing)?|only|merely|just|stops?|break\w*|loses?|lost|slows?|distract\w*|not|never|no|less|instead|rather|dilut\w+|undercut\w*|flat|wordy|over\w+)\b", re.I)
 
+SLIGHT_RE = re.compile(r"\bslight(?:ly)?\b|\ba (?:bit|little)\b", re.I)  # an optional note about a slight fault only costs the student time
+
 
 def is_praise(comment: str) -> bool:
     return bool(PRAISE_RE.search(comment or "")) and not FAULT_RE.search(comment or "")
@@ -595,7 +597,7 @@ def sort_line_comments(result: dict, mode: dict, stats: dict) -> None:
                 result.setdefault("strengths", []).append({"point": c["comment"], "quote": c["quote"], "quote_ref": c["quote_ref"], "confidence": "medium"})
             stats["praise_moved"] = stats.get("praise_moved", 0) + 1
         elif c.get("suggestion") or c.get("question"):
-            if c.get("priority") == "optional" and c.get("suggestion") and not c.get("question") and not FAULT_RE.search(c.get("comment", "")):
+            if c.get("priority") == "optional" and (SLIGHT_RE.search(c.get("comment", "")) or c.get("suggestion") and not c.get("question") and not FAULT_RE.search(c.get("comment", ""))):
                 stats["no_problem_dropped"] = stats.get("no_problem_dropped", 0) + 1  # "This introduces the theme." is no reason to rewrite
             else:
                 keep.append(c)
@@ -606,14 +608,30 @@ def sort_line_comments(result: dict, mode: dict, stats: dict) -> None:
     result["line_comments"] = keep
 
 
-def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mode: dict, mechanics: list[dict]) -> tuple[dict, dict]:
+def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mode: dict, mechanics: list[dict], library: list[dict] = ()) -> tuple[dict, dict]:
     """Every check a report goes through, in order. Used for the finished report and for notes shown early."""
     result, stats = validate_report(report, text, allowed, context)
     tidy_report(result, mode, stats)
     sort_line_comments(result, mode, stats)
+    drop_borrowed(result, library, text, stats)
     add_rule_corrections(result, text, mechanics, mode, stats)
     _cap(result, mode, stats)
     return result, stats
+
+
+def drop_borrowed(result: dict, library: list[dict], text: str, stats: dict) -> None:
+    """Remove notes that repeat nine or more words in a row from a book: the advice must be MARGIN's own, and a passage may be from someone else's essay."""
+    if not library:
+        return
+    from ..knowledge.read import copied_run
+    books = " \n ".join(r["text"] for r in library)
+    own = lambda v: isinstance(v, str) and copied_run(v, books) and not copied_run(v, text)  # noqa: E731
+    for key in ("line_comments", "weaknesses", "recommendations", "strengths", "analyses", "scores"):
+        items = result.get(key) or []
+        keep = [x for x in items if not any(own(v) for f, v in x.items() if f != "quote")]
+        if len(keep) < len(items):
+            result[key] = keep
+            stats["borrowed_dropped"] = stats.get("borrowed_dropped", 0) + len(items) - len(keep)
 
 
 def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: dict, stats: dict) -> None:
@@ -732,7 +750,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         if live:
             if attempt:
                 await live(first | {"partial": True})  # the first answer was unusable, so its notes go too
-            kw["on_text"] = LiveNotes(live, lambda rep: finish(rep, text, allowed, context, m, mechanics)[0], text, first)
+            kw["on_text"] = LiveNotes(live, lambda rep: finish(rep, text, allowed, context, m, mechanics, refs)[0], text, first)
         res = await provider.generate(system, user, model=model, json_schema=schema, cancel_event=cancel_event,
                                       options=options | ({"temperature": 0.1} if attempt else {}), **kw)
         calls.append(_call_timing(res))
@@ -755,7 +773,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
                           "). Nothing was saved as a result and this review isn't counted against your quota. Your essay is unchanged; you can run the review again.")
     timings["llm_calls"] = calls
     t = time.perf_counter()
-    result, vstats = finish(report, text, allowed, context, m, mechanics)
+    result, vstats = finish(report, text, allowed, context, m, mechanics, refs)
     timings["validation_ms"] = _ms(t)
     vstats["timings"] = timings
     if prep.retrieval_error:

@@ -4,6 +4,20 @@ import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Badge, Card, PageHeader, Spinner, Stat } from "@/components/ui";
 
+/** What the hosted model has cost this month, against the hard limit. */
+function Budget({ b }: { b: { spent_usd: number; limit_usd: number; calls: number } }) {
+  const share = Math.min(1, b.spent_usd / Math.max(b.limit_usd, 0.01));
+  return (
+    <div className="mt-3">
+      <p className="flex justify-between"><span>${b.spent_usd.toFixed(2)} of ${b.limit_usd.toFixed(2)} this month</span><span className="text-ink-3">{b.calls.toLocaleString()} calls</span></p>
+      <div role="meter" aria-label="Share of this month's AI budget used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} className="mt-1.5 h-2 overflow-hidden rounded-sm bg-paper-2">
+        <div className="h-full" style={{ width: `${share * 100}%`, background: share > 0.85 ? "#ff6fae" : "#5fe8b5" }} />
+      </div>
+      <p className="mt-1.5 text-xs text-ink-3">At the limit, reviews pause until next month. Nothing more is charged.</p>
+    </div>
+  );
+}
+
 export default function AdminHome() {
   const { data: o } = useFetch<any>("/admin/overview");
   const { data: kb } = useFetch<any>("/knowledge/stats");
@@ -18,9 +32,10 @@ export default function AdminHome() {
           <Card className="p-5"><Stat label="Errors · 7 days" value={o.errors_last_7_days} hint={<Link href="/admin/errors" className="underline">view</Link>} /></Card>
         </div>
         <div className="stagger grid gap-4 lg:grid-cols-3">
-          <Card className="p-5 text-sm"><p className="font-display text-xl">Local AI</p>
-            <p className="mt-2"><Badge tone={o.ai.ok ? "green" : "red"}>{o.ai.ok ? `Ollama ${o.ai.version}` : "Unavailable"}</Badge></p>
-            {o.ai.ok ? <><p className="mt-2">Active model: <span className="font-mono">{o.active_model}</span></p><p className="text-ink-2">Loaded: {o.ai.loaded.map((l: any) => l.name).join(", ") || "none (loads on first request)"}</p></> : <p className="mt-2 text-margin">{o.ai.error}</p>}
+          <Card className="p-5 text-sm"><p className="font-display text-xl">AI model</p>
+            <p className="mt-2"><Badge tone={o.ai.ok ? "green" : "red"}>{o.ai.ok ? `${o.ai.label || "Ollama"} ${o.ai.version}` : "Unavailable"}</Badge></p>
+            {o.ai.ok ? <><p className="mt-2">Active model: <span className="font-mono">{o.active_model}</span></p>{o.ai.budget ? null : <p className="text-ink-2">Loaded: {o.ai.loaded.map((l: any) => l.name).join(", ") || "none (loads on first request)"}</p>}</> : <p className="mt-2 text-margin">{o.ai.error}</p>}
+            {o.ai.budget && <Budget b={o.ai.budget} />}
             <Link href="/admin/models" className="mt-3 inline-block text-margin underline">Manage models</Link></Card>
           <Card className="p-5 text-sm"><p className="font-display text-xl">Host</p>
             <p className="mt-2">{o.system.cpu_count} CPUs · {o.system.cpu_pct}% busy</p><p>{o.system.memory_total_gb} GB RAM · {o.system.memory_used_pct}% used</p></Card>

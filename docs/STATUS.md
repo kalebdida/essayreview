@@ -72,8 +72,9 @@ Every report passes through a validator after the model writes it (`backend/app/
 ### Specificity and accuracy
 
 - Paragraph labels (`[P#]`) go into the prompt. Every critique must name a paragraph or quote, and generic or quote-restating comments are filtered out.
-- The model is asked for fewer notes (comprehensive: 3–6 line comments), and observation, interpretation, recommendation and questions are kept separate.
-- Strengths are requested and shown first.
+- The model is asked for fewer notes (comprehensive: at most 4 problems and 4 line comments; optional remarks about a "slight" fault are dropped), and observation, interpretation, recommendation and questions are kept separate.
+- Problems are written first, each together with its fix, because notes are shown while the review is being written.
+- Lessons are chosen per essay: quick signs in the draft (a borrowed opening, an announced lesson, a claim without proof, another person as the main character, a list of awards) and the kind of essay decide which ones the model reads.
 - Scores are labelled as a rough diagnostic, not a grade or a measurement.
 - Eval (qwen3:4b, current engine): accuracy 0.94, specificity 0.62, actionability 0.85, prompt fit 1.00.
 
@@ -143,6 +144,7 @@ Never tested: Safari, and the reference i7-1255U laptop.
 - **Quality depends on the model.** At 4B parameters, the model sometimes writes clumsy rewrites, misses deliberate unconventional structure (it read a timetable-form essay as "a clear temporal sequence"), and catches only part of the grammar errors in a comprehensive review.
 - **The eval scores are heuristics**, written by the same team that built the engine, on 8 fictional essays with one run each. They catch regressions; they do not prove expert-level feedback.
 - **Speed.** CPU inference is slow: about 8–9 minutes for a comprehensive review of a 650-word essay on qwen3:4b. Running two reviews at once makes both much slower. None of this has been measured on the reference i7-1255U laptop, only on a 4-vCPU container.
+- **The first look ("If someone only skims") is a word count, not a judgement.** It finds the writer's thinking by phrases such as "I wondered", and says so on the page.
 - **The review queue is in-process.** Reviews interrupted by a restart are marked failed and not counted against quota, and it doesn't scale beyond one API process. (Reading supplied files does survive restarts.)
 - **Lessons are checked for where they came from, not for whether they are wise.** A small model picks them, and some will be obvious or minor. Skim them.
 - **Technique labels on accepted essays lean towards yes.** The model also found techniques in deliberately weak essays.

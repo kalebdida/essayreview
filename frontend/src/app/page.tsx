@@ -4,6 +4,7 @@ import { ArrowRight, Cpu, Feather, Quote, ShieldCheck } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import * as React from "react";
+import { useAi } from "@/components/ai";
 import { useAuth } from "@/components/auth";
 import { Reveal, Tilt } from "@/components/motion";
 import { InkField, Logo } from "@/components/shell";
@@ -66,6 +67,7 @@ const PREVIEW = process.env.NEXT_PUBLIC_PREVIEW === "1";
 
 export default function Landing() {
   const { user } = useAuth();
+  const ai = useAi();
   return (
     <div className="overflow-x-hidden">
       <InkField intensity={1.3} />
@@ -103,7 +105,7 @@ export default function Landing() {
             <Button asChild size="lg" variant="outline"><a href="#demo">See a sample review</a></Button></>}
           </motion.div>
           {PREVIEW ? <p className="mt-7 max-w-xl rounded-2xl border border-rule/70 bg-card/60 px-4 py-3 text-sm text-ink-2">This is a static preview of the interface. MARGIN runs reviews on an open-weight model on its own hardware, so nothing on this page sends your writing anywhere, and sign-up isn&rsquo;t open here yet.</p> :
-          <p className="mt-7 text-xs text-ink-3">Runs on open-weight models on our own hardware. No paid AI APIs. Reviews are limited during the beta.</p>}
+          <p className="mt-7 min-h-4 text-xs text-ink-3">{ai && (ai.hosted ? `Runs on an open-weight model hosted by ${ai.by}. Reviews are limited during the beta.` : "Runs on an open-weight model on our own hardware. Reviews are limited during the beta.")}</p>}
         </div>
         <div className="relative h-[380px] md:h-[560px]" aria-hidden><HeroScene /></div>
       </section>
@@ -156,8 +158,8 @@ export default function Landing() {
           {[
             [Quote, "Grounded in your words", "Feedback must quote your essay verbatim. Quotes that can't be found in your text are discarded automatically.", "#ffe14d"],
             [Feather, "Your voice stays yours", "MARGIN critiques and coaches. It doesn't ghostwrite. Suggestions are short, targeted and optional.", "#5fe8b5"],
-            [Cpu, "Independent, local AI", "Reviews run on open-weight models on owner-controlled hardware, never a paid cloud AI API.", "#7cc4ff"],
-            [ShieldCheck, "Private by design", "Other students can't see your essays. They're never sent to an outside AI company or used to train shared models, and you can export or delete them any time.", "#ff6fae"],
+            [Cpu, "Open-weight AI", ai?.hosted ? `Reviews are written by an openly published model that runs on ${ai.by}'s servers. Every note passes MARGIN's own checks before you see it.` : "Reviews run on openly published models on owner-controlled hardware.", "#7cc4ff"],
+            [ShieldCheck, "Private by design", "Other students can't see your essays, and MARGIN never uses them to train a model. " + (ai?.hosted ? `A draft goes to ${ai.by} only when you ask for a review. ` : ai || PREVIEW ? "They stay on our own server. " : "") + "Export or delete them any time.", "#ff6fae"],
           ].map(([I, t, d, c]: any, i) => (
             <Reveal key={t} delay={i * 0.08}>
               <div className="lift group h-full rounded-3xl border border-rule/70 bg-card/70 p-6">
@@ -175,7 +177,7 @@ export default function Landing() {
           <Reveal>
             <h2 className="font-display text-4xl font-extrabold tracking-[-.02em] md:text-5xl">Honest about what it is.</h2>
             <p className="mx-auto mt-5 max-w-2xl font-serif text-lg leading-relaxed text-paper/80">
-              MARGIN is a writing tool, not an admissions office. Its scores are diagnostic, never predictions. A local model is slower than a commercial cloud service (notes start within seconds, but a full review takes a couple of minutes) and it can be wrong. Use it to see your draft more clearly, then trust your judgment.
+              MARGIN is a writing tool, not an admissions office. Its scores are diagnostic, never predictions. {ai?.hosted ? "It is written by an AI model and it can be wrong." : "A local model is slower than a commercial cloud service (notes start within seconds, but a full review takes a couple of minutes) and it can be wrong."} Use it to see your draft more clearly, then trust your judgment.
             </p>
             {!PREVIEW && <Button asChild size="lg" className="mt-9 bg-paper text-ink hover:bg-paper/90"><Link href={user ? "/dashboard" : "/register"}>Join the free beta</Link></Button>}
           </Reveal>

@@ -12,6 +12,7 @@ import * as React from "react";
 import { useAuth, useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea } from "@/components/ui";
+import { useAi } from "@/components/ai";
 import { api, CATEGORY_LABELS, cn, countWords, fmtDate } from "@/lib/api";
 
 const ReadingScene = dynamic(() => import("@/components/three/reading-scene"), { ssr: false });
@@ -176,6 +177,7 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
   };
   // The model reads the draft while the student is still choosing, so the first notes come sooner.
   React.useEffect(() => { const t = setTimeout(() => api("/reviews/warm-up", { method: "POST", json: { essay_id: +essayId, mode } }).catch(() => {}), 500); return () => clearTimeout(t); }, [essayId, mode]);
+  const ai = useAi();
   const m = modes.find((x) => x.key === mode);
   const running = review && ["queued", "running"].includes(review.status);
   const soFar = ["weaknesses", "line_comments", "corrections", "strengths"].reduce((n, k) => n + (review?.result?.[k]?.length || 0), 0);
@@ -215,10 +217,11 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
                 <Link href={`/reviews/${review.id}`} className="mt-3 block rounded-xl bg-hi px-4 py-3 font-semibold text-paper transition hover:-translate-y-0.5">
                   <motion.span key={soFar} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block tabular-nums">{soFar}</motion.span> {soFar === 1 ? "note is" : "notes are"} ready. Start reading →</Link>
               </motion.div>)}</AnimatePresence>
-            <p className="mt-2 text-xs text-ink-3">The model runs on local hardware, so a full review takes a couple of minutes. Notes appear as they are written. You can keep editing; the review uses the draft as it was when you started.</p>
+            <p className="mt-2 text-xs text-ink-3">{ai && !ai.hosted && "The model runs on local hardware, so a full review takes a couple of minutes. "}Notes appear as they are written. You can keep editing; the review uses the draft as it was when you started.</p>
             <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await api(`/reviews/${review.id}/cancel`, { method: "POST" }); setReview(await api(`/reviews/${review.id}`)); reload(); }}><X size={14} /> Cancel</Button>
           </div>
-        ) : <Button className="w-full" onClick={run}><Sparkles size={15} /> Run {m?.label}</Button>}
+        ) : <><Button className="w-full" onClick={run}><Sparkles size={15} /> Run {m?.label}</Button>
+          {ai?.hosted && <p className="text-xs leading-relaxed text-ink-3">Your draft is sent to {ai.by}, which runs the AI model for MARGIN, when you press Run. <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">What happens to it</Link></p>}</>}
         {review?.status === "failed" && <ErrorNote error={review.error} />}
         {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="block rounded-xl bg-hi p-4 text-sm text-paper transition hover:-translate-y-0.5"><span className="font-semibold">Review complete →</span> <span className="text-paper/70">Open the full report. Line-level suggestions are in the Suggestions tab.</span></Link>}
       </Card>
