@@ -2,7 +2,7 @@
 
 Last updated 2026-12-22. This file records what has been built, how it was checked, and what is still open. Where something has not been tested, it says so. Numbers come from the stored files in `docs/evals/` and `docs/perf/`, or from the runs described here.
 
-**MARGIN is online for its beta** of three or four testers, on Render's free plan with the database at Supabase. **Reviews don't work there yet:** the AI needs a Cloudflare account, which only the owner can open ([DEPLOYMENT.md](DEPLOYMENT.md)). Until then the site says so when a review is asked for. The library is loaded, and the rest of it is made searchable by meaning once the AI is connected.
+**MARGIN is online for its beta** of three or four testers, on Render's free plan with the database at Supabase and the AI at Cloudflare. **Reviews work:** about 10 seconds each, with the first checked notes after 3 to 4 ([PERFORMANCE.md](PERFORMANCE.md)). The whole library is searchable. The AI has read the accepted essays into lessons, all but 22, and goes on with those and the books a little every day.
 
 ## Phase 4: fast reviews, the real library, hosted services
 
@@ -10,17 +10,18 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 |---|---|---|
 | **Faster local reviews**: new default model gemma4:e4b-it-qat | Done | 395 s → 128 s per review on the same machine, same score ([MODEL_COMPARISON.md](MODEL_COMPARISON.md)) |
 | **Notes appear while the review is written**, each checked first | Done | First problem 6 s after pressing Run in the real app with the local model; `tests/test_live_review.py` |
-| **The owner's library**: 7 books, a university worksheet, two research reports and 168 accepted essays | In, word for word: 1,768 searchable passages, compared with the originals word by word. **Not yet read into lessons**, except the two research reports | Counted in the database after loading. Kept outside this repository, because the texts are other people's |
+| **The owner's library**: 7 books, a university worksheet, two research reports and 168 accepted essays | In, word for word: 1,768 searchable passages, compared with the originals word by word. Lessons so far from both research reports and 146 essays; **the books have not been read into lessons yet** (reviews already search them) | Counted in the database after loading. Kept outside this repository, because the texts are other people's |
 | **No copying from books**: a note that repeats nine words in a row from a source is dropped | Done | `tests/test_hosted.py`, `tests/test_lessons.py` |
 | **No unsourced figures**: a note or verdict sentence with a percentage or "1 in 100" that isn't in the essay is dropped | Done | `tests/test_grounding.py` |
-| **Hosted model** (Cloudflare's free plan; DeepInfra also works), chosen by a setting, never automatic | Built, **not yet run against the real services** | `tests/test_hosted.py`, against a stand-in server that answers the way their documentation describes |
-| **Hard stops** ($5 a month, and Cloudflare's free daily allowance) booked before each call | Done | `tests/test_hosted.py`, including parallel calls at the limit and Cloudflare's own refusals |
+| **Hosted model** (Cloudflare's free plan), chosen by a setting, never automatic | In use at Cloudflare. DeepInfra is built but **has never been tried** | 31 reviews of the fictional test essays on the live site; score 0.90 over all eight, against 0.83 for the best local model ([MODEL_COMPARISON.md](MODEL_COMPARISON.md)) |
+| **A review in five parts written at the same time** | In use with the hosted model | Live: 9 to 13 s, also with three students at once. A part that stays silent is asked again from another copy ([PERFORMANCE.md](PERFORMANCE.md)). **Not yet scored on all eight essays** |
+| **Hard stops** ($5 a month, and Cloudflare's free daily allowance) booked before each call | Done | `tests/test_hosted.py`, including parallel calls at the limit and Cloudflare's own refusals. The daily stop has not been reached on the live site |
 | **Supabase**: own schema that its public web API can't read | In use, through a login that can reach only MARGIN's own tables | The live site created its tables and loaded the library (12 MB, 8.5 s); Supabase's security check reports nothing; the fast suite passes on a PostgreSQL laid out the same way |
 | **A 512 MB server with a tenth of a processor** | Works with the stand-in model | Starts in 60 s; whole library loads in 33 s; eight reviews at once finish in 30 to 35 s; under 300 MB |
 | **Northflank's free size** (half a processor, 1 GB) | Works in a local container of that size, with the stand-in model. **Not yet run at Northflank** | Starts in 13 s; eight reviews at once finish in about 20 s; 309 MB |
 | **A database address that is hard to get wrong** | Done | The password is given on its own; a wrong address or password is explained in one sentence in the log and never repeated there; `tests/test_hosted.py` |
 | **Render** | Online | Built and started in 90 s; pages answer in 0.2 to 1.1 s; sign-up without the setup word, private pages without a login and the library address without its token are all refused; phone view checked by eye, 2026-12-22 |
-| **A door to Cloudflare's AI without copying any token** (`deploy/cloudflare-worker.js`) | Built, **not yet run at Cloudflare** | `node --test deploy/cloudflare-worker.test.mjs` (5 passed); a complete review went through it with a stand-in model |
+| **A door to Cloudflare's AI without copying any token** (`deploy/cloudflare-worker.js`) | In use | `node --test deploy/cloudflare-worker.test.mjs` (5 passed); every live review goes through it |
 | **Owner first**: on a public address nobody can sign up without the setup word until the owner has | Done | `tests/test_auth_isolation.py` |
 | **Online before the AI is connected**: everyone reads that reviews aren't switched on yet, in plain words; only the admin pages name the missing setting | Done | `tests/test_hosted.py`; the owner's link, sign-up, welcome steps, desk, library page and a review attempt walked through in a browser |
 | **Every page fits a phone** | Done | Every page measured at 412 pixels wide, a finished report included; at 360 pixels all but sign-up and the welcome steps, 2026-12-22 |
@@ -31,9 +32,15 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 - Checking the notes of one review took 0.34 s of processor time, which is over 3 s on a tenth of a processor. Now 0.13 s.
 - The container couldn't start without a signing key even when it was meant to make one.
 
+- Reading ahead of time the essay of a student who had not asked for a review yet is switched off for hosted models: nothing is sent before the button is pressed.
+- The hosted model now and then writes nothing but blanks, or stays silent for 20 seconds. Both are noticed and asked again.
+- Two parts of one review contradicted each other (one asked for a longer explanation where the other cut it). Only the revision plan gives advice now.
+- "The nurses" counted as an invented person in an essay about "a nurse", and "no professor" in one about a college. Such notes were lost.
+
 **Not tested in this phase**
-- The real Cloudflare service: speed, quality, how many reviews a day's allowance gives, and whether notes can appear while they are written.
-- A complete review, and several people at once, on the live site.
+- More than three students at once on the live site (eight at once in a local copy of it).
+- A day on which the free allowance runs out.
+- What the lessons from the books will be like. None has been written yet.
 
 ## Phase 3: send files, and get off localhost
 
@@ -103,7 +110,7 @@ Every report passes through a validator after the model writes it (`backend/app/
 ### Specificity and accuracy
 
 - Paragraph labels (`[P#]`) go into the prompt. Every critique must name a paragraph or quote, and generic or quote-restating comments are filtered out.
-- The model is asked for fewer notes (comprehensive: at most 4 problems and 4 line comments; optional remarks about a "slight" fault are dropped), and observation, interpretation, recommendation and questions are kept separate.
+- The model is asked for few notes (comprehensive: at most 4 problems and 4 line comments, 6 from a hosted model; optional remarks about a "slight" fault are dropped), and observation, interpretation, recommendation and questions are kept separate.
 - Problems are written first, each together with its fix, because notes are shown while the review is being written.
 - Lessons are chosen per essay: quick signs in the draft (a borrowed opening, an announced lesson, a claim without proof, another person as the main character, a list of awards) and the kind of essay decide which ones the model reads.
 - Scores are labelled as a rough diagnostic, not a grade or a measurement.
@@ -111,7 +118,7 @@ Every report passes through a validator after the model writes it (`backend/app/
 
 ### Speed
 
-Profiling came first ([PERFORMANCE.md](PERFORMANCE.md)). It showed that 97% of a warm review is the model writing tokens, so the work went into writing fewer, better tokens, keeping the model warm, sizing the context and showing honest progress. A staged pipeline was not justified.
+Profiling came first ([PERFORMANCE.md](PERFORMANCE.md)). It showed that 97% of a warm review is the model writing tokens, so the work went into writing fewer, better tokens, keeping the model warm, sizing the context and showing honest progress. A staged pipeline was not justified there. A hosted model writes a review in five parts at the same time (phase 4).
 
 - Across the eval suite on qwen3:4b, mean review time fell from **578 s to 395 s (−32%)** while the quality score rose from 0.74 to 0.83.
 - On qwen3:4b, a full 650-word essay took about 8–9 minutes on CPU. Phase 4 changed that.
@@ -150,8 +157,10 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **207 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **208 passed, 1 skipped** | Run in parallel with the other |
+| Backend, fast, SQLite | **249 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **250 passed, 1 skipped** | Run in parallel with the other |
+| Live site: three full reviews at the same moment, twice | **8.6, 11.3, 11.7 s** and **9.1, 9.6, 12.0 s** | Fictional essays; all six read by eye |
+| A student's review in a real browser, local copy of the live server | pass | Notes offered after 3.0 s, finished after about 8 s, no page errors |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
 | Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.9 min) | Real local model for one reading and one review, with other work on the same processor |
 
@@ -174,8 +183,8 @@ From phase 2, not repeated because the review engine hasn't changed: the eval su
 Never tested: Safari, and the reference i7-1255U laptop.
 
 ## Next steps
-1. Put it online ([DEPLOYMENT.md](DEPLOYMENT.md)) and load the library.
-2. Measure the real hosted model: speed, quality, cost per review. Then let it read the books and essays, and skim the lessons that come out.
+1. Score the five-part version on all eight test essays, once a fresh day's allowance is there.
+2. Let the AI finish reading the last essays and the books, and skim the lessons that come out.
 3. Measure whether they help, with the eval suite's `--rag` option.
 4. With a domain and a Google Play developer account, package the Android app.
 
@@ -183,7 +192,7 @@ Never tested: Safari, and the reference i7-1255U laptop.
 
 - **Quality depends on the model.** At 4B parameters, the model sometimes writes clumsy rewrites, misses deliberate unconventional structure (it read a timetable-form essay as "a clear temporal sequence"), and catches only part of the grammar errors in a comprehensive review.
 - **The eval scores are heuristics**, written by the same team that built the engine, on 8 fictional essays with one run each. They catch regressions; they do not prove expert-level feedback.
-- **Speed.** Without a graphics card a comprehensive review takes about two to three minutes on the default model (it was 8–9 on qwen3:4b). Running two reviews at once makes both much slower. None of this has been measured on the reference i7-1255U laptop, only on a 4-vCPU container.
+- **Speed on your own machine.** Without a graphics card a comprehensive review takes about two to three minutes on the default model (it was 8–9 on qwen3:4b). Running two reviews at once makes both much slower. None of this has been measured on the reference i7-1255U laptop, only on a 4-vCPU container.
 - **The first look ("If someone only skims") is a word count, not a judgement.** It finds the writer's thinking by phrases such as "I wondered", and says so on the page.
 - **The review queue is in-process.** Reviews interrupted by a restart are marked failed and not counted against quota, and it doesn't scale beyond one API process. (Reading supplied files does survive restarts.)
 - **Lessons are checked for where they came from, not for whether they are wise.** A small model picks them, and some will be obvious or minor. Skim them.

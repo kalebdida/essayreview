@@ -29,7 +29,7 @@ MODEL_CATALOG = [
     {"name": "llama3.2:3b", "family": "Llama 3.2", "params": "3B", "license": "Llama 3.2 Community License", "approx_ram_gb": 3.0,
      "notes": "Capable; community license with attribution and acceptable-use terms."},
 ]
-# Open-weight models run by a hosting company (MARGIN_LLM_PROVIDER=hosted). Not yet measured on the review suite: see docs/MODELS.md.
+# Open-weight models run by a hosting company (MARGIN_LLM_PROVIDER=hosted). Measured at Cloudflare: see docs/MODEL_COMPARISON.md. DeepInfra has not been tried.
 _GEMMA26 = {"family": "Gemma 4", "params": "26B (4B active)", "license": "Apache-2.0", "approx_ram_gb": 0, "notes": "Hosted default. The bigger sibling of the local default."}
 HOSTED_CATALOG = {
     "cloudflare": [_GEMMA26 | {"name": "@cf/google/gemma-4-26b-a4b-it"}],

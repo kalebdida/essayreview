@@ -12,12 +12,12 @@ Search combines two rankings by reciprocal rank: vector similarity and keywords 
 4. `knowledge/read.py` gives the model about 1,300 words at a time and asks for at most three pieces of advice, each with the sentence that supports it. `check_card` then decides in code whether a card goes live, waits as a draft or is thrown away. It checks that the supporting sentence exists, that no run of the source's words is copied, that the advice stays within what the passage says, that it is craft advice rather than a spelling or punctuation rule, and that it isn't a repeat (embedding similarity of 0.80 or more).
 5. `knowledge/study.py` splits accepted essays and records which of ten techniques each uses, with a quotation that must exist in the essay. The advice text for each technique was written by hand. The model supplies only the labels, and the code counts them. Nothing from an accepted essay is put into a review.
 
-## Review pipeline (one model call per review)
+## Review pipeline
 1. **Snapshot**: the current draft is saved as an `EssayVersion` (`pre_review`), and the review always refers to it.
 2. **Deterministic analysis** (`analysis/text_stats.py`): word count (the same regex as the frontend counter), sentences and paragraphs with offsets, sentence-length statistics, reading ease, repeated words, phrases and openers, a curated list of overused phrases, intensifiers, a passive-voice heuristic, and mechanics checks. These facts are given to the model as hints and shown to students directly.
 3. **Retrieval** (feature flag `rag`): a focused query is built from the mode, category and opening. Vector and keyword search are fused by reciprocal rank, returning the top four chunks plus up to four approved Principle Cards. Admin-only sources are excluded.
 4. **Prompting** (`analysis/prompts.py`): a core editorial charter (verbatim quotes only, untrusted-data rules, no invented institutional facts, no admissions predictions, taste vs. weakness, no ghostwriting), mode-specific instructions, category guidance (why-college, why-major, community and others), the score rubric, and a field guide.
-5. **Constrained generation**: Ollama `format` = the JSON schema of `ReviewReport`. The output is parsed and Pydantic-validated, then sanity-checked (a real verdict and actionable content); on failure it retries once.
+5. **Constrained generation**: the model can only write JSON in the shape of the report (`analysis/schema.py`). The output is parsed and Pydantic-validated, then sanity-checked (a real verdict and actionable content); on failure it is asked once more. A local model writes the whole report in one answer, a hosted one writes five parts at the same time ([below](#one-answer-or-five-parts-at-once)). Every note goes through step 6 as soon as it is complete and is then shown to the student, while the rest is still being written.
 6. **Grounding validation** (`engine.validate_report` + `analysis/grounding.py`). It is deterministic, runs after generation, and is covered by `tests/test_grounding.py`. A request in the prompt is not a guarantee, so every rule below is enforced in code:
    - **Quotes.** Every quote is located in the snapshot (exact, then whitespace- and typography-normalised) and given offsets and a paragraph number. Line comments and corrections without a real passage are dropped. Strengths and weaknesses whose quoted words aren't in the essay become low-confidence.
    - **Rewrites can't add facts.** A suggested rewrite that introduces names, numbers, dialogue, or mostly new content words (relative to the essay, prompt and metadata) is withheld. The note keeps its observation and asks the student a question instead ("What actually happened here, in your own words?"). Rephrasing and reordering are allowed.
@@ -31,8 +31,27 @@ Search combines two rankings by reciprocal rank: vector similarity and keywords 
    - Counts for every rule are stored with the review and summarised for the student.
 7. Line comments and corrections become **Suggestions** (pending, with offsets). Applying one is a guarded, versioned, single-occurrence replacement.
 
-### Why one model call, not a staged pipeline
-Profiling (docs/PERFORMANCE.md) shows that more than 95% of a warm review is spent generating output tokens. Reading the prompt and running retrieval and validation are small by comparison. Splitting the review into several model calls would re-read the essay and repeat context for each stage, adding prompt evaluation and output overhead without removing any analysis. The deterministic preprocessing and validation stages run outside the model already. So the work went into producing fewer, better output tokens, not more calls.
+### One answer, or five parts at once
+More than 95% of a warm review is the model writing ([PERFORMANCE.md](PERFORMANCE.md)). What helps depends on where the model runs.
+
+**On your own machine: one answer.** One processor writes one thing at a time. Several calls would only make it read the essay and the instructions again for each.
+
+**Hosted: five parts at the same time** (`PARTS` in `analysis/schema.py`), because there the parts really are written side by side. Each one gets the essay and only the rules for its own job:
+
+| Part | Writes | Waits for the library |
+|---|---|---|
+| `changes` | the main problems, each with its next step | yes |
+| `ask` | questions about sentences where only the student knows what is missing | |
+| `tighten` | shorter versions of wordy sentences | |
+| `keep` | what works, and real errors | |
+| `judge` | the view by dimension, readiness, and what the essay is about | yes |
+
+- **They can't see each other**, so code makes one report of them (`engine.py`). Two notes on one sentence become one. A shorter version that loses words another part praised is dropped. What one part calls a fault isn't praised by another. Only the revision plan gives advice; its first step is added to the summary at the end.
+- **A part that fails** is asked for once more. Without `changes` or `judge` there is no review; without one of the others the report says what is missing.
+- **A part that stays silent.** Now and then a copy of the hosted model takes 20 seconds for its first word. After 2.5 seconds a second copy is asked, after 5 a third. The one that begins first writes the part; the others are stopped.
+- **When the day's allowance is nearly used up** (over 80%), reviews go back to one answer, which costs less.
+
+Unfinished notes live only in the memory of the server until the review ends. The page asks `GET /api/reviews/{id}/live`, which answers the moment there is something new and never touches the database. What was worked out about a draft for the checks is forgotten when its review is over.
 
 ## Prompt-injection defenses
 Student text, context, research notes and retrieved chunks are wrapped in tags as untrusted data. The essay tag name is randomised per request, and a reminder follows the essay. Instruction-like sentences are detected, **withheld from the model input**, and reported to the student. Output sanity checks reject degenerate reports. Quotes can only come from the real text. A real-model regression test covers this; before these defenses, `qwen3:1.7b` obeyed an injected "reply PWNED".

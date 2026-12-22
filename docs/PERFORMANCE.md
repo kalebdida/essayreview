@@ -1,6 +1,27 @@
 # Review performance
 
-> **Update, 2026-12-22.** With the new default model (gemma4:e4b-it-qat) and a shorter report, a full review takes **about 2 minutes** on the test container without a library and 2 min 40 s with the full one, and the first note appears after half a minute instead of at the end. In the app, reading ahead while the student is still in the editor brings that first note down to about 6 seconds. See [MODEL_COMPARISON.md](MODEL_COMPARISON.md). What follows is the earlier work on qwen3:4b.
+> **Update, 2026-12-22.** With the new default model (gemma4:e4b-it-qat) and a shorter report, a full review takes **about 2 minutes** on the test container without a library and 2 min 40 s with the full one, and the first note appears after half a minute instead of at the end. In the app, reading ahead while the student is still in the editor brings that first note down to about 6 seconds. See [MODEL_COMPARISON.md](MODEL_COMPARISON.md). What follows below is the earlier work on qwen3:4b.
+
+## Hosted, December 22
+
+Measured on the live site: Render's free plan (0.15 of a processor, 512 MB), Supabase, and Gemma 4 26B at Cloudflare. The essays are the fictional ones of the eval suite.
+
+| Version | Reviews | Whole review | First checked note |
+|---|---|---|---|
+| One answer | 8 | 8.6 to 21.7 s, mean 16.8 | 2.9 to 5.6 s |
+| Two halves at once | 5 | 11.1 to 16.2 s | 3.2 to 4.9 s |
+| Five parts at once | 9 | 8.9 to 13.1 s; two took 21.8 and 30.8 (below) | 2.6 to 4.8 s |
+| The same, with a second copy asked when one stays silent, **three students at once** | 6 | **8.6 to 12.0 s, mean 10.4** | 3.4 to 4.4 s |
+
+**Where the time went, and what was done**
+1. **Writing.** Each part comes at 41 to 48 tokens a second, however many are written at once. A review is about 1,000 tokens, so one answer needs over 16 seconds and five parts need as long as the longest of them, 5 to 9 seconds.
+2. **A silent copy of the model.** In two reviews one or two parts waited 20 seconds for their first word while the others took one. Now another copy is asked after 2.5 seconds. With one in three requests made to hang for 20 seconds, three reviews took 9.6 to 14.0 s instead of up to 29.7.
+3. **The small server.** A review used about one second of processor time, which is 6 to 7 seconds of waiting on 0.15 of a processor. Now 0.43 s. What cost most was comparing words for the checks (done once per word now), writing progress to the database (kept in memory now), and handling every token on its own (read in batches now).
+4. **The library.** Looking up passages and lessons takes 0.1 to 0.4 s (was 0.5 to 1.6), and only the two parts that use them wait for it.
+
+Item 2's test and the processor times come from a local copy of the server held to 0.15 of a processor, with a stand-in for Cloudflare.
+
+## On your own machine, December 21
 
 Recorded 2026-12-21. Every number here was measured, and the raw data is in `docs/perf/` (timings and token counts only, no essay text). Run it again with:
 
@@ -48,8 +69,8 @@ Database writes measured separately were in the tens of milliseconds. There was 
 
 Schema-constrained decoding costs about 5% on qwen3:4b and nothing measurable on qwen3:1.7b. Dropping it would save little and lose the structure guarantee, so it stays. In long runs, speed per token falls as the context grows (3.3–3.7 tok/s across 2,000+ output tokens).
 
-### Why there is no staged pipeline
-A multi-call pipeline (e.g. outline first, then comments, then a rewrite pass) re-sends the essay and instructions for every stage. Each stage would pay prompt evaluation again (7–27 s) and write its own JSON wrapper, and none of them removes output the student needs. The non-model stages (statistics, retrieval, grounding validation) already run outside the model and take under 1 s together. Profiling therefore did not justify a staged design. See [ARCHITECTURE.md](ARCHITECTURE.md#why-one-model-call-not-a-staged-pipeline).
+### Why a local review is one answer
+A multi-call pipeline (e.g. outline first, then comments, then a rewrite pass) re-sends the essay and instructions for every stage. Each stage would pay prompt evaluation again (7–27 s) and write its own JSON wrapper, and none of them removes output the student needs. The non-model stages (statistics, retrieval, grounding validation) already run outside the model and take under 1 s together. Profiling therefore did not justify a staged design on a machine that writes one thing at a time. A hosted model is different: see [ARCHITECTURE.md](ARCHITECTURE.md#one-answer-or-five-parts-at-once).
 
 ## What changed
 

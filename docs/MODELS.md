@@ -15,11 +15,13 @@ MARGIN has two ways to run a model (`backend/app/llm`), chosen by `MARGIN_LLM_PR
 
 The model can "think" before it answers. MARGIN turns that off at Cloudflare, where it is on by default and would use up the day's allowance several times faster.
 
+A review is written as five parts at the same time ([ARCHITECTURE.md](ARCHITECTURE.md#one-answer-or-five-parts-at-once)).
+
 Limits: `MARGIN_AI_MONTHLY_BUDGET_USD` (5) and `MARGIN_AI_DAILY_BUDGET_USD`. For another service or model: `MARGIN_HOSTED_URL`, `MARGIN_HOSTED_NAME`, `MARGIN_HOSTED_MODEL`, `MARGIN_HOSTED_EMBEDDING_MODEL`, `MARGIN_HOSTED_PRICE_IN`, `MARGIN_HOSTED_PRICE_OUT` (US dollars per million tokens). Setup: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 A hosted review reads up to 10 full passages and 12 lessons from the library, against 2 short passages and 5 lessons on a CPU, where reading more would add minutes. Eight reviews run at the same time.
 
-**Not measured yet with the real service:** speed, quality, and how many reviews the monthly amount buys. The code was tested against a stand-in that behaves like it (`tests/test_hosted.py`).
+Measured at Cloudflare on December 22: about 10 seconds for a review, 41 to 48 tokens a second for each part, and a better score than any local model ([MODEL_COMPARISON.md](MODEL_COMPARISON.md)). DeepInfra has not been tried.
 
 ## Local default: `gemma4:e4b-it-qat` (Apache-2.0)
 Chosen on 2026-12-22 after the comparison in [MODEL_COMPARISON.md](MODEL_COMPARISON.md): about three times as fast as the old default (qwen3:4b), at the same quality score. It takes 6.1 GB on disk.

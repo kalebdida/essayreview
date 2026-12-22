@@ -1,4 +1,26 @@
-# Local model comparison
+# Model comparison
+
+## December 22: hosted, Gemma 4 26B at Cloudflare
+
+The same eight fictional essays and the same scorer as below: hosted through the live site with the whole library, local on the test container without one.
+
+| | Gemma 4 26B, hosted | gemma4:e4b-it-qat, best local model |
+|---|---|---|
+| Essays | 8 | 8 |
+| Mean time per review | **16.8 s** (about 10 s since reviews are written in five parts) | 128 s |
+| First note on screen | 4.0 s | 28 s |
+| **Overall score** | **0.90** | 0.83 |
+| grounding, quotes copied exactly | 1.00, 1.00 | 1.00, 1.00 |
+| **specificity** | **0.72** | 0.49 |
+| accuracy | 0.99 | 0.96 |
+| strength recognition | 0.94 | 0.85 |
+| reflection | 0.86 | 0.86 |
+| structure | 0.88 | 1.00 |
+| grammar | 0.83 | 0.82 |
+| prompt fit | 1.00 | 1.00 |
+| **actionability** | **0.96** | 0.73 |
+
+The score is of the version that writes a review in one answer. **The version with five parts has not been scored on all eight essays yet**, only read by eye on five of them. That reading led to these changes: the parts no longer contradict each other, spelling no longer takes the place of the main advice, and every error that the rules find is listed.
 
 ## December 22: a new default, gemma4:e4b-it-qat
 

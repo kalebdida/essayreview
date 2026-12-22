@@ -8,7 +8,7 @@ There are two ways. Both run the same code.
 | Database | Supabase, free plan | On that server |
 | Language model | Cloudflare's free daily allowance, or DeepInfra, paid per use, with a **hard stop at a monthly amount you set** | On that server, no bill per review |
 | Where a draft goes | To Cloudflare (or DeepInfra) while it is reviewed; stored in Supabase | Stays on the server |
-| A full review | Not measured yet with the real service | About 2 to 3 minutes on 4 CPU cores, one at a time |
+| A full review | About 10 seconds, the first notes after 3 to 4; also with three students at once (Render's free plan and Cloudflare, December 22) | About 2 to 3 minutes on 4 CPU cores, one at a time |
 
 ## A. Hosted: Render or Northflank, with Supabase and Cloudflare
 
@@ -23,9 +23,9 @@ Any host that builds a Dockerfile will do. The values below are typed into the h
 | `MARGIN_SETUP_CODE` | Any word you choose. Until the owner's account exists, only someone with this word can sign up. |
 
 ### The language model
-**Cloudflare Workers AI** (`MARGIN_HOSTED_SERVICE=cloudflare`, the default) needs a free account and [no bank card](https://workers.cloudflare.com/). It gives [10,000 "neurons" a day](https://developers.cloudflare.com/workers-ai/platform/pricing/) and then refuses until 00:00 UTC, so it can't send a bill. At its listed prices a full review takes 100 to 200 of them: **at least 50 reviews a day if nothing else uses the allowance. That is an estimate, not measured yet.** MARGIN counts along (`MARGIN_AI_DAILY_BUDGET_USD`, 0.11 = 10,000 neurons) and stops first. Reading books may use 40% of a day, so the whole library takes about ten days to be read into lessons; it can be searched from the start.
+**Cloudflare Workers AI** (`MARGIN_HOSTED_SERVICE=cloudflare`, the default) needs a free account and [no bank card](https://workers.cloudflare.com/). It gives [10,000 "neurons" a day](https://developers.cloudflare.com/workers-ai/platform/pricing/) and then refuses until 00:00 UTC, so it can't send a bill. A full review takes about 145 of them, and about 80 once 80% of the day is used, because reviews are then written in one slower answer. That makes **roughly 50 full reviews on a day when books are being read as well, and 80 on other days**. MARGIN counts along (`MARGIN_AI_DAILY_BUDGET_USD`, 0.11 = 10,000 neurons) and stops first. Reading books may use 40% of a day, and only goes on while the site is awake. The library can be searched from the start.
 
-Things to know: some people on the free plan [report being refused](https://community.cloudflare.com/t/workers-ai-free-rejects-at-7-675-10-000-neurons-with-error-4006/977402) before their allowance is used up. Cloudflare's guide says answers in a fixed form [can't be streamed](https://developers.cloudflare.com/workers-ai/features/json-mode/), while its [description of this model](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) says they can. MARGIN tries streaming first and otherwise asks for the whole answer at once; notes then appear together at the end.
+Things to know: some people on the free plan [report being refused](https://community.cloudflare.com/t/workers-ai-free-rejects-at-7-675-10-000-neurons-with-error-4006/977402) before their allowance is used up. Cloudflare's guide says answers in a fixed form [can't be streamed](https://developers.cloudflare.com/workers-ai/features/json-mode/), but with this model they can, so notes appear while the review is written. If that ever stops working, MARGIN asks for the whole answer at once and they appear together at the end. Now and then a request waits 20 seconds for a free copy of the model; MARGIN then asks a second one.
 
 **DeepInfra** (`MARGIN_HOSTED_SERVICE=deepinfra`, and only the key) is paid per use with a bank card and has no daily limit.
 
@@ -89,7 +89,7 @@ Open `/register`, enter the setup word, and you are the owner. After that, stude
 
 **Limits of the free plans**
 - **Render's free sites share 750 hours a month.** One site that never sleeps uses 744 of them. If another free site in the same workspace is always awake, a second one uses up the rest, and Render then [suspends all of them](https://render.com/docs/free) until the 1st. In that case give MARGIN the `0.5c-512mb` plan ($7 a month), or put it on another host.
-- Render's free site sleeps after 15 minutes without visitors, and the next visitor waits about a minute. It has 512 MB of memory and a tenth of a processor.
+- Render's free site sleeps after 15 minutes without visitors, and the next visitor waits about a minute. It has 512 MB of memory and 0.15 of a processor.
 - Supabase's free database holds 500 MB and is paused after a week without use.
 - `deploy/backup.sh` doesn't cover Supabase, and its free plan has no backups. Keep the file from **Save everything** for the library. For accounts and essays, use `pg_dump` with the same address.
 
