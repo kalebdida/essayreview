@@ -10,7 +10,7 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 |---|---|---|
 | **Faster local reviews**: new default model gemma4:e4b-it-qat | Done | 395 s → 128 s per review on the same machine, same score ([MODEL_COMPARISON.md](MODEL_COMPARISON.md)) |
 | **Notes appear while the review is written**, each checked first | Done | First problem 6 s after pressing Run in the real app with the local model; `tests/test_live_review.py` |
-| **The owner's library**: 7 books, a university worksheet, two research reports and 164 accepted essays | In, word for word: 1,685 searchable passages. **Not yet read into lessons**, except the two research reports | Counted in the database after loading. Kept outside this repository, because the texts are other people's |
+| **The owner's library**: 7 books, a university worksheet, two research reports and 168 accepted essays | In, word for word: 1,768 searchable passages, compared with the originals word by word. **Not yet read into lessons**, except the two research reports | Counted in the database after loading. Kept outside this repository, because the texts are other people's |
 | **No copying from books**: a note that repeats nine words in a row from a source is dropped | Done | `tests/test_hosted.py`, `tests/test_lessons.py` |
 | **No unsourced figures**: a note or verdict sentence with a percentage or "1 in 100" that isn't in the essay is dropped | Done | `tests/test_grounding.py` |
 | **Hosted model** (Cloudflare's free plan; DeepInfra also works), chosen by a setting, never automatic | Built, **not yet run against the real services** | `tests/test_hosted.py`, against a stand-in server that answers the way their documentation describes |
@@ -148,8 +148,8 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **197 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **198 passed, 1 skipped** | Run in parallel with the other |
+| Backend, fast, SQLite | **207 passed, 1 skipped** | The skipped test needs PostgreSQL |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **208 passed** | Run in parallel with the other |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
 | Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.9 min) | Real local model for one reading and one review, with other work on the same processor |
 

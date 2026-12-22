@@ -429,3 +429,16 @@ def test_unsourced_figures_never_reach_the_student():
     assert result["verdict"] == "Your essay is about baking before school. The burnt loaf is its best moment."
     assert result["readiness"]["explanation"] == "P1 needs a turn."
     assert "10%" not in str(result) and stats["figures_dropped"] >= 1 and "old oven" in str(result)
+
+
+def test_a_stock_remark_is_not_saved_by_a_standard_question():
+    """Written by the local model on 2026-12-22 about a short sentence that works."""
+    text = "One Saturday a man came in with a prescription. The dose was wrong. I had already counted all thirty tablets."
+    report = ReviewReport.model_validate({
+        "verdict": "Your essay is about a mistake you nearly made at the counter, and the thirty tablets are its best detail.",
+        "readiness": {"level": "needs_revision", "explanation": "The moment is there but your part in it is not."},
+        "line_comments": [
+            {"quote": "The dose was wrong.", "observation": "This is a simple statement of fact.", "effect": "It is functional but lacks immediate impact.", "suggestion": "The dose was a shocking and dangerous disaster for the frightened girl.", "question": ""},
+            {"quote": "I had already counted all thirty tablets.", "observation": "This is a simple statement, but 'already' admits you missed the wrong dose.", "effect": "The reader wants your reaction.", "suggestion": "", "question": "What did you do with the thirty tablets when she picked up the phone?"}]})
+    result, stats = validate_report(report, text, set(), "")
+    assert [c["quote"] for c in result["line_comments"]] == ["I had already counted all thirty tablets."] and stats["generic_dropped"] == 1

@@ -77,7 +77,7 @@ def _sanity(report: ReviewReport) -> None:
         raise ReviewError("The report contains no actionable feedback.")
 
 
-VAGUE_RE = re.compile(r"\b(add (more )?(detail|depth|specifics|examples?)|more (specific|detail(ed)?|vivid|descriptive|engaging)|be (more )?specific|elaborate( on| further)?|expand (on )?(this|it)|show,? (don'?t|do not) tell|strengthen (this|it|the)|make (this|it) (more )?(engaging|compelling|interesting|stronger|better|clearer)|consider (revising|rephrasing|rewording|improving)|could be (improved|stronger|better|clearer)|needs? (work|improvement|polish)|good job|well done|nice (job|imagery|work)|great (job|work|essay)|lacks? (specificity|detail|depth|clarity|focus)|could benefit from|more specific details?|as per the principles|not fully earned|could be more (focused|polished|connected|earned))\b", re.I)
+VAGUE_RE = re.compile(r"\b(add (more )?(detail|depth|specifics|examples?)|more (specific|detail(ed)?|vivid|descriptive|engaging)|be (more )?specific|elaborate( on| further)?|expand (on )?(this|it)|show,? (don'?t|do not) tell|strengthen (this|it|the)|make (this|it) (more )?(engaging|compelling|interesting|stronger|better|clearer)|consider (revising|rephrasing|rewording|improving)|could be (improved|stronger|better|clearer)|needs? (work|improvement|polish)|good job|well done|nice (job|imagery|work)|great (job|work|essay)|lacks? (specificity|detail|depth|clarity|focus)|could benefit from|more specific details?|as per the principles|not fully earned|could be more (focused|polished|connected|earned)|(simple|plain|basic|straightforward|factual|direct) statement( of fact)?|lacks? (any |immediate |emotional |real )?(impact|punch|resonance|interest)|functional but)\b", re.I)
 STOP = set("the a an and or but of to in on at for with is are was were be been it this that these those i my me we our you your as by from not so very just".split())
 
 
@@ -397,7 +397,8 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
                 asked.add(qkey)
         if not item.get("question") and (item.get("withheld_suggestion") or item.get("needs_detail")):
             item["question"] = fallback_question(r["text"], asked)
-        actionable = item.get("suggestion", "") or item.get("question", "")
+        # MARGIN's own standard question doesn't turn a stock remark into a useful note.
+        actionable = item.get("suggestion", "") or ("" if FALLBACK_QUESTION_RE.search(item.get("question", "")) else item.get("question", ""))
         if is_generic(item["comment"], r["text"], actionable) or restates_quote(item["comment"], r["text"]):
             stats["generic_dropped"] += 1
             continue
