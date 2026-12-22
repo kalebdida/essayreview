@@ -191,6 +191,14 @@ def test_embeddings_come_back_in_order(hosted):
     assert Service.seen[0][2]["model"] == "BAAI/bge-m3"
 
 
+def test_embeddings_in_cloudflares_own_form_work_too(cloudflare, monkeypatch):
+    """What the Worker in deploy/cloudflare-worker.js passes on unread: plain lists, with or without a wrapper."""
+    whole = Service._json
+    for wrap in (lambda d: d, lambda d: {"result": d, "success": True}):
+        monkeypatch.setattr(Service, "_json", lambda self, d, code=200: whole(self, wrap({"shape": [2, 2], "data": [[1.0, 0.0], [0.0, 1.0]]}) if "data" in d else d, code))
+        assert embed_hosted(["a", "b"]) == [[1.0, 0.0], [0.0, 1.0]]
+
+
 def test_the_site_says_who_runs_the_model(client, hosted, admin_h):
     assert client.get("/api/live").json()["ai"] == {"hosted": True, "by": "DeepInfra"}
     assert not registry.inference_is_local()

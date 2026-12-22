@@ -72,6 +72,9 @@ grant usage on schema extensions to margin_app;
 
 In the Session pooler address, `postgres.PROJECT` then becomes `margin_app.PROJECT`. To change the password later (for example when the beta ends): `alter role margin_app password 'the new one';`, put the same password into `MARGIN_DATABASE_PASSWORD`, and deploy again.
 
+### Cloudflare without a token
+`deploy/cloudflare-worker.js` is a small Worker that passes MARGIN's requests on to Workers AI, so no API token or account ID has to be created and copied. It uses the same free daily allowance. Upload it with a binding `AI` (type `ai`) and `KEY_SHA256` (plain text: the SHA-256 of a long random key), switch on its `workers.dev` address, and set `MARGIN_HOSTED_URL=https://NAME.SUBDOMAIN.workers.dev/ai/v1` and `MARGIN_HOSTED_API_KEY` to that key. `MARGIN_CLOUDFLARE_ACCOUNT_ID` stays empty. Its test: `node --test deploy/cloudflare-worker.test.mjs`.
+
 ### Filling a new server before anyone has signed up
 Make a long random token, set `MARGIN_LIBRARY_TOKEN_SHA256` to its SHA-256, and send the library file: `curl -H "X-Library-Token: TOKEN" -F file=@margin-library.margin https://YOUR-SITE/api/supply/library`. Empty the setting afterwards; without it that address doesn't exist.
 

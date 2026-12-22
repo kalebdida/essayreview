@@ -2,7 +2,7 @@
 
 Last updated 2026-12-22. This file records what has been built, how it was checked, and what is still open. Where something has not been tested, it says so. Numbers come from the stored files in `docs/evals/` and `docs/perf/`, or from the runs described here.
 
-**MARGIN is not online yet.** Everything that could be prepared is: the database project (Supabase) and the website service (Render, paused) exist. The beta, with three or four testers, will run on Render's free plan. It waits for the owner to type in the database address and password, the Cloudflare account ID and key, and a setup word ([DEPLOYMENT.md](DEPLOYMENT.md)).
+**MARGIN is online for its beta** of three or four testers, on Render's free plan with the database at Supabase. **Reviews don't work there yet:** the AI needs a Cloudflare account, which only the owner can open ([DEPLOYMENT.md](DEPLOYMENT.md)). Until then the site says so when a review is asked for. The library is loaded, and the rest of it is made searchable by meaning once the AI is connected.
 
 ## Phase 4: fast reviews, the real library, hosted services
 
@@ -14,11 +14,12 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **No copying from books**: a note that repeats nine words in a row from a source is dropped | Done | `tests/test_hosted.py`, `tests/test_lessons.py` |
 | **Hosted model** (Cloudflare's free plan; DeepInfra also works), chosen by a setting, never automatic | Built, **not yet run against the real services** | `tests/test_hosted.py`, against a stand-in server that answers the way their documentation describes |
 | **Hard stops** ($5 a month, and Cloudflare's free daily allowance) booked before each call | Done | `tests/test_hosted.py`, including parallel calls at the limit and Cloudflare's own refusals |
-| **Supabase**: own schema that its public web API can't read | Built and tested on a local PostgreSQL laid out the same way; the project exists, **the app has not connected to it yet** | Fast suite passes in that layout |
+| **Supabase**: own schema that its public web API can't read | In use, through a login that can reach only MARGIN's own tables | The live site created its tables and loaded the library (12 MB, 8.5 s); Supabase's security check reports nothing; the fast suite passes on a PostgreSQL laid out the same way |
 | **A 512 MB server with a tenth of a processor** | Works with the stand-in model | Starts in 60 s; whole library loads in 33 s; eight reviews at once finish in 30 to 35 s; under 300 MB |
 | **Northflank's free size** (half a processor, 1 GB) | Works in a local container of that size, with the stand-in model. **Not yet run at Northflank** | Starts in 13 s; eight reviews at once finish in about 20 s; 309 MB |
 | **A database address that is hard to get wrong** | Done | The password is given on its own; a wrong address or password is explained in one sentence in the log and never repeated there; `tests/test_hosted.py` |
-| **Render** | Image builds there in about 90 s; the service refuses to start without a database, as intended | Deploy log, 2026-12-22 |
+| **Render** | Online | Built and started in 90 s; pages answer in 0.2 to 1.1 s; sign-up without the setup word, private pages without a login and the library address without its token are all refused; phone view checked by eye, 2026-12-22 |
+| **A door to Cloudflare's AI without copying any token** (`deploy/cloudflare-worker.js`) | Built, **not yet run at Cloudflare** | `node --test deploy/cloudflare-worker.test.mjs` (5 passed); a complete review went through it with a stand-in model |
 | **Owner first**: on a public address nobody can sign up without the setup word until the owner has | Done | `tests/test_auth_isolation.py` |
 | **Report opens with the student's own page**, a stroke for each note | Done | Checked by eye on desktop and phone; choosing a stroke opens its note |
 
@@ -29,7 +30,7 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 
 **Not tested in this phase**
 - The real Cloudflare service: speed, quality, how many reviews a day's allowance gives, and whether notes can appear while they are written.
-- The real Supabase connection, and the whole site on the internet.
+- A complete review, and several people at once, on the live site.
 
 ## Phase 3: send files, and get off localhost
 
@@ -146,8 +147,8 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **196 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **197 passed, 1 skipped** | Run in parallel with the other |
+| Backend, fast, SQLite | **197 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **198 passed, 1 skipped** | Run in parallel with the other |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
 | Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.9 min) | Real local model for one reading and one review, with other work on the same processor |
 

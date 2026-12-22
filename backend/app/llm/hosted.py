@@ -280,7 +280,9 @@ def embed_hosted(texts: list[str], model: str | None = None) -> list[list[float]
                             raise LLMUnavailable(f"The embedding model didn't answer ({type(e).__name__}).") from e
                         time.sleep(wait)
                 d = r.json()
+                d = d.get("result") or d  # Cloudflare's own form: wrapped once more, and plain lists of numbers in the order asked for
                 i = (d.get("usage") or {}).get("prompt_tokens") or sum(_tokens(len(t)) for t in batch)
+                d["data"] = [row if isinstance(row, dict) else {"embedding": row} for row in d["data"]]
                 rows = sorted(enumerate(d["data"]), key=lambda nr: nr[1].get("index", nr[0]))
                 if len(rows) != len(batch):
                     raise LLMUnavailable("The embedding model sent back an incomplete answer.")
