@@ -244,7 +244,7 @@ def _plain_labels(x):
         return {k: v if k in ("quote", "evidence_quote") else _plain_labels(v) for k, v in x.items()}
     if isinstance(x, list):
         return [_plain_labels(v) for v in x]
-    return re.sub(r"\[(P\d+)\]", r"\1", x) if isinstance(x, str) else x
+    return re.sub(r"\[(P\d+(?:(?:\s*[-–,&]\s*|\s+and\s+|\s+to\s+)P?\d+)*)\]", r"\1", x) if isinstance(x, str) else x
 
 
 def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str], context: str = "") -> tuple[dict, dict]:
@@ -663,7 +663,8 @@ TAKES_OUT_RE = re.compile(r"\b(cut|delete|remove|replace|drop|merge|combine|take
 def one_note_per_passage(result: dict, mode: dict, stats: dict) -> None:
     """Parts of a report written at the same time can't see each other, so two of them may pick the same sentence. The main advice stays, and takes over
     a question about its passage. Of a question and a shorter version the question stays: a shorter vague sentence is still vague. A shorter version
-    without the words that another part praised is not offered: the report says that those must stay."""
+    without the words that another part praised is not offered: the report says that those must stay. And what another note calls a fault isn't
+    praised as well, unless the draft has nothing else to praise."""
     def shared(x: dict, y: dict) -> int:
         a, b = x.get("quote_ref"), y.get("quote_ref")
         return max(0, min(a["end"], b["end"]) - max(a["start"], b["start"])) if a and b else 0
@@ -687,6 +688,18 @@ def one_note_per_passage(result: dict, mode: dict, stats: dict) -> None:
             issue["question"] = c["question"]
         stats["notes_merged"] = stats.get("notes_merged", 0) + 1
     result["line_comments"] = sorted(kept, key=lambda c: c["quote_ref"]["start"])
+    faults = [n for n in (*(result.get("weaknesses") or []), *kept) if n["priority"] != "optional" and not n.get("suggestion")]
+    sound = [s for s in result.get("strengths") or [] if not any(same(s, n) for n in faults)]
+    if sound:
+        result["strengths"] = sound
+
+
+def add_first_step(result: dict) -> None:
+    """The summary ends with the first step of the revision plan. The part that sums up can't see the plan, so it isn't asked for advice."""
+    step = next(iter(result["recommendations"]), None)
+    if step:
+        what = step["action"][0].lower() + step["action"][1:] if step["action"][1:2].islower() else step["action"]
+        result["verdict"] = f"{result['verdict']} {'If you change one thing' if step['priority'] == 'optional' else 'The change that matters most'}: {what}".strip()
 
 
 def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mode: dict, mechanics: list[dict], books: str = "") -> tuple[dict, dict]:
@@ -900,6 +913,8 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     timings["llm_calls"] = [_call_timing(res) | ({"part": part} if part else {}) for part, res in calls]
     t = time.perf_counter()
     result, vstats = check(report)
+    if in_parts:
+        add_first_step(result)
     timings["validation_ms"], timings["retrieval_ms"] = _ms(t), lib.ms
     vstats["timings"] = timings
     if missing:

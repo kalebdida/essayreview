@@ -358,7 +358,9 @@ def test_parts_written_at_once_make_one_report(monkeypatch):
     p.plenty, p.asked = False, []
     once, _, _ = _several(monkeypatch, p)
     assert [job for job, *_ in p.asked] == [""] and p.asked[0][1].startswith(SYSTEM_CORE) and "the full JSON review" in p.asked[0][2]
-    assert all(once["result"][k] == result[k] for k in ("weaknesses", "recommendations", "analyses", "scores", "readiness", "verdict"))
+    assert all(once["result"][k] == result[k] for k in ("weaknesses", "recommendations", "analyses", "scores", "readiness"))
+    step = result["recommendations"][0]["action"]  # the part that sums up can't see the revision plan, so its first step is added
+    assert result["verdict"] == f"{once['result']['verdict']} The change that matters most: {step[0].lower()}{step[1:]}"
 
 
 def test_only_the_part_that_failed_is_written_again(monkeypatch):
@@ -414,9 +416,21 @@ def test_a_part_that_only_asks_always_asks(monkeypatch):
 
 
 def test_the_student_reads_paragraph_names_without_brackets(monkeypatch):
-    out, _ = _finish(verdict="Your essay tests a family rule in [P2], and [P1]-[P2] show how you think about it.",
+    out, _ = _finish(verdict="Your essay tests a family rule in [P2], and [P1-P2] show how you think about it.",
                      changes=[REPORT["changes"][0] | {"problem": "[P2] names a lesson without saying what it was."}])
     assert out["verdict"].startswith("Your essay tests a family rule in P2, and P1-P2") and out["weaknesses"][0]["point"].startswith("P2 names")
+
+
+def test_a_sentence_is_not_praised_and_called_vague_in_one_report(monkeypatch):
+    """Seen on 2026-12-22: "this specific interaction shows…" and "the interaction feels generic", about the same words."""
+    praised = {"quote": ASKED["quote"], "point": "This names the many tasks you did for her."}
+    keep = {k: REPORT[k] for k in PARTS["keep"] if k in REPORT}
+    monkeypatch.setitem(Several.WRITES, "keep", keep | {"strengths": [praised, *REPORT["strengths"]]})
+    out, _, _ = _several(monkeypatch, Several())
+    assert [s["quote"] for s in out["result"]["strengths"]] == [s["quote"] for s in REPORT["strengths"]]
+    monkeypatch.setitem(Several.WRITES, "keep", keep | {"strengths": [praised]})
+    out, _, _ = _several(monkeypatch, Several())
+    assert [s["quote"] for s in out["result"]["strengths"]] == [praised["quote"]]  # the only good thing found is still said
 
 
 def test_a_shorter_version_keeps_the_words_that_must_survive(monkeypatch):
