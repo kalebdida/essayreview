@@ -16,6 +16,7 @@ import { notice } from "@/components/notice";
 import { findRange, OpenNotes, Revise } from "@/components/revise";
 import { AnswerQuestion } from "@/components/second-look";
 import { AppShell } from "@/components/shell";
+import { NotHere } from "@/components/struck-out";
 import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea, useTab } from "@/components/ui";
 import { useAi } from "@/components/ai";
 import { api, CATEGORY_LABELS, cn, countWords, fmtDate } from "@/lib/api";
@@ -77,7 +78,7 @@ export default function Workspace() {
     document.addEventListener("visibilitychange", back); return () => document.removeEventListener("visibilitychange", back);
   }, [id, draft, flush, take, setEssay]);
 
-  if (loadError) return <AppShell><ErrorNote error={loadError} /></AppShell>;
+  if (loadError && !essay) return <NotHere error={loadError} to="/essays">My essays</NotHere>;
   if (!essay || !modes) return <AppShell><Spinner /></AppShell>;
   const limit = essay.word_limit as number | null;
   const pct = limit ? Math.min(100, (wc / limit) * 100) : 0;

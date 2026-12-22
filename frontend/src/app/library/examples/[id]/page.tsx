@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
+import { NotHere } from "@/components/struck-out";
 import { Badge, Card, Spinner, useTab } from "@/components/ui";
 import { AnnotatedText } from "@/components/annotated-text";
 import { CATEGORY_LABELS, cn } from "@/lib/api";
@@ -14,7 +15,8 @@ export default function Example() {
   const { data: e, error } = useFetch<any>(`/examples/${id}`);
   useTab(e?.title);
   const [active, setActive] = React.useState<number | null>(null);
-  if (!e) return <AppShell><Spinner error={error} /></AppShell>;
+  if (error && !e) return <NotHere error={error} to="/library">The library</NotHere>;
+  if (!e) return <AppShell><Spinner /></AppShell>;
   return (
     <AppShell>
       <Link href="/library" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Library</Link>

@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { useFetch, useLiveReview } from "@/components/auth";
 import { LiveReview, Report } from "@/components/report";
 import { AppShell } from "@/components/shell";
+import { NotHere } from "@/components/struck-out";
 import { missing } from "@/components/three/missing";
 import { Button, ErrorNote, Spinner, useTab } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -19,7 +20,7 @@ export default function ReviewPage() {
   useLiveReview(r, setData);
   useTab(r?.essay_title && `${["queued", "running"].includes(r.status) ? "Reading" : "Review of"} ${r.essay_title}`);
 
-  if (error) return <AppShell><ErrorNote error={error} /></AppShell>;
+  if (error && !r) return <NotHere error={error} to="/essays">My essays</NotHere>;
   if (!r) return <AppShell><div className="space-y-4"><div className="skeleton h-12 w-2/3 rounded-xl" /><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-72 rounded-2xl" /></div></AppShell>;
 
   if (r.status === "running" && r.result?.partial) return <LiveReview r={r} />;

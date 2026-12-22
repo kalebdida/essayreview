@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
+import { NotHere } from "@/components/struck-out";
 import { Badge, Button, Card, Spinner, useTab } from "@/components/ui";
 import { api } from "@/lib/api";
 
@@ -13,7 +14,8 @@ export default function Principle() {
   const { data: c, error } = useFetch<any>(`/principles/${id}`);
   useTab(c?.name);
   const [saved, setSaved] = React.useState(false);
-  if (!c) return <AppShell><Spinner error={error} /></AppShell>;
+  if (error && !c) return <NotHere error={error} to="/library">The library</NotHere>;
+  if (!c) return <AppShell><Spinner /></AppShell>;
   return (
     <AppShell>
       <Link href="/library" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Library</Link>

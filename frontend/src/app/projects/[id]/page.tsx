@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
+import { NotHere } from "@/components/struck-out";
 import { Badge, Button, Card, Empty, ErrorNote, PageHeader, Spinner, WideTable } from "@/components/ui";
 import { api, CATEGORY_LABELS } from "@/lib/api";
 
@@ -15,7 +16,8 @@ export default function Project() {
   const { data: all } = useFetch<any[]>("/essays");
   const [err, setErr] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
-  if (!p) return <AppShell><Spinner error={error} /></AppShell>;
+  if (error && !p) return <NotHere error={error} to="/projects">My applications</NotHere>;
+  if (!p) return <AppShell><Spinner /></AppShell>;
   const unassigned = (all || []).filter((e) => !e.project_id);
   const byInst: Record<string, any[]> = {};
   p.essays.forEach((e: any) => { (byInst[e.institution || "General / personal statement"] ||= []).push(e); });

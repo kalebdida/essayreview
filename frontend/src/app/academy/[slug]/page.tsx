@@ -6,6 +6,7 @@ import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { Markdown } from "@/components/markdown";
 import { AppShell } from "@/components/shell";
+import { NotHere } from "@/components/struck-out";
 import { Button, Card, Spinner, useTab } from "@/components/ui";
 import { api, cn } from "@/lib/api";
 
@@ -16,7 +17,8 @@ export default function Module() {
   const [answers, setAnswers] = React.useState<number[]>([]);
   const [result, setResult] = React.useState<any>(null);
   const [saved, setSaved] = React.useState(false);
-  if (!m) return <AppShell><Spinner error={error} /></AppShell>;
+  if (error && !m) return <NotHere error={error} to="/academy">All lessons</NotHere>;
+  if (!m) return <AppShell><Spinner /></AppShell>;
   return (
     <AppShell>
       <Link href="/academy" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Writing Academy</Link>

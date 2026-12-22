@@ -553,7 +553,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
           </section>
 
           <section className="min-w-0">
-            <nav className="glass sticky top-[84px] z-20 mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 p-1.5 print:hidden" aria-label="Report sections">
+            <nav className="sticky top-[84px] z-20 mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 bg-card/98 p-1.5 print:hidden" aria-label="Report sections">
               {SECTIONS.filter(([k]) => sectionCount[k] > 0).map(([k, l]) => (
                 <button key={k} onClick={() => scrollTo(k)}
                   className={cn("relative whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors", section === k ? "text-paper" : "text-ink-2 hover:text-ink")}>

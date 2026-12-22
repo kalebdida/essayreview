@@ -5,6 +5,8 @@ import math
 import re
 from collections import Counter
 
+from .splices import comma_splices
+
 WORD_RE = re.compile(r"[A-Za-z0-9\u00C0-\u024F]+(?:['’\-][A-Za-z0-9\u00C0-\u024F]+)*")
 STOPWORDS = set("""a an the and or but if then so of to in on at by for with from as is are was were be been being am i me my mine we
 our you your he she it its they them their this that these those there here not no do did does done have has had having
@@ -111,6 +113,7 @@ def rule_fix(found: str) -> str | None:
     return None
 
 
+SPLICE = "A comma joins two full sentences here. A full stop is one way to part them; a semicolon or a word such as and, because or so also works. Keep the comma only if you want the rush."
 COMMON_ERRORS = [
     (r"\b(would|could|should|must|might) of\b", lambda m: f"'{m.group(1)} of' should be '{m.group(1)} have'"),
     (r"\btheir (is|are|was|were)\b", "'their' where 'there' is meant"),
@@ -174,6 +177,7 @@ def analyze(text: str, word_limit: int | None = None) -> dict:
             if fix:
                 item["fix"] = fix
             mechanics.append(item)
+    mechanics += [{"issue": "A comma joins two full sentences", "note": SPLICE} | s for s in comma_splices(sents)]
     if text.count('"') % 2:
         mechanics.append({"issue": "Unbalanced straight double quotes", "text": '"', "start": None, "end": None})
 

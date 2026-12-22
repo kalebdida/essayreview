@@ -810,7 +810,7 @@ def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: d
     """Add unambiguous mechanical fixes the model missed (would of, alot, missing apostrophes, compound numbers).
 
     These come from fixed patterns, not the model, and are marked source="rule" so the student can tell. They cost nothing, so the number that
-    the model may write doesn't limit them."""
+    the model may write doesn't limit them. A `note` says that the fix is one of several good ones."""
     if not mode["corrections"][1]:
         return
     most = max(20, mode["corrections"][1])
@@ -831,7 +831,7 @@ def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: d
         clash = [c for c in result.get("corrections", []) if c.get("quote_ref") and c["quote_ref"]["start"] < b and a < c["quote_ref"]["end"]]
         for c in clash:
             # Same span, different fix: the rule's fix is the unambiguous one ("their are" -> "there are", not "their is").
-            if (c["quote_ref"]["start"], c["quote_ref"]["end"]) == (a, b) and c["corrected"].strip().lower() != mk["fix"].lower():
+            if (c["quote_ref"]["start"], c["quote_ref"]["end"]) == (a, b) and c["corrected"].strip().lower() != mk["fix"].lower() and not mk.get("note"):
                 c["corrected"], c["explanation"], c["source"] = mk["fix"], mk["issue"] + ".", "rule"
                 stats["rule_corrections_overrode"] = stats.get("rule_corrections_overrode", 0) + 1
             elif text[a:b] in c["corrected"]:  # the model mended a longer passage and left this error in it
@@ -842,7 +842,7 @@ def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: d
             continue
         para = next((i for i, p in enumerate(paras, 1) if p["start"] <= a < p["end"] + 1), None)
         result.setdefault("corrections", []).append({
-            "quote": text[a:b], "corrected": mk["fix"], "explanation": mk["issue"] + ".", "source": "rule",
+            "quote": text[a:b], "corrected": mk["fix"], "explanation": mk.get("note") or mk["issue"] + ".", "source": "rule",
             "quote_ref": {"start": a, "end": b, "text": text[a:b], "paragraph": para}})
         have.append((a, b))
         added += 1

@@ -6,6 +6,7 @@ import * as React from "react";
 import { useFetch, usePoll } from "@/components/auth";
 import { MetaFields, sourceTone } from "@/components/knowledge-meta";
 import { AppShell } from "@/components/shell";
+import { NotHere } from "@/components/struck-out";
 import { Badge, Button, Card, ErrorNote, PageHeader, Spinner } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
 
@@ -19,7 +20,8 @@ export default function SourceDetail() {
   const [msg, setMsg] = React.useState<string | null>(null);
   React.useEffect(() => { if (s) setM((typed: any) => typed ?? { ...s, categories: s.categories.join(", "), tags: s.tags.join(", ") }); }, [s]);
   usePoll(reload, !!s && (["pending", "processing"].includes(s.status) || s.read_status === "pending"));
-  if (!s || !m) return <AppShell admin><Spinner error={error} /></AppShell>;
+  if (error && !s) return <NotHere admin error={error} to="/admin/knowledge">All sources</NotHere>;
+  if (!s || !m) return <AppShell admin><Spinner /></AppShell>;
   const split = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
   return (
     <AppShell admin>

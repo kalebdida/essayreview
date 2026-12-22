@@ -236,15 +236,26 @@ test.describe.serial("MARGIN end-to-end", () => {
       await page.getByRole("button", { name: "Sign in" }).click();
       await page.waitForURL("**/dashboard");
     };
-    await look("/", "/example", "/login", "/register", "/privacy", "/no/such/page");
+    await look("/", "/example", "/login", "/register", "/privacy", "/new-password", "/no/such/page");
     await enter(student);
     const review = await page.evaluate(async () => {
       const get = async (url: string) => (await fetch(`/api${url}`)).json();
-      for (const e of await get("/essays")) for (const r of await get(`/essays/${e.id}/reviews`)) if (r.status === "completed") return r;
+      for (const e of await get("/essays")) for (const r of await get(`/essays/${e.id}/reviews`)) if (r.status === "completed") return { id: r.id, essay: e.id };
     });
-    await look("/dashboard", "/essays", "/essays/new", `/essays/${review.essay_id}`, `/reviews/${review.id}`, "/projects", "/academy", "/academy/openings", "/library", "/settings", "/onboarding");
+    await look("/dashboard", "/essays", "/essays/new", `/essays/${review!.essay}`, `/reviews/${review!.id}`, "/projects", "/academy", "/library", "/settings", "/onboarding");
+    const project = await (await page.request.post("/api/projects", { data: { name: "Spring applications" } })).json();
+    const [lesson, principle] = await page.evaluate(async () => Promise.all(["academy", "principles"].map(async (x) => (await (await fetch(`/api/${x}`)).json())[0])));
+    await look(`/projects/${project.id}`, `/academy/${lesson.slug}`, `/library/principles/${principle.id}`);
+    // What was deleted, never existed or belongs to someone else says so, with a way on.
+    for (const url of ["/essays/999999", "/reviews/999999", "/projects/999999", "/essays/mine", "/academy/nothing", "/library/principles/999999", "/library/examples/999999"]) {
+      await page.goto(url);
+      await expect(page.getByRole("heading", { level: 1, name: "It was cut in revision." }), url).toBeVisible();
+      await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
+      await expect.poll(() => stumbling(page), { message: url, timeout: 20_000 }).toEqual([]);
+    }
     await enter(admin);
-    await look(...["", "/supply", "/knowledge", "/principles", "/examples", "/academy", "/models", "/users", "/settings", "/quality", "/dataset", "/errors"].map((x) => `/admin${x}`));
+    const source = await page.evaluate(async () => (await (await fetch("/api/knowledge/sources")).json())[0]);
+    await look(`/admin/knowledge/${source.id}`, ...["", "/supply", "/knowledge", "/principles", "/examples", "/academy", "/models", "/users", "/settings", "/quality", "/dataset", "/errors"].map((x) => `/admin${x}`));
   });
 
   test("a forgotten password: the owner makes a link, it works once, and other devices are signed out", async ({ page, browser }) => {
