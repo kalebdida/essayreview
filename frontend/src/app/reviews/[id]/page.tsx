@@ -114,7 +114,7 @@ function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight, focus 
       <AnimatePresence>
         {hover && (
           <motion.div key={hover.n.id} initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}
-            className="pointer-events-none absolute z-20 w-[min(20rem,90%)] rounded-2xl border bg-paper/95 p-3.5 text-sm shadow-2xl backdrop-blur"
+            className="pointer-events-none absolute z-20 w-[min(20rem,90%)] rounded-2xl border bg-paper/95 p-3.5 text-sm shadow-2xl"
             style={{ left: Math.max(0, hover.x), top: hover.y + 8, borderColor: KIND[hover.n.kind].color + "77" }}>
             <p className="text-xs font-bold" style={{ color: KIND[hover.n.kind].color }}>{KIND[hover.n.kind].label}{hover.n.kind === "issue" || hover.n.kind === "line" ? `, ${hover.n.priority}` : ""}</p>
             <p className="mt-1 line-clamp-4 leading-snug text-ink">{hover.n.kind === "fix" ? `Change to: ${hover.n.suggestion}` : hover.n.title}</p>
@@ -256,7 +256,7 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
     </>);
   }
   return createPortal(
-    <motion.div className="fixed inset-0 z-50 flex flex-col bg-paper/95 backdrop-blur-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal aria-label="Walk through review notes">
+    <motion.div className="fixed inset-0 z-50 flex flex-col bg-paper" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal aria-label="Walk through review notes">
       <div className="h-1 bg-paper-2"><motion.div className="h-full bg-hi" animate={{ width: `${((i + 1) / notes.length) * 100}%` }} transition={{ type: "spring", stiffness: 200, damping: 30 }} /></div>
       <div className="flex items-center justify-between px-5 py-4 md:px-10">
         <p className="text-sm text-ink-2"><span className="font-bold tabular-nums text-ink">{i + 1}</span> of {notes.length}<span className="ml-3 hidden text-ink-3 sm:inline">Use ← and → to move, Esc to close</span></p>
@@ -700,7 +700,7 @@ export default function ReviewReport() {
       <AnimatePresence>{walk !== null && <Walkthrough notes={walkOrder} text={r.reviewed_text} start={walk} onClose={() => setWalk(null)} onAct={act} busy={busy} />}</AnimatePresence>
       <AnimatePresence>{toast && (
         <motion.div initial={{ y: 40, opacity: 0, x: "-50%" }} animate={{ y: 0, opacity: 1, x: "-50%" }} exit={{ y: 40, opacity: 0, x: "-50%" }} role="status"
-          className={cn("fixed bottom-6 left-1/2 z-[60] rounded-full border px-5 py-2.5 text-sm font-medium shadow-2xl backdrop-blur", toast.bad ? "border-margin/50 bg-paper/95 text-margin" : "border-sage/50 bg-paper/95 text-sage")}>
+          className={cn("fixed bottom-6 left-1/2 z-[60] rounded-full border px-5 py-2.5 text-sm font-medium shadow-2xl", toast.bad ? "border-margin/50 bg-paper/95 text-margin" : "border-sage/50 bg-paper/95 text-sage")}>
           {toast.msg}</motion.div>)}</AnimatePresence>
     </AppShell>
     </Finished.Provider>

@@ -53,7 +53,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 export function Card({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-2xl border border-rule/80 bg-card/80 shadow-[inset_0_1px_0_rgb(255_255_255/.04),0_20px_50px_-30px_rgb(0_0_0/.6)] backdrop-blur-sm", className)} {...p} />;
+  return <div className={cn("rounded-2xl border border-rule/80 bg-card/85 shadow-[inset_0_1px_0_rgb(255_255_255/.04),0_20px_50px_-30px_rgb(0_0_0/.6)]", className)} {...p} />;
 }
 
 export function Badge({ className, tone = "neutral", ...p }: React.HTMLAttributes<HTMLSpanElement> & { tone?: "neutral" | "red" | "green" | "ochre" | "ink" | "hi" | "sky" }) {

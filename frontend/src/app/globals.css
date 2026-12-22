@@ -86,7 +86,9 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 @keyframes pen { from { background-size: 0% 2px; } }
 @keyframes written { from { opacity: 0; } }
 
-.glass { background: linear-gradient(160deg, rgb(29 37 88 / .72), rgb(21 28 69 / .62)); backdrop-filter: blur(14px) saturate(1.2); }
+/* No blurred glass anywhere (backdrop-filter): in front of the moving ink every picture of it would have to be blurred again. On the essay page
+   that took more than half of the pictures a second from a slow device, and hardly showed. */
+.glass { background: linear-gradient(160deg, rgb(29 37 88 / .84), rgb(21 28 69 / .78)); }
 /* A table that may be wider than the screen. Its background lets 1% through on purpose: behind a solid one that scrolls,
    Chrome stops painting a piece of the moving ink, and in the wrong place. */
 .wide-table { overflow-x: auto; border: 1px solid var(--color-rule); border-radius: 1rem; background: color-mix(in srgb, var(--color-card) 99%, transparent); }

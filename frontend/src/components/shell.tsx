@@ -92,7 +92,7 @@ function AdminMenu({ path }: { path: string }) {
       <AnimatePresence>
         {open && (
           <motion.div role="menu" initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.96 }} transition={{ duration: 0.18 }}
-            className="absolute right-0 top-full z-50 mt-3 grid w-[420px] grid-cols-2 gap-1 rounded-3xl border border-rule/80 bg-paper/95 p-2 shadow-2xl backdrop-blur-xl">
+            className="absolute right-0 top-full z-50 mt-3 grid w-[420px] grid-cols-2 gap-1 rounded-3xl border border-rule/80 bg-paper/95 p-2 shadow-2xl">
             {ADMIN_NAV.map(([href, label], i) => {
               const act = path === href || (href !== "/admin" && path.startsWith(href));
               return (
@@ -124,7 +124,7 @@ function UserMenu({ user, logout }: { user: any; logout: () => void }) {
       <AnimatePresence>
         {open && (
           <motion.div role="menu" initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.96 }} transition={{ duration: 0.18 }}
-            className="absolute right-0 top-full z-50 mt-3 w-72 rounded-3xl border border-rule/80 bg-paper/95 p-4 shadow-2xl backdrop-blur-xl">
+            className="absolute right-0 top-full z-50 mt-3 w-72 rounded-3xl border border-rule/80 bg-paper/95 p-4 shadow-2xl">
             <p className="truncate font-semibold text-ink">{user.name || user.email}</p>
             <p className="truncate text-xs text-ink-3">{user.email}</p>
             <div className="mt-4 rounded-2xl bg-paper-2/60 p-3">
@@ -165,9 +165,9 @@ export function AppShell({ children, admin = false, wide = false }: { children: 
       <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
         className="no-print sticky top-0 z-40 px-3 pt-3 md:px-6">
         <div className={cn("mx-auto flex max-w-[1440px] items-center justify-between gap-3 rounded-full border px-3 py-1.5 transition-all duration-300 md:pl-6",
-          scrolled ? "bg-paper/90 backdrop-blur-xl border-rule/80" : "border-transparent")}>
+          scrolled ? "bg-paper/95 border-rule/80" : "border-transparent")}>
           <Logo />
-          <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/50 p-1 backdrop-blur-md lg:flex" aria-label="Main">
+          <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/65 p-1 lg:flex" aria-label="Main">
             {NAV.map((n) => <NavPill key={n.href} item={n} on={path.startsWith(n.href)} idp="top" />)}
             {user.role === "admin" && <AdminMenu path={path} />}
           </nav>
@@ -180,7 +180,7 @@ export function AppShell({ children, admin = false, wide = false }: { children: 
 
       <AnimatePresence>
         {open && (
-          <motion.div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div className="fixed inset-0 z-50 bg-black/70 lg:hidden" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div className="absolute inset-x-3 top-3 max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-[2rem] border border-rule bg-paper p-5" onClick={(e) => e.stopPropagation()}
               initial={{ y: -40, opacity: 0, scale: 0.97 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}>
               <div className="mb-5 flex items-center justify-between"><Logo /><button aria-label="Close menu" onClick={() => setOpen(false)} className="rounded-full p-2 hover:bg-paper-2"><X size={20} /></button></div>

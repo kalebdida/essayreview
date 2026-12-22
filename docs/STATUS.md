@@ -58,6 +58,7 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 - The page of a book that is still to be read asked for news every 2.5 seconds, for as long as it was open, and each time wiped what the owner was typing into its title.
 - On a day without any AI allowance left, every press on Run left a failed review and one more version of the essay, and the message named an hour in UTC.
 - The website could open a few seconds before the API when a sleeping site woke up.
+- Blurred glass in front of the moving background took more than half of the pictures a second from the essay page on a slow device, and one small spinner kept a whole processor busy while a review ran.
 - On phones, pages with a wide table had a dark patch behind the heading, and the columns were squeezed together.
 - A test that only ran with a local embedding model still expected an old rule for books with a blank page. It now runs everywhere.
 - "The nurses" counted as an invented person in an essay about "a nurse", and "no professor" in one about a college. Such notes were lost.

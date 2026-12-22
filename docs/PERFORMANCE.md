@@ -21,6 +21,20 @@ Measured on the live site: Render's free plan (0.15 of a processor, 512 MB), Sup
 
 Item 2's test and the processor times come from a local copy of the server held to 0.15 of a processor, with a stand-in for Cloudflare.
 
+## In the browser, December 22
+
+Measured in Chromium on a 4-processor machine without a graphics chip, where the processor draws everything. That is harder than on nearly every phone or laptop.
+
+| | Before | After |
+|---|---|---|
+| Essay page with the moving ink in 3D | 20 pictures a second | 53 |
+| Dashboard, the same | 37 | 47 |
+| Flat pictures, front page, nobody touching anything | 78% of a processor | 9% |
+| Flat pictures, essay page while a review runs | over 100% | about 40% |
+| Any page at rest with flat pictures | 0 to 5% | the same |
+
+What made the difference: no blurred glass (`backdrop-filter`) in front of anything that moves, no blurred shadow (`filter: drop-shadow`) on anything that moves, and the drifting page of the flat scenes moves in small steps. Side by side the look is the same.
+
 ## On your own machine, December 21
 
 Recorded 2026-12-21. Every number here was measured, and the raw data is in `docs/perf/` (timings and token counts only, no essay text). Run it again with:
