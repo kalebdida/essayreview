@@ -50,6 +50,8 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 - One invisible character, as comes along when copying from a PDF, kept a draft from being saved on PostgreSQL.
 - A database error during a save would have put the essay's text into the server's log.
 - The address after signing in (`?next=`) could lead to another website.
+- Where a school's Wi-Fi answers with its own sign-in page, the editor would have said "All changes saved". Only an answer from MARGIN counts now.
+- The page of a book that is still to be read asked for news every 2.5 seconds, for as long as it was open, and each time wiped what the owner was typing into its title.
 - The website could open a few seconds before the API when a sleeping site woke up.
 - On phones, pages with a wide table had a dark patch behind the heading, and the columns were squeezed together.
 - A test that only ran with a local embedding model still expected an old rule for books with a blank page. It now runs everywhere.
@@ -180,6 +182,7 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 | Live site: three full reviews at the same moment, twice | **8.6, 11.3, 11.7 s** and **9.1, 9.6, 12.0 s** | Fictional essays; all six read by eye |
 | Live site: a student's review in a real browser at phone size, from sign-in and pasting the draft to the finished report | pass | First note after 1.1 s (a rule found it), report after 8.6 s, no page errors, 2026-12-22. All test accounts were deleted through the app afterwards, and nothing of theirs was left in the database |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
+| Backend, slow, a real local model and an essay that tries to give it orders | **1 passed** | 3 minutes, qwen3:1.7b |
 | Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **12 passed** (13.4 min) | 2026-12-22, version `7e97366`; real local models for the reading and one review. New: nothing written gets lost, the link for a forgotten password, and every page without 3D graphics |
 | Live site: the editor without a connection, signed out, on a phone and a computer at once, left in the middle of a word, and with everything deleted | **12 of 12** | 2026-12-22, version `7e97366`, with the real database. The test account was deleted through the app, and nothing of it was left |
 | Live site: sign-in, the owner's link, the front page, a cut-off password link and a wrong address, with and without 3D graphics | pass | 2026-12-22, version `7e97366`, at phone size; no page errors, nothing wider than the screen |

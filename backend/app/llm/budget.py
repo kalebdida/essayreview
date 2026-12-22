@@ -17,6 +17,7 @@ from .base import LLMUnavailable
 BACKGROUND_SHARE = 0.4
 # What nobody has used of a free allowance is lost at 00:00 UTC, so shortly before that reading may have most of it. Some stays for whoever writes late.
 LEFTOVER_SHARE, LEFTOVER_FROM = 0.85, "22:30"
+ONE_REVIEW = 0.003  # dollars: about what is set aside for a long review. With less than that left, there won't be another one.
 _background: ContextVar[bool] = ContextVar("margin_background", default=False)
 
 
@@ -56,7 +57,7 @@ def paused_message(today: bool = False) -> str:
         now = _now()
         left = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0) - now
         hours = max(1, round(left.total_seconds() / 3600))
-        return (f"Reviews are paused: today's allowance for the AI model is used up. They start again at 00:00 UTC, in about {hours} hour{'s' if hours > 1 else ''}. "
+        return (f"Reviews are paused: today's allowance for the AI model is used up. They start again in about {hours} hour{'s' if hours > 1 else ''}. "
                 "Your essays are safe and you can keep editing.")
     return f"Reviews are paused: this month's budget for the AI model is used up. They start again on {next_month()}. Your essays are safe and you can keep editing."
 
@@ -126,10 +127,18 @@ def status() -> dict:
     with engine.connect() as c:
         (usd, held, calls, i, o), now = _row(c, d[:7]), _row(c, d)
     limit, daily = s.ai_monthly_budget_usd, s.ai_daily_budget_usd
-    out = {"month": d[:7], "limit_usd": limit, "spent_usd": round(usd, 4), "calls": calls, "input_tokens": i, "output_tokens": o, "used_up": usd + held >= limit * 0.998, "today": None}
+    out = {"month": d[:7], "limit_usd": limit, "spent_usd": round(usd, 4), "calls": calls, "input_tokens": i, "output_tokens": o, "used_up": usd + held > limit - ONE_REVIEW, "today": None}
     if daily:
-        out["today"] = {"share_used": round(min(1.0, now[0] / daily), 3), "calls": now[2], "used_up": now[0] + now[1] >= daily * 0.998}
+        out["today"] = {"share_used": round(min(1.0, now[0] / daily), 3), "calls": now[2], "used_up": now[0] + now[1] > daily - ONE_REVIEW}
     return out
+
+
+def paused() -> str | None:
+    """Why no review can be written now, if one of the limits is reached."""
+    s = status()
+    if s["used_up"] or (s["today"] and s["today"]["used_up"]):
+        return paused_message(today=not s["used_up"])
+    return None
 
 
 def plenty() -> bool:

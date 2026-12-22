@@ -163,11 +163,8 @@ class HostedProvider:
         except Exception as e:  # noqa: BLE001
             log.warning("%s can't be reached (%s)", s.hosted_name, type(e).__name__)
             return out | {"error": f"{s.hosted_name} can't be reached right now. Please try again in a minute."}
-        today = out["budget"]["today"]
-        if out["budget"]["used_up"]:
-            return out | {"models": models, "error": budget.paused_message()}
-        if (today and today["used_up"]) or _allowance_used_on == budget.day():
-            return out | {"models": models, "error": budget.paused_message(today=True)}
+        if why := budget.paused() or (_allowance_used_on == budget.day() and budget.paused_message(today=True)):
+            return out | {"models": models, "error": why}
         return out | {"ok": True, "models": models}
 
     async def list_models(self) -> list[dict]:

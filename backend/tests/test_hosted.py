@@ -387,11 +387,11 @@ def test_the_day_has_its_own_limit(cloudflare, monkeypatch):
     today = budget.status()["today"]
     assert today["share_used"] == pytest.approx((1000 * .10 + 100 * .30) / 1e6 / 0.11, abs=1e-3) and not today["used_up"]
     budget.settle(budget.reserve(0.04), 0.04, 0.044)
-    with budget.background(), pytest.raises(budget.BudgetReached, match="00:00 UTC"):  # reading books may use 40% of the day
+    with budget.background(), pytest.raises(budget.BudgetReached, match="today's allowance"):  # reading books may use 40% of the day
         budget.reserve(0.001)
     budget.settle(budget.reserve(0.06), 0.06, 0.0659)
     n = len(Service.seen)
-    with pytest.raises(budget.BudgetReached, match="today's allowance.*00:00 UTC"):
+    with pytest.raises(budget.BudgetReached, match="today's allowance.*in about 12 hours"):
         ask()
     assert len(Service.seen) == n  # nothing was sent
     with engine.begin() as c:  # and the refused call isn't left on the month's bill
@@ -400,15 +400,26 @@ def test_the_day_has_its_own_limit(cloudflare, monkeypatch):
     budget.reserve(0.05)
 
 
+def test_when_the_day_is_used_up_nothing_is_started(client, cloudflare, user_h):
+    """Someone who presses Run is told at once. Before, every press left a failed review and one more version behind."""
+    e = client.post("/api/essays", json={"title": "Late", "content_html": f"<p>{'My grandmother measures rice by hand. ' * 6}</p>"}, headers=user_h).json()["id"]
+    budget.settle(budget.reserve(0.1), 0.1, 0.1075)  # less is left than a review needs
+    versions = len(client.get(f"/api/essays/{e}/versions", headers=user_h).json())
+    r = client.post(f"/api/essays/{e}/reviews", json={"mode": "grammar"}, headers=user_h)
+    assert r.status_code == 503 and "today's allowance" in r.json()["detail"] and "in about 12 hours" in r.json()["detail"]
+    assert client.get(f"/api/essays/{e}/reviews", headers=user_h).json() == [] and len(client.get(f"/api/essays/{e}/versions", headers=user_h).json()) == versions
+    assert not client.get("/api/me/dashboard", headers=user_h).json()["ai"]["ok"]
+
+
 @pytest.mark.parametrize("says", [{"errors": [{"code": 4006, "message": "secret"}]}, {"error": {"code": "3036", "message": "secret"}},
                                   {"message": "4006: you have used up your daily free allocation of 10,000 neurons"}])
 def test_the_companys_own_daily_allowance_is_explained(cloudflare, says):
     Service.script = [(429, says)]
-    with pytest.raises(budget.BudgetReached, match="paused.*00:00 UTC") as e:
+    with pytest.raises(budget.BudgetReached, match="paused: today's allowance") as e:
         ask()
     assert "secret" not in str(e.value) and len(Service.seen) == 1
     p = HostedProvider()
-    assert "00:00 UTC" in asyncio.run(p.health())["error"]
+    assert "today's allowance" in asyncio.run(p.health())["error"]
     ask()  # it answers again: the notice goes
     assert asyncio.run(p.health())["ok"]
 
