@@ -23,7 +23,7 @@ export async function api<T = any>(path: string, opts: RequestInit & { json?: un
     let msg = res.status < 500 ? "That didn't work. Please try again." : AWAY;
     try {
       const d = await res.json();
-      msg = typeof d.detail === "string" ? d.detail : Array.isArray(d.detail) ? d.detail.map((x: any) => x.msg).join("; ") : msg;
+      msg = typeof d.detail === "string" ? d.detail : Array.isArray(d.detail) ? (d.detail.some((x: any) => x.loc?.[0] === "path") ? "There is nothing at this address." : d.detail.map((x: any) => x.msg).join("; ")) : msg;
       try { const inner = JSON.parse(msg); if (inner.message) msg = inner.message; } catch {}
     } catch {}
     if (res.status === 401 && !stay && typeof window !== "undefined" && !path.startsWith("/auth/")) {

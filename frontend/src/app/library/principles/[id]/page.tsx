@@ -5,12 +5,13 @@ import { useParams } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, Spinner } from "@/components/ui";
+import { Badge, Button, Card, Spinner, useTab } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export default function Principle() {
   const { id } = useParams<{ id: string }>();
   const { data: c, error } = useFetch<any>(`/principles/${id}`);
+  useTab(c?.name);
   const [saved, setSaved] = React.useState(false);
   if (!c) return <AppShell><Spinner error={error} /></AppShell>;
   return (

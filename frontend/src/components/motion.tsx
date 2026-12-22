@@ -8,10 +8,10 @@ export function AnimatedNumber({ value, className, duration = 1.1 }: { value: nu
   const ref = React.useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   const reduce = useReducedMotion();
-  const [shown, setShown] = React.useState(reduce ? value : 0);
+  const [shown, setShown] = React.useState(0); // also with reduced motion: the server, which doesn't know about it, has drawn a 0
   React.useEffect(() => {
-    if (!inView) return;
     if (reduce) { setShown(value); return; }
+    if (!inView) return;
     const c = animate(0, value, { duration, ease: [0.2, 0.8, 0.2, 1], onUpdate: (v) => setShown(Math.round(v)) });
     return () => c.stop();
   }, [inView, value, duration, reduce]);

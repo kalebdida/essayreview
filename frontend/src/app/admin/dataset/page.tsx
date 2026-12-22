@@ -28,8 +28,8 @@ export default function Dataset() {
             <Card className="space-y-3 p-5">
               <p className="font-semibold">Add item</p>
               <Textarea rows={5} placeholder="Essay text (fictional or with documented permission)" value={nw.text} onChange={(e) => setNw({ ...nw, text: e.target.value })} />
-              <div className="grid grid-cols-2 gap-2"><Select value={nw.provenance} onChange={(e) => setNw({ ...nw, provenance: e.target.value })}><option value="fictional">Fictional</option><option value="permissioned">Permissioned</option><option value="consented_user">Consented user</option></Select>
-                <Select value={nw.category} onChange={(e) => setNw({ ...nw, category: e.target.value })}><option value="personal_statement">Personal statement</option><option value="supplemental">Supplemental</option></Select></div>
+              <div className="grid grid-cols-2 gap-2"><Select aria-label="Where the text is from" value={nw.provenance} onChange={(e) => setNw({ ...nw, provenance: e.target.value })}><option value="fictional">Fictional</option><option value="permissioned">Permissioned</option><option value="consented_user">Consented user</option></Select>
+                <Select aria-label="Category" value={nw.category} onChange={(e) => setNw({ ...nw, category: e.target.value })}><option value="personal_statement">Personal statement</option><option value="supplemental">Supplemental</option></Select></div>
               <ErrorNote error={err} />
               <Button size="sm" onClick={async () => { try { await api("/admin/dataset", { method: "POST", json: nw }); setNw({ ...nw, text: "" }); reload(); } catch (e: any) { setErr(e.message); } }}>Add</Button>
             </Card>

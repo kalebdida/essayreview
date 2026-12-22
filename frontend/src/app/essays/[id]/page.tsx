@@ -16,7 +16,7 @@ import { notice } from "@/components/notice";
 import { findRange, OpenNotes, Revise } from "@/components/revise";
 import { AnswerQuestion } from "@/components/second-look";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea } from "@/components/ui";
+import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea, useTab } from "@/components/ui";
 import { useAi } from "@/components/ai";
 import { api, CATEGORY_LABELS, cn, countWords, fmtDate } from "@/lib/api";
 
@@ -35,6 +35,7 @@ export default function Workspace() {
   const [ready, setReady] = React.useState(draft.text === null); // back on an essay whose last words are still being saved
   React.useEffect(() => { if (!ready) flush().finally(() => setReady(true)); }, [ready, flush]);
   const { data: essay, setData: setEssay, error: loadError } = useFetch<any>(ready ? `/essays/${id}` : null);
+  useTab(essay?.title);
   const { data: modes } = useFetch<any>("/review-modes");
   const [tab, setTab] = React.useState<Tab>("review");
   const [wc, setWc] = React.useState(0);

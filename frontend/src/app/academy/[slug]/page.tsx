@@ -6,12 +6,13 @@ import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { Markdown } from "@/components/markdown";
 import { AppShell } from "@/components/shell";
-import { Button, Card, Spinner } from "@/components/ui";
+import { Button, Card, Spinner, useTab } from "@/components/ui";
 import { api, cn } from "@/lib/api";
 
 export default function Module() {
   const { slug } = useParams<{ slug: string }>();
   const { data: m, reload, error } = useFetch<any>(`/academy/${slug}`);
+  useTab(m?.title);
   const [answers, setAnswers] = React.useState<number[]>([]);
   const [result, setResult] = React.useState<any>(null);
   const [saved, setSaved] = React.useState(false);

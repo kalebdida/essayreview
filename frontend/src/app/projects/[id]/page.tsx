@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, Empty, ErrorNote, PageHeader, Spinner } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNote, PageHeader, Spinner, WideTable } from "@/components/ui";
 import { api, CATEGORY_LABELS } from "@/lib/api";
 
 export default function Project() {
@@ -30,12 +30,12 @@ export default function Project() {
       {p.essays.length === 0 ? <Empty title="No essays in this project">Add a new essay, or attach an existing one below.</Empty> : (
         <div className="space-y-6">{Object.entries(byInst).map(([inst, es]) => (
           <div key={inst}><h2 className="mb-2 font-display text-xl">{inst}</h2>
-            <div className="wide-table"><table className="w-full text-sm">
+            <WideTable label={inst}>
               <thead className="text-left text-xs text-ink-3"><tr><th>Essay</th><th className="max-sm:hidden">Category</th><th>Words</th><th>Deadline</th><th className="max-sm:hidden">Status</th></tr></thead>
               <tbody>{es.map((e) => (
                 <tr key={e.id} className="border-t border-rule"><td className="px-4 py-3"><Link className="font-serif text-base hover:underline" href={`/essays/${e.id}`}>{e.title}</Link><p className="text-xs text-ink-3 sm:hidden">{e.status.replace("_", " ")}</p>{e.prompt && <p className="line-clamp-1 max-w-md text-xs text-ink-3">{e.prompt}</p>}</td>
                   <td className="max-sm:hidden">{CATEGORY_LABELS[e.category]}</td><td className={e.word_limit && e.word_count > e.word_limit ? "text-margin" : ""}>{e.word_count}{e.word_limit ? `/${e.word_limit}` : ""}</td><td className="whitespace-nowrap">{e.deadline || "—"}</td>
-                  <td className="max-sm:hidden"><Badge tone={e.status === "submitted" ? "ink" : e.status === "final" ? "green" : "neutral"}>{e.status.replace("_", " ")}</Badge></td></tr>))}</tbody></table></div>
+                  <td className="max-sm:hidden"><Badge tone={e.status === "submitted" ? "ink" : e.status === "final" ? "green" : "neutral"}>{e.status.replace("_", " ")}</Badge></td></tr>))}</tbody></WideTable>
           </div>))}</div>)}
       {unassigned.length > 0 && (
         <details className="mt-6 text-sm"><summary className="cursor-pointer text-ink-2">Attach an existing essay ({unassigned.length})</summary>

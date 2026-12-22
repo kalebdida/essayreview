@@ -4,7 +4,7 @@ import Link from "next/link";
 import * as React from "react";
 import { useFetch, usePoll } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, Empty, ErrorNote, Field, Input, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNote, Field, Input, PageHeader, Select, Spinner, Textarea, WideTable } from "@/components/ui";
 import { MetaFields, RIGHTS, sourceTone as tone } from "@/components/knowledge-meta";
 import { api, cn } from "@/lib/api";
 
@@ -60,7 +60,7 @@ export default function Knowledge() {
         </form>
       </Card>
       {!data ? <Spinner /> : !data.length ? <Empty title="No sources yet">Your first upload will appear here with live processing status.</Empty> : (
-        <div className="wide-table"><table className="w-full text-sm">
+        <WideTable label="Sources">
           <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">Source</th><th>Rights</th><th>Status</th><th>Pages</th><th>Chunks</th></tr></thead>
           <tbody>{data.map((s) => (
             <tr key={s.id} className="border-t border-rule align-top">
@@ -69,7 +69,7 @@ export default function Knowledge() {
               <td className="py-3 text-xs">{RIGHTS[s.rights]}</td>
               <td className="py-3"><Badge tone={tone(s.status)}>{s.status}</Badge>{["pending", "processing"].includes(s.status) && <div className="mt-1 w-28"><div className="h-1 rounded-full bg-paper-2"><div className="h-1 rounded-full bg-margin transition-all" style={{ width: `${s.progress}%` }} /></div><p className="mt-0.5 text-[11px] text-ink-3">{s.stage}</p></div>}{s.ocr_used && <Badge className="ml-1">OCR</Badge>}</td>
               <td className="py-3">{s.page_count ?? "—"}</td><td className="py-3">{s.chunk_count}</td>
-            </tr>))}</tbody></table></div>)}
+            </tr>))}</tbody></WideTable>)}
     </AppShell>
   );
 }

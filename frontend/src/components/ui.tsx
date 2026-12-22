@@ -14,6 +14,7 @@ const button = cva(
         outline: "border border-rule bg-card/60 text-ink hover:border-hi/60 hover:bg-paper-2",
         ghost: "text-ink-2 hover:bg-paper-2 hover:text-ink",
         danger: "border border-margin/40 text-margin hover:bg-margin-soft",
+        dark: "bg-paper text-ink hover:bg-card hover:-translate-y-px", // on a yellow ground
       },
       size: { sm: "h-8 px-3.5 text-[13px]", md: "h-10 px-5", lg: "h-12 px-7 text-base", icon: "h-9 w-9" },
     },
@@ -74,7 +75,20 @@ export function Spinner({ className, error }: { className?: string; error?: stri
   );
 }
 
+/** What the browser's tab says. Pages behind the sign-in are named here: only the browser knows what is on them. */
+export function useTab(name?: string) {
+  React.useLayoutEffect(() => {
+    if (!name) return;
+    const before = document.title, mine = `${name} · MARGIN AI`.replace(/\s+/g, " "), say = () => { if (document.title !== mine) document.title = mine; };
+    say();
+    const watch = new MutationObserver(say); // the general name may arrive a little later than the page
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => { watch.disconnect(); if (document.title === mine) document.title = before; };
+  }, [name]);
+}
+
 export function PageHeader({ eyebrow, title, children, actions }: { eyebrow?: string; title: string; children?: React.ReactNode; actions?: React.ReactNode }) {
+  useTab(title);
   return (
     <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl animate-rise">
@@ -85,6 +99,32 @@ export function PageHeader({ eyebrow, title, children, actions }: { eyebrow?: st
       {actions && <div className="flex flex-wrap gap-2 animate-rise [animation-delay:120ms]">{actions}</div>}
     </div>
   );
+}
+
+/** For a layer that covers the page: the keyboard goes into it, stays in it, and returns to where it was; the page behind doesn't scroll. */
+export function useLayer(open: boolean, close?: () => void) {
+  const ref = React.useRef<HTMLDivElement>(null), shut = React.useRef(close);
+  shut.current = close;
+  React.useEffect(() => {
+    const box = ref.current, before = document.activeElement as HTMLElement | null;
+    if (!open || !box) return;
+    box.focus({ preventScroll: true }); document.body.style.overflow = "hidden";
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") shut.current?.();
+      if (e.key !== "Tab") return;
+      const all = [...box.querySelectorAll<HTMLElement>("a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex='0']")].filter((x) => x.getClientRects().length);
+      const at = document.activeElement, out = !box.contains(at) || at === box;
+      if (e.shiftKey ? out || at === all[0] : out || at === all[all.length - 1]) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0]?.focus(); }
+    };
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("keydown", key); document.body.style.overflow = ""; before?.focus({ preventScroll: true }); };
+  }, [open]);
+  return ref;
+}
+
+/** A table that scrolls sideways inside its frame when the screen is narrower, with the keyboard too. */
+export function WideTable({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="wide-table focus-ring" role="region" aria-label={label} tabIndex={0}><table className="w-full text-sm">{children}</table></div>;
 }
 
 export function Empty({ title, children, action }: { title: string; children?: React.ReactNode; action?: React.ReactNode }) {

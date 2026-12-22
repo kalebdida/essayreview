@@ -5,13 +5,14 @@ import * as React from "react";
 import { useAi } from "@/components/ai";
 import { useAuth, useRequireAuth } from "@/components/auth";
 import { Logo } from "@/components/shell";
-import { Button, Card, Field, Select, Spinner } from "@/components/ui";
+import { Button, Card, Field, Select, Spinner, useTab } from "@/components/ui";
 import { api, cn } from "@/lib/api";
 
 const STEPS = ["About you", "Feedback style", "Privacy"];
 
 export default function Onboarding() {
   const { user, loading } = useRequireAuth();
+  useTab("Welcome");
   const { refresh } = useAuth();
   const router = useRouter();
   const ai = useAi();
@@ -28,7 +29,7 @@ export default function Onboarding() {
     <Select value={prefs[k]} onChange={(e) => setPrefs({ ...prefs, [k]: e.target.value })}>{items.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
   );
   return (
-    <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-6 py-10">
+    <main className="mx-auto flex min-h-screen max-w-2xl flex-col px-6 py-10">
       <Logo />
       <div className="mt-14 flex gap-2">{STEPS.map((s, i) => <div key={s} className={cn("h-1 flex-1 rounded-full", i <= step ? "bg-margin" : "bg-rule")} />)}</div>
       <p className="mt-3 text-xs font-semibold text-ink-3">Step {step + 1} of 3 · {STEPS[step]}</p>
@@ -64,6 +65,6 @@ export default function Onboarding() {
           {step < 2 ? <Button onClick={() => setStep(step + 1)}>Continue</Button> : <Button variant="accent" onClick={finish}>Start writing</Button>}
         </div>
       </Card>
-    </div>
+    </main>
   );
 }

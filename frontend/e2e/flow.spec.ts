@@ -1,6 +1,7 @@
 import { devices, expect, test } from "@playwright/test";
 import * as path from "path";
 import * as fs from "fs";
+import { stumbling } from "./axe";
 
 const stamp = Date.now();
 const admin = { email: `admin${stamp}@example.com`, password: "password1234" };
@@ -75,7 +76,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     ]);
     await expect(page.getByRole("listitem").filter({ hasText: "how-to-end-an-essay.txt" }).getByText("Received")).toBeVisible();
     await expect(page.getByText(/Save it as EPUB or PDF/)).toBeVisible();
-    const book = page.getByRole("button", { name: /^how to end an essay: /i });
+    const book = page.getByRole("button", { name: /^how to end an essay/i });
     await expect(book).toBeVisible();
     // Read to the end by the real local model, with nothing else to click.
     await book.click();
@@ -213,6 +214,37 @@ test.describe.serial("MARGIN end-to-end", () => {
     await expect.poll(saved).toBe("Something else entirely.");
     const texts = await page.evaluate(async (id) => Promise.all((await (await fetch(`/api/essays/${id}/versions`)).json()).map(async (v: any) => (await (await fetch(`/api/essays/${id}/versions/${v.id}`)).json()).content_text)), id);
     for (const t of ["And at night.", "Written at the desk."]) expect(texts.some((x: string) => x.endsWith(t))).toBe(true);
+  });
+
+  test("every page works for a screen reader and has a name of its own", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const names = new Map<string, string>();
+    const look = async (...urls: string[]) => {
+      for (const url of urls) {
+        await page.goto(url);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+        await expect.poll(() => stumbling(page), { message: url, timeout: 20_000 }).toEqual([]);
+        const name = await page.title();
+        expect(names.get(name), `${url} is called "${name}"`).toBeUndefined();
+        names.set(name, url);
+      }
+    };
+    const enter = async (u: { email: string; password: string }) => {
+      await page.goto("/login");
+      await page.getByLabel("Email").fill(u.email);
+      await page.getByLabel("Password").fill(u.password);
+      await page.getByRole("button", { name: "Sign in" }).click();
+      await page.waitForURL("**/dashboard");
+    };
+    await look("/", "/example", "/login", "/register", "/privacy", "/no/such/page");
+    await enter(student);
+    const review = await page.evaluate(async () => {
+      const get = async (url: string) => (await fetch(`/api${url}`)).json();
+      for (const e of await get("/essays")) for (const r of await get(`/essays/${e.id}/reviews`)) if (r.status === "completed") return r;
+    });
+    await look("/dashboard", "/essays", "/essays/new", `/essays/${review.essay_id}`, `/reviews/${review.id}`, "/projects", "/academy", "/academy/openings", "/library", "/settings", "/onboarding");
+    await enter(admin);
+    await look(...["", "/supply", "/knowledge", "/principles", "/examples", "/academy", "/models", "/users", "/settings", "/quality", "/dataset", "/errors"].map((x) => `/admin${x}`));
   });
 
   test("a forgotten password: the owner makes a link, it works once, and other devices are signed out", async ({ page, browser }) => {

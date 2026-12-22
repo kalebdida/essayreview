@@ -20,7 +20,7 @@ let pressed = false;
 /** Who gets the draft when the button is pressed, until someone has pressed one. Nothing on an installation whose AI runs at home. */
 function Sent({ button }: { button: string }) {
   const ai = useAi();
-  return ai?.hosted && !pressed ? <p className="mt-2 text-xs leading-relaxed text-ink-3">“{button}” sends your draft to {ai.by}, like a review.</p> : null;
+  return ai?.hosted && !pressed ? <p className="mt-2 text-xs leading-relaxed text-ink-2">“{button}” sends your draft to {ai.by}, like a review.</p> : null;
 }
 
 /** The button that was pressed is gone when the answer comes. With this, people who use a keyboard or a screen reader stay where they were, and hear the answer. */

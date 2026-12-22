@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, ErrorNote, PageHeader, Spinner } from "@/components/ui";
+import { Badge, Button, Card, ErrorNote, PageHeader, Spinner, WideTable } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export default function Models() {
@@ -24,15 +24,15 @@ export default function Models() {
       </Card>
       <ErrorNote error={err} />{msg && <p className="mb-4 rounded-lg bg-sage-soft px-3 py-2 text-sm text-sage">{msg}</p>}
       <h2 className="mb-3 font-display text-2xl">Model catalog</h2>
-      <div className="wide-table"><table className="w-full text-sm">
-        <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">Model</th><th>License</th>{!data.hosted && <th>RAM</th>}<th>Notes</th><th /></tr></thead>
+      <WideTable label="Model catalog">
+        <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">Model</th><th>License</th>{!data.hosted && <th>RAM</th>}<th>Notes</th><th><span className="sr-only">Choose</span></th></tr></thead>
         <tbody>{data.catalog.map((m: any) => (
           <tr key={m.name} className="border-t border-rule align-top">
             <td className="px-4 py-3 font-mono">{m.name}{m.name === data.active_model && <Badge tone="ink" className="ml-2">active</Badge>}</td>
             <td className="py-3">{m.license}</td>{!data.hosted && <td className="py-3">~{m.approx_ram_gb} GB</td>}<td className="min-w-56 max-w-sm py-3 text-ink-2">{m.notes}</td>
             <td className="py-3 pr-4 text-right">{m.installed ? (m.name !== data.active_model && <Button size="sm" onClick={() => run(m.name, () => api("/admin/models/active", { method: "PUT", json: { model: m.name } }))}>Use</Button>) : data.hosted ? <span className="text-ink-3">Not offered</span> :
               <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run(m.name, () => api("/admin/models/pull", { method: "POST", json: { model: m.name } }))}>{busy === m.name ? <><Spinner /> Downloading…</> : "Download"}</Button>}</td>
-          </tr>))}</tbody></table></div>
+          </tr>))}</tbody></WideTable>
       {!data.hosted && <h2 className="mb-3 mt-8 font-display text-2xl">Installed on this machine</h2>}
       <ul hidden={data.hosted} className="space-y-1 text-sm">{data.installed.map((m: any) => <li key={m.name} className="font-mono">{m.name} <span className="text-ink-3">· {m.size_gb} GB · {m.details?.quantization_level}</span></li>)}</ul>
       <p className="mt-6 text-xs text-ink-3">{data.hosted ? "The company, key and limits are set on the server (MARGIN_HOSTED_SERVICE, MARGIN_HOSTED_API_KEY, MARGIN_AI_MONTHLY_BUDGET_USD, MARGIN_AI_DAILY_BUDGET_USD)." : "Context size, timeouts and generation limits are set in backend/.env (MARGIN_LLM_NUM_CTX, MARGIN_LLM_TIMEOUT_SECONDS, MARGIN_LLM_MAX_OUTPUT_TOKENS)."} See docs/MODELS.md.</p>

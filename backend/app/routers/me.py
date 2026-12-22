@@ -46,7 +46,7 @@ def update_me(body: SettingsIn, user: User = Depends(get_current_user), db: Sess
 @router.get("/dashboard")
 async def dashboard(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     essays = list(db.scalars(select(Essay).where(Essay.user_id == user.id).order_by(Essay.updated_at.desc()).limit(6)))
-    reviews = list(db.scalars(select(Review).where(Review.user_id == user.id).order_by(Review.id.desc()).limit(6)))
+    reviews = db.execute(select(Review, Essay.title).join(Essay, Essay.id == Review.essay_id).where(Review.user_id == user.id).order_by(Review.id.desc()).limit(6)).all()
     pending = db.scalar(select(func.count(Suggestion.id)).join(Essay, Essay.id == Suggestion.essay_id).where(Essay.user_id == user.id, Suggestion.status == "pending")) or 0
     projects = list(db.scalars(select(Project).where(Project.user_id == user.id)))
     total_mods = db.scalar(select(func.count(AcademyModule.id)).where(AcademyModule.published.is_(True))) or 0
@@ -57,7 +57,7 @@ async def dashboard(user: User = Depends(get_current_user), db: Session = Depend
     upcoming = list(db.scalars(select(Essay).where(Essay.user_id == user.id, Essay.deadline.is_not(None), Essay.status.not_in(["submitted"])).order_by(Essay.deadline).limit(5)))
     return {
         "essays": [{"id": e.id, "title": e.title, "category": e.category, "word_count": word_count(e.content_text), "word_limit": e.word_limit, "updated_at": e.updated_at, "status": e.status} for e in essays],
-        "reviews": [{"id": r.id, "essay_id": r.essay_id, "mode": r.mode, "status": r.status, "created_at": r.created_at, "readiness": ((r.result or {}).get("readiness") or {}).get("level")} for r in reviews],
+        "reviews": [{"id": r.id, "essay_id": r.essay_id, "essay_title": title, "mode": r.mode, "status": r.status, "created_at": r.created_at, "readiness": ((r.result or {}).get("readiness") or {}).get("level")} for r, title in reviews],
         "pending_suggestions": pending, "projects": [{"id": p.id, "name": p.name} for p in projects],
         "academy": {"completed": done_mods, "total": total_mods},
         "upcoming_deadlines": [{"id": e.id, "title": e.title, "institution": e.institution, "deadline": e.deadline, "status": e.status} for e in upcoming],

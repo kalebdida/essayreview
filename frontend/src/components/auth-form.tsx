@@ -50,7 +50,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "new-password"
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <InkField />
-      <div className="flex flex-col justify-between px-6 py-8 md:px-14">
+      <main className="flex flex-col justify-between px-6 py-8 md:px-14">
         <Logo />
         <form onSubmit={submit} className="stagger mx-auto w-full max-w-sm space-y-5 py-12">
           <div>
@@ -79,8 +79,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "new-password"
           </p>
         </form>
         <p className="text-xs text-ink-3">Your essays are private to your account and never used to train a model. <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">Privacy</Link></p>
-      </div>
-      <div className="relative hidden overflow-hidden border-l border-rule/60 lg:block">
+      </main>
+      <aside aria-label="What notes look like" className="relative hidden overflow-hidden border-l border-rule/60 lg:block">
         <div className="absolute inset-0 opacity-60"><HeroScene /></div>
         <div className="relative flex h-full flex-col justify-center px-16 xl:px-24">
           <motion.div initial={{ opacity: 0, y: 30, rotate: -1.5 }} animate={{ opacity: 1, y: 0, rotate: -1 }} transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
@@ -97,9 +97,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "new-password"
             className="mt-3 ml-10 max-w-xs rounded-2xl border border-margin/40 bg-paper/90 p-4 font-sans text-sm leading-relaxed text-ink shadow-xl">
             <span className="font-semibold text-margin">Needs work: P2</span><br />&ldquo;why it mattered so much&rdquo; is vague. Quote what you actually asked her.
           </motion.div>
-          <p className="mt-10 text-xs text-ink-3">Illustrative excerpt from a fictional sample essay.</p>
+          <p className="mt-10 text-xs text-ink-3">Illustrative excerpt from a fictional sample essay. <Link href="/example" className="font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">Read a whole, real review</Link></p>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

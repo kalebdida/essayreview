@@ -7,8 +7,8 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 import { cn } from "@/lib/api";
 import { missing } from "./three/missing";
-import { useRequireAuth } from "./auth";
-import { Spinner } from "./ui";
+import { useAuth, useRequireAuth } from "./auth";
+import { Button, Spinner, useLayer } from "./ui";
 
 export const InkField = dynamic(() => import("./three/ink-field").catch(missing), { ssr: false });
 
@@ -18,7 +18,7 @@ export function Logo({ className }: { className?: string }) {
       <span className="relative">
         <span className="relative z-10">margin</span>
         <span className="absolute -inset-x-1 bottom-[.12em] z-0 h-[.42em] origin-left rounded-sm bg-hi/90 transition-transform duration-500 group-hover:scale-x-[1.12]" />
-      </span>
+      </span>{" "}
       <span className="rounded-md border border-hi/50 px-1.5 py-px text-[10px] font-bold tracking-normal text-hi">AI</span>
     </Link>
   );
@@ -146,44 +146,68 @@ function UserMenu({ user, logout }: { user: any; logout: () => void }) {
   );
 }
 
-export function AppShell({ children, admin = false, wide = false }: { children: React.ReactNode; admin?: boolean; wide?: boolean }) {
-  const { user, loading, logout } = useRequireAuth({ admin });
-  const path = usePathname();
-  const [open, setOpen] = React.useState(false);
+/** The bar at the top: clear at the start of a page, solid as soon as something is scrolled under it. */
+function Bar({ children }: { children: React.ReactNode }) {
   const [scrolled, setScrolled] = React.useState(false);
   React.useEffect(() => {
     const f = () => setScrolled(window.scrollY > 8);
     f(); window.addEventListener("scroll", f, { passive: true });
     return () => window.removeEventListener("scroll", f);
   }, []);
+  return (
+    <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} className="no-print sticky top-0 z-40 px-3 pt-3 md:px-6">
+      <div className={cn("mx-auto flex max-w-[1440px] items-center justify-between gap-3 rounded-full border px-3 py-1.5 transition-all duration-300 md:pl-6",
+        scrolled ? "bg-paper/95 border-rule/80" : "border-transparent")}>{children}</div>
+    </motion.header>);
+}
+
+/** Where a visitor can go from a page that everyone may read. */
+export function Visitor() {
+  const { user } = useAuth();
+  if (process.env.NEXT_PUBLIC_PREVIEW === "1") return <span className="rounded-full border border-hi/50 px-3 py-1.5 text-xs font-semibold text-hi">Preview</span>;
+  return user ? <Button asChild size="sm"><Link href="/dashboard">Open workspace</Link></Button> : (<>
+    <Link href="/login" className="whitespace-nowrap px-3 py-2 text-ink-2 transition hover:text-ink">Sign in</Link>
+    <Button asChild size="sm"><Link href="/register">Join the free beta</Link></Button></>);
+}
+
+export function PublicShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen">
+      <InkField />
+      <Bar><Logo className="pl-2 md:pl-0" /><nav className="flex items-center gap-2 text-sm"><Visitor /></nav></Bar>
+      <main className="mx-auto w-full max-w-[1500px] px-4 pb-12 pt-8 md:px-10 md:pt-10">{children}</main>
+    </div>);
+}
+
+export function AppShell({ children, admin = false, wide = false }: { children: React.ReactNode; admin?: boolean; wide?: boolean }) {
+  const { user, loading, logout } = useRequireAuth({ admin });
+  const path = usePathname();
+  const [open, setOpen] = React.useState(false);
+  const menu = useLayer(open, () => setOpen(false));
   if (loading || !user || (admin && user.role !== "admin")) {
     return <div className="flex min-h-screen items-center justify-center text-ink-3"><InkField /><Spinner /></div>;
   }
   return (
     <div className="min-h-screen">
       <InkField />
-      <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
-        className="no-print sticky top-0 z-40 px-3 pt-3 md:px-6">
-        <div className={cn("mx-auto flex max-w-[1440px] items-center justify-between gap-3 rounded-full border px-3 py-1.5 transition-all duration-300 md:pl-6",
-          scrolled ? "bg-paper/95 border-rule/80" : "border-transparent")}>
-          <Logo />
-          <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/65 p-1 lg:flex" aria-label="Main">
-            {NAV.map((n) => <NavPill key={n.href} item={n} on={path.startsWith(n.href)} idp="top" />)}
-            {user.role === "admin" && <AdminMenu path={path} />}
-          </nav>
-          <div className="flex items-center gap-1">
-            <div className="hidden lg:block"><UserMenu user={user} logout={logout} /></div>
-            <button aria-label="Open menu" onClick={() => setOpen(true)} className="focus-ring rounded-full p-2.5 text-ink transition hover:bg-paper-2 lg:hidden"><Menu size={20} /></button>
-          </div>
+      <Bar>
+        <Logo />
+        <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/65 p-1 lg:flex" aria-label="Main">
+          {NAV.map((n) => <NavPill key={n.href} item={n} on={path.startsWith(n.href)} idp="top" />)}
+          {user.role === "admin" && <AdminMenu path={path} />}
+        </nav>
+        <div className="flex items-center gap-1">
+          <div className="hidden lg:block"><UserMenu user={user} logout={logout} /></div>
+          <button aria-label="Open menu" onClick={() => setOpen(true)} className="focus-ring rounded-full p-2.5 text-ink transition hover:bg-paper-2 lg:hidden"><Menu size={20} /></button>
         </div>
-      </motion.header>
+      </Bar>
 
       <AnimatePresence>
         {open && (
           <motion.div className="fixed inset-0 z-50 bg-black/70 lg:hidden" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.div className="absolute inset-x-3 top-3 max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-[2rem] border border-rule bg-paper p-5" onClick={(e) => e.stopPropagation()}
+            <motion.div ref={menu} role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1} className="absolute inset-x-3 top-3 outline-none max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-[2rem] border border-rule bg-paper p-5" onClick={(e) => e.stopPropagation()}
               initial={{ y: -40, opacity: 0, scale: 0.97 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}>
-              <div className="mb-5 flex items-center justify-between"><Logo /><button aria-label="Close menu" onClick={() => setOpen(false)} className="rounded-full p-2 hover:bg-paper-2"><X size={20} /></button></div>
+              <div className="mb-5 flex items-center justify-between"><Logo /><button aria-label="Close menu" onClick={() => setOpen(false)} className="focus-ring rounded-full p-2 hover:bg-paper-2"><X size={20} /></button></div>
               <nav className="grid gap-1" aria-label="Main">
                 {[...NAV, { href: "/settings", label: "Settings", icon: Settings, color: "#b9a6ff" }].map((n, i) => (
                   <motion.div key={n.href} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i }}>

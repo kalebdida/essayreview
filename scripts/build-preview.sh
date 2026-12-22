@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a static, backend-free preview of the MARGIN landing page for GitHub Pages.
+# Builds a static, backend-free preview for GitHub Pages: the front page and the example reviews.
 # Usage: scripts/build-preview.sh [base-path] [output-dir]
 #   base-path   URL prefix the site is served under (default /marginai)
 #   output-dir  where the static files are written (default ./preview-out)
@@ -11,9 +11,9 @@ WORK="$ROOT/frontend/.preview-build"   # inside frontend/ so node_modules resolv
 rm -rf "$WORK"; mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
 
-# Copy the frontend without build artefacts, then keep only the landing route.
+# Copy the frontend without build artefacts, then keep only the front page and the examples.
 tar -C "$ROOT/frontend" --exclude=./node_modules --exclude=./.next --exclude=./test-results --exclude=./out --exclude=./.preview-build --exclude=./e2e --exclude=./tsconfig.tsbuildinfo -cf - . | tar -C "$WORK" -xf -
-find "$WORK/src/app" -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+find "$WORK/src/app" -mindepth 1 -maxdepth 1 -type d ! -name example -exec rm -rf {} +
 # The preview isn't the app, so it can't be installed as one. Its icon has to include the base path.
 rm -f "$WORK/src/app/manifest.ts" "$WORK/public/sw.js" "$WORK/public/offline.html" "$WORK/public/icon-maskable-512.png"
 sed -i.bak "s|\"/icon-192.png\"|\"$BASE/icon-192.png\"|g" "$WORK/src/app/layout.tsx" && rm -f "$WORK/src/app/layout.tsx.bak"

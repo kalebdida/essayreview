@@ -34,7 +34,7 @@ export default function Dashboard() {
           <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
             <section>
               <h2 className="mb-3 font-display text-2xl font-bold">Recent drafts</h2>
-              {data.essays.length === 0 ? <Empty title="No essays yet" action={<Button asChild><Link href="/essays/new">Start your first essay</Link></Button>}>Paste a draft or upload a document to begin.</Empty> : (
+              {data.essays.length === 0 ? <Empty title="No essays yet" action={<Button asChild><Link href="/essays/new">Start your first essay</Link></Button>}>Paste a draft or upload a document to begin. If you want to see first what comes back, <Link href="/example" className="font-semibold text-hi underline-offset-4 hover:underline">read an example review</Link>.</Empty> : (
                 <div className="stagger divide-y divide-rule/70 overflow-hidden rounded-2xl border border-rule/70 bg-card/80">
                   {data.essays.map((e: any) => (
                     <Link key={e.id} href={`/essays/${e.id}`} className="group flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-paper-2/60">
@@ -49,9 +49,10 @@ export default function Dashboard() {
                 <h2 className="mb-3 font-display text-2xl font-bold">Recent reviews</h2>
                 {data.reviews.length === 0 ? <p className="text-sm text-ink-3">No reviews yet.</p> : (
                   <ul className="stagger space-y-2">{data.reviews.map((r: any) => (
-                    <li key={r.id}><Link href={`/reviews/${r.id}`} className="flex items-center justify-between lift rounded-xl border border-rule/70 bg-card/80 px-4 py-3 text-sm">
-                      <span className="capitalize">{r.mode.replace(/_/g, " ")}</span>
-                      {r.readiness ? <span className={`group inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${READINESS[r.readiness].tone}`}>{READINESS[r.readiness].label}</span> : <Badge>{r.status}</Badge>}
+                    <li key={r.id}><Link href={`/reviews/${r.id}`} className="flex items-center justify-between gap-3 lift rounded-xl border border-rule/70 bg-card/80 px-4 py-3 text-sm">
+                      <span className="min-w-0"><span className="block truncate font-serif text-base">{r.essay_title}</span>
+                        <span className="block text-xs text-ink-3 first-letter:uppercase">{r.mode.replace(/_/g, " ")}, {fmtDate(r.created_at)}</span></span>
+                      {r.readiness ? <span className={`group inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${READINESS[r.readiness].tone}`}>{READINESS[r.readiness].label}</span> : <Badge>{r.status}</Badge>}
                     </Link></li>))}</ul>)}
               </div>
               <div>
@@ -61,7 +62,7 @@ export default function Dashboard() {
                     <li key={d.id} className="flex justify-between"><Link href={`/essays/${d.id}`} className="hover:underline">{d.institution ? `${d.institution} — ` : ""}{d.title}</Link><span className="tabular-nums text-ink-2">{d.deadline}</span></li>))}</ul>)}
               </div>
               <Link href="/academy" className="group flex items-center justify-between rounded-2xl bg-hi p-5 text-paper lift">
-                <span><span className="block text-xs text-paper/60">Writing Academy</span><span className="font-display text-xl font-bold">Continue learning</span></span>
+                <span><span className="block text-xs text-paper/75">Writing Academy</span><span className="font-display text-xl font-bold">Continue learning</span></span>
                 <ArrowRight className="transition group-hover:translate-x-1" />
               </Link>
             </section>

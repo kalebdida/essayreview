@@ -43,11 +43,11 @@ function Spine({ s, on, onClick, i }: { s: Source; on: boolean; onClick: () => v
   const height = 168 + ((s.id * 37) % 5) * 13, width = Math.min(74, 40 + Math.round(Math.sqrt(s.pages || 20)));
   const label = <span className="absolute inset-0 flex items-center justify-center overflow-hidden px-1 py-3 [writing-mode:vertical-rl]"><span className="line-clamp-2 max-h-full rotate-180 text-center font-display text-[13px] font-bold leading-tight">{s.title}</span></span>;
   return (
-    <motion.button layout onClick={onClick} aria-pressed={on} aria-label={`${s.title}: ${s.message}`} initial={reduce ? false : { y: -60, opacity: 0, rotate: 5 }} animate={{ y: on ? -14 : 0, opacity: 1, rotate: 0 }}
+    <motion.button layout onClick={onClick} aria-pressed={on} initial={reduce ? false : { y: -60, opacity: 0, rotate: 5 }} animate={{ y: on ? -14 : 0, opacity: 1, rotate: 0 }}
       whileHover={{ y: -14 }} exit={{ y: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 20, delay: reduce ? 0 : Math.min(i, 12) * 0.04 }}
       className="focus-ring relative shrink-0 overflow-hidden rounded-t-md rounded-b-sm border-x border-t" style={{ height, width, borderColor: ink, background: "#151c45", color: ink }}>
-      {label}
-      <motion.span className="absolute inset-x-0 bottom-0 overflow-hidden" style={{ background: ink, color: "#0e1433" }} initial={false} animate={{ height: `${s.percent}%` }} transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}>
+      {label}<span className="sr-only">{s.message}</span>
+      <motion.span aria-hidden className="absolute inset-x-0 bottom-0 overflow-hidden" style={{ background: ink, color: "#0e1433" }} initial={false} animate={{ height: `${s.percent}%` }} transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}>
         <span className="absolute inset-x-0 bottom-0 block" style={{ height }}>{label}</span>
       </motion.span>
     </motion.button>

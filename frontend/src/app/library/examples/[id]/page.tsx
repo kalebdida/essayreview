@@ -5,13 +5,14 @@ import { useParams } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Card, Spinner } from "@/components/ui";
+import { Badge, Card, Spinner, useTab } from "@/components/ui";
 import { AnnotatedText } from "@/components/annotated-text";
 import { CATEGORY_LABELS, cn } from "@/lib/api";
 
 export default function Example() {
   const { id } = useParams<{ id: string }>();
   const { data: e, error } = useFetch<any>(`/examples/${id}`);
+  useTab(e?.title);
   const [active, setActive] = React.useState<number | null>(null);
   if (!e) return <AppShell><Spinner error={error} /></AppShell>;
   return (

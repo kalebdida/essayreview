@@ -130,7 +130,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
   .pen-out { text-decoration: line-through; } .pen-in { text-decoration: underline; } /* printers leave backgrounds out */
   [data-count] > span { display: none; } [data-count]::after { content: attr(data-count); } /* the number itself, not one on its way up */
   main article, main li, main p { break-inside: avoid; }
-  h1, h2, h3 { break-after: avoid; }
+  h1, h2, h3, h2 + p { break-after: avoid; }
 }
 
 @media (prefers-reduced-motion: reduce) {

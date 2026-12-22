@@ -1,4 +1,4 @@
-# Publishes the static landing-page preview (no backend, no sign-in) to GitHub Pages.
+# Publishes the static preview (front page and example reviews; no backend, no sign-in) to GitHub Pages.
 # Enable once in Settings -> Pages -> Source: "GitHub Actions".
 name: Preview site
 on:

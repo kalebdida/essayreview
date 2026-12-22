@@ -225,6 +225,8 @@ def test_review_pipeline_quota_and_suggestions(client, monkeypatch):
     assert r.status_code == 200, r.text
     done = _wait(client, r.json()["id"], h)
     assert done["status"] == "completed", done["error"]
+    assert done["essay_title"] == "Rice"
+    assert [(x["essay_title"], x["mode"], x["readiness"]) for x in client.get("/api/me/dashboard", headers=h).json()["reviews"]] == [("Rice", "line_by_line", "needs_revision")]
     s = done["suggestions"][0]
     assert s["original"] == "For eleven years I believed this was a law of physics."
     # accept applies the change and keeps a prior version

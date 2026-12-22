@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, Input, PageHeader, Select, Spinner } from "@/components/ui";
+import { Badge, Button, Card, Input, PageHeader, Select, Spinner, WideTable } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
 
 export default function Users() {
@@ -25,18 +25,18 @@ export default function Users() {
           <Button onClick={copy}>{link.copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy link</>}</Button></div>
       </Card></motion.div>}
       {!data ? <Spinner /> : (
-        <div className="wide-table"><table className="w-full text-sm">
+        <WideTable label="Users">
           <thead className="text-left text-xs text-ink-3"><tr><th>User</th><th>Role</th><th>Essays</th><th>Reviews (30d)</th><th>Quota override</th><th>Active</th><th>Joined</th><th>Forgot password?</th></tr></thead>
           <tbody>{data.map((u) => (
             <tr key={u.id} className="border-t border-rule">
               <td className="py-3"><p className="font-medium">{u.name || "—"}</p><p className="text-xs text-ink-3">{u.email}</p></td>
-              <td><Select className="min-w-28" value={u.role} onChange={(e) => patch(u.id, { role: e.target.value })}><option>student</option><option>admin</option></Select></td>
+              <td><Select aria-label={`Role of ${u.email}`} className="min-w-28" value={u.role} onChange={(e) => patch(u.id, { role: e.target.value })}><option>student</option><option>admin</option></Select></td>
               <td>{u.essays}</td><td>{u.usage.used}/{u.usage.limit}</td>
-              <td><Input className="min-w-24" type="number" defaultValue={u.review_quota ?? ""} placeholder="default" onBlur={(e) => patch(u.id, e.target.value === "" ? { clear_quota: true } : { review_quota: Number(e.target.value) })} /></td>
-              <td><button onClick={() => patch(u.id, { is_active: !u.is_active })}><Badge tone={u.is_active ? "green" : "red"}>{u.is_active ? "active" : "disabled"}</Badge></button></td>
+              <td><Input aria-label={`Reviews in 30 days for ${u.email}`} className="min-w-24" type="number" defaultValue={u.review_quota ?? ""} placeholder="default" onBlur={(e) => patch(u.id, e.target.value === "" ? { clear_quota: true } : { review_quota: Number(e.target.value) })} /></td>
+              <td><button className="focus-ring rounded-full" title={u.is_active ? "Disable this account" : "Enable this account"} onClick={() => patch(u.id, { is_active: !u.is_active })}><Badge tone={u.is_active ? "green" : "red"}>{u.is_active ? "active" : "disabled"}</Badge></button></td>
               <td className="whitespace-nowrap text-xs text-ink-3">{fmtDate(u.created_at)}</td>
               <td><Button size="sm" className="whitespace-nowrap" variant="outline" disabled={!u.is_active} onClick={() => newPassword(u)}>Make a link</Button></td>
-            </tr>))}</tbody></table></div>)}
+            </tr>))}</tbody></WideTable>)}
     </AppShell>
   );
 }

@@ -1,0 +1,469 @@
+{
+ "id": "example-pump",
+ "mode": "comprehensive",
+ "mode_label": "Comprehensive Review",
+ "status": "completed",
+ "model": "@cf/google/gemma-4-26b-a4b-it",
+ "duration_ms": 10119,
+ "created_at": "2026-12-22T17:53:00.143507+00:00",
+ "reviewed_text": "In my apartment building their are forty two units and only one working bike pump. It hangs on a hook in the laundry room and everyone call it The Pump like it is a person. When it broke last spring, half the kids in the building stopped riding to school, I noticed because my little sister was one of them.\n\nI fixed The Pump with a valve I took off a broken air mattress. It took me three tries and a video in Portuguese that I mostly understood from the hand motions. After that people started knocking on our door. Mrs. Teodoro needed her walker wheel tightened. The twins on the fourth floor had a scooter with a bent stem. A man I had never met brought me a lawnmower which I did not know how to fix and told him so.\n\nI realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what. So I made a sign up sheet. Each family wrote down one tool they owned and was willing to lend. In the first week we had a socket set, two drills, a sewing machine, a ladder, and a glue gun that Mr. Haddad insisted was \"for emergencies only.\"\n\nNow the sheet is a binder and it lives next to The Pump. Its got sixty one tools in it. The building manager laminated the cover. I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to. Mr. Haddad finally lent the glue gun to the twins for a science project, he made them sign twice.\n\nWhat I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing. I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+ "glance": {
+  "paragraphs": [
+   {
+    "first": "In my apartment building their are forty two units and only one working bike pump.",
+    "sentences": 3,
+    "thinking": 1,
+    "words": 60
+   },
+   {
+    "first": "I fixed The Pump with a valve I took off a broken air mattress.",
+    "sentences": 6,
+    "thinking": 1,
+    "words": 82
+   },
+   {
+    "first": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+    "sentences": 4,
+    "thinking": 1,
+    "words": 81
+   },
+   {
+    "first": "Now the sheet is a binder and it lives next to The Pump.",
+    "sentences": 5,
+    "thinking": 0,
+    "words": 75
+   },
+   {
+    "first": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing.",
+    "sentences": 2,
+    "thinking": 2,
+    "words": 39
+   }
+  ],
+  "sentences": 20,
+  "thinking": 5,
+  "you": 10,
+  "others": 2
+ },
+ "suggestions": [
+  {
+   "id": 61,
+   "original": "their are forty two units",
+   "suggested": "there are forty-two units",
+   "kind": "correction",
+   "start": 25,
+   "end": 50,
+   "status": "pending"
+  },
+  {
+   "id": 62,
+   "original": "everyone call it",
+   "suggested": "everyone calls it",
+   "kind": "correction",
+   "start": 126,
+   "end": 142,
+   "status": "pending"
+  },
+  {
+   "id": 63,
+   "original": "wasnt",
+   "suggested": "wasn't",
+   "kind": "correction",
+   "start": 746,
+   "end": 751,
+   "status": "pending"
+  },
+  {
+   "id": 64,
+   "original": "tools to fix them was scattered",
+   "suggested": "tools to fix them were scattered",
+   "kind": "correction",
+   "start": 813,
+   "end": 844,
+   "status": "pending"
+  },
+  {
+   "id": 65,
+   "original": "forty two",
+   "suggested": "forty-two",
+   "kind": "correction",
+   "start": 852,
+   "end": 861,
+   "status": "pending"
+  },
+  {
+   "id": 66,
+   "original": "Its got",
+   "suggested": "It's got",
+   "kind": "correction",
+   "start": 1203,
+   "end": 1210,
+   "status": "pending"
+  },
+  {
+   "id": 67,
+   "original": "sixty one",
+   "suggested": "sixty-one",
+   "kind": "correction",
+   "start": 1211,
+   "end": 1220,
+   "status": "pending"
+  },
+  {
+   "id": 68,
+   "original": "would of never talked to",
+   "suggested": "would have never talked to",
+   "kind": "correction",
+   "start": 1406,
+   "end": 1430,
+   "status": "pending"
+  },
+  {
+   "id": 69,
+   "original": "cities has the same problem",
+   "suggested": "cities have the same problem",
+   "kind": "correction",
+   "start": 1691,
+   "end": 1718,
+   "status": "pending"
+  }
+ ],
+ "validation": {
+  "quotes_checked": 14,
+  "quotes_verified": 14,
+  "notes_merged": 2,
+  "rule_corrections_merged": 1,
+  "rule_corrections_added": 2
+ },
+ "result": {
+  "verdict": "Your essay is about how organizing small resources can solve community problems. It succeeds through specific, human details like the 'emergencies only' glue gun in P3. The change that matters most: in P2, add a sentence about the frustration or difficulty of seeing broken items around the building before you introduce the sign-up sheet in P3.",
+  "readiness": {
+   "level": "needs_revision",
+   "explanation": "The connection between the apartment tool binder and civil engineering in P5 needs more development to feel natural."
+  },
+  "remembered": [
+   "Organizes a tool-sharing binder for neighbors",
+   "Fixes a bike pump using an air mattress valve",
+   "Wants to apply community problem-solving to civil engineering"
+  ],
+  "weaknesses": [
+   {
+    "point": "In P3, you jump very quickly from fixing a single pump to a large-scale organizational realization, which makes the insight feel unearned.",
+    "quote": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+    "priority": "important",
+    "subjective": false,
+    "question": "",
+    "quote_ref": {
+     "start": 723,
+     "end": 902,
+     "text": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+     "paragraph": 3
+    },
+    "confidence": "high"
+   },
+   {
+    "point": "The conclusion in P5 is a bit too direct and summarizes the lesson rather than letting the reader feel it through your actions.",
+    "quote": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing.",
+    "priority": "important",
+    "subjective": false,
+    "question": "",
+    "quote_ref": {
+     "start": 1531,
+     "end": 1640,
+     "text": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing.",
+     "paragraph": 5
+    },
+    "confidence": "high"
+   },
+   {
+    "point": "The connection between your building's tool list and civil engineering in P5 is a bit thin and needs more specific reasoning.",
+    "quote": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+    "priority": "important",
+    "subjective": false,
+    "question": "What specific aspect of city infrastructure or organization reminds you of your building's tool problem?",
+    "quote_ref": {
+     "start": 1641,
+     "end": 1747,
+     "text": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+     "paragraph": 5
+    },
+    "confidence": "medium"
+   }
+  ],
+  "line_comments": [],
+  "corrections": [
+   {
+    "quote": "their are forty two units",
+    "corrected": "there are forty-two units",
+    "explanation": "Use there for location or existence. Compound number needs a hyphen.",
+    "quote_ref": {
+     "start": 25,
+     "end": 50,
+     "text": "their are forty two units",
+     "paragraph": 1
+    }
+   },
+   {
+    "quote": "everyone call it",
+    "corrected": "everyone calls it",
+    "explanation": "Subject-verb agreement.",
+    "quote_ref": {
+     "start": 126,
+     "end": 142,
+     "text": "everyone call it",
+     "paragraph": 1
+    }
+   },
+   {
+    "quote": "wasnt",
+    "corrected": "wasn't",
+    "explanation": "Missing apostrophe in a contraction.",
+    "quote_ref": {
+     "start": 746,
+     "end": 751,
+     "text": "wasnt",
+     "paragraph": 3
+    }
+   },
+   {
+    "quote": "tools to fix them was scattered",
+    "corrected": "tools to fix them were scattered",
+    "explanation": "Subject-verb agreement with plural tools.",
+    "quote_ref": {
+     "start": 813,
+     "end": 844,
+     "text": "tools to fix them was scattered",
+     "paragraph": 3
+    }
+   },
+   {
+    "quote": "forty two",
+    "corrected": "forty-two",
+    "explanation": "Compound number needs a hyphen.",
+    "source": "rule",
+    "quote_ref": {
+     "start": 852,
+     "end": 861,
+     "text": "forty two",
+     "paragraph": 3
+    }
+   },
+   {
+    "quote": "Its got",
+    "corrected": "It's got",
+    "explanation": "Contraction of it has.",
+    "quote_ref": {
+     "start": 1203,
+     "end": 1210,
+     "text": "Its got",
+     "paragraph": 4
+    }
+   },
+   {
+    "quote": "sixty one",
+    "corrected": "sixty-one",
+    "explanation": "Compound number needs a hyphen.",
+    "source": "rule",
+    "quote_ref": {
+     "start": 1211,
+     "end": 1220,
+     "text": "sixty one",
+     "paragraph": 4
+    }
+   },
+   {
+    "quote": "would of never talked to",
+    "corrected": "would have never talked to",
+    "explanation": "Grammar error.",
+    "quote_ref": {
+     "start": 1406,
+     "end": 1430,
+     "text": "would of never talked to",
+     "paragraph": 4
+    }
+   },
+   {
+    "quote": "cities has the same problem",
+    "corrected": "cities have the same problem",
+    "explanation": "Subject-verb agreement.",
+    "quote_ref": {
+     "start": 1691,
+     "end": 1718,
+     "text": "cities has the same problem",
+     "paragraph": 5
+    }
+   }
+  ],
+  "strengths": [
+   {
+    "point": "This detail shows your specific way of solving problems without using generic words about being resourceful.",
+    "quote": "a video in Portuguese that I mostly understood from the hand motions",
+    "quote_ref": {
+     "start": 400,
+     "end": 468,
+     "text": "a video in Portuguese that I mostly understood from the hand motions",
+     "paragraph": 2
+    },
+    "confidence": "high"
+   },
+   {
+    "point": "This specific interaction makes the neighbors feel like real people rather than just a list of names.",
+    "quote": "a glue gun that Mr. Haddad insisted was \"for emergencies only.",
+    "quote_ref": {
+     "start": 1081,
+     "end": 1143,
+     "text": "a glue gun that Mr. Haddad insisted was \"for emergencies only.",
+     "paragraph": 3
+    },
+    "confidence": "high"
+   }
+  ],
+  "recommendations": [
+   {
+    "priority": "important",
+    "action": "In P2, add a sentence about the frustration or difficulty of seeing broken items around the building before you introduce the sign-up sheet in P3.",
+    "rationale": "",
+    "quote": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+    "confidence": "high",
+    "quote_ref": {
+     "start": 723,
+     "end": 902,
+     "text": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+     "paragraph": 3
+    }
+   },
+   {
+    "priority": "important",
+    "action": "In P5, try removing the 'What I learned is' sentence and instead connect the idea of 'knowing' directly to your desire to study civil engineering.",
+    "rationale": "",
+    "quote": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing.",
+    "confidence": "high",
+    "quote_ref": {
+     "start": 1531,
+     "end": 1640,
+     "text": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing.",
+     "paragraph": 5
+    }
+   },
+   {
+    "priority": "important",
+    "action": "In P5, explain briefly how a civil engineer's work—like designing infrastructure or systems—addresses the 'knowing' or 'access' problem you identified in your building.",
+    "rationale": "",
+    "quote": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+    "confidence": "high",
+    "quote_ref": {
+     "start": 1641,
+     "end": 1747,
+     "text": "I want to study civil engineering because I think cities has the same problem as my building, just bigger.",
+     "paragraph": 5
+    }
+   },
+   {
+    "priority": "important",
+    "action": "When you are happy with what the essay says, correct the 9 errors listed under Fixes. Then read it aloud once, slowly, to hear any others.",
+    "rationale": "",
+    "quote": "",
+    "confidence": "high",
+    "quote_ref": null
+   }
+  ],
+  "analyses": [
+   {
+    "dimension": "opening",
+    "assessment": "P1 The image of 'The Pump' as a person is a strong, specific hook.",
+    "quote": "",
+    "score": 4,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "structure",
+    "assessment": "P1-P4 The progression from a single repair to a community system works well.",
+    "quote": "",
+    "score": 4,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "specificity",
+    "assessment": "P2 Details like the Portuguese video and Mrs. Teodoro's walker wheel are excellent.",
+    "quote": "",
+    "score": 5,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "reflection",
+    "assessment": "P5 The connection between the binder and civil engineering feels sudden and unearned.",
+    "quote": "",
+    "score": 2,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "voice",
+    "assessment": "P2 Your direct, plain way of describing the lawnmower refusal feels honest.",
+    "quote": "",
+    "score": 4,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "ending",
+    "assessment": "P5 The final sentence summarizes a lesson rather than letting the meaning arrive.",
+    "quote": "",
+    "score": 2,
+    "quote_ref": null,
+    "confidence": "high"
+   }
+  ],
+  "scores": [
+   {
+    "dimension": "opening",
+    "score": 4,
+    "rationale": "P1 The image of 'The Pump' as a person is a strong, specific hook.",
+    "confidence": "high",
+    "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+   },
+   {
+    "dimension": "structure",
+    "score": 4,
+    "rationale": "P1-P4 The progression from a single repair to a community system works well.",
+    "confidence": "high",
+    "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+   },
+   {
+    "dimension": "specificity",
+    "score": 5,
+    "rationale": "P2 Details like the Portuguese video and Mrs. Teodoro's walker wheel are excellent.",
+    "confidence": "high",
+    "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+   },
+   {
+    "dimension": "reflection",
+    "score": 2,
+    "rationale": "P5 The connection between the binder and civil engineering feels sudden and unearned.",
+    "confidence": "high",
+    "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+   },
+   {
+    "dimension": "voice",
+    "score": 4,
+    "rationale": "P2 Your direct, plain way of describing the lawnmower refusal feels honest.",
+    "confidence": "high",
+    "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+   },
+   {
+    "dimension": "ending",
+    "score": 2,
+    "rationale": "P5 The final sentence summarizes a lesson rather than letting the meaning arrive.",
+    "confidence": "high",
+    "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+   }
+  ],
+  "prompt_analysis": null,
+  "needs_verification": [],
+  "uncertain": []
+ },
+ "sources": []
+}

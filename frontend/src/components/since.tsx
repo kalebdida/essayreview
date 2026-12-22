@@ -94,10 +94,10 @@ function Column({ title, tone, of, live, onNote, onPlace }: { title: string; ton
     </div>);
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div><dt className="text-[13px] text-ink-3">{label}</dt><dd className="mt-1 flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">{children}</dd></div>;
+function Fact({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return <div className={className}><dt className="text-[13px] text-ink-3">{label}</dt><dd className="mt-1 flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">{children}</dd></div>;
 }
-const Then = () => <motion.span initial={{ x: -8, opacity: 0 }} whileInView={{ x: 0, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.5, type: "spring", stiffness: 200, damping: 16 }} className="text-ink-3" aria-label="then"><ArrowRight size={16} /></motion.span>;
+const Then = () => <motion.span initial={{ x: -8, opacity: 0 }} whileInView={{ x: 0, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.5, type: "spring", stiffness: 200, damping: 16 }} className="text-ink-3"><ArrowRight size={16} aria-hidden /><span className="sr-only">then</span></motion.span>;
 
 /** `marks`: the notes of the report on this page. `live`: it is still being written, so only the comparison of the two texts is shown. */
 export function Since({ r, marks = [], live, onNote = () => {}, onPlace, className }: { r: any; marks?: Mark[]; live?: boolean; onNote?: (id: string) => void; onPlace: (s: Span) => void; className?: string }) {
@@ -142,8 +142,8 @@ export function Since({ r, marks = [], live, onNote = () => {}, onPlace, classNa
               {past.readiness === level ? <>Still “{READINESS[level].label.toLowerCase()}”</> : <><span className={cn("rounded-full px-3 py-1 text-sm", READINESS[past.readiness].tone)}>{READINESS[past.readiness].label}</span><Then />
                 <motion.span initial={{ scale: 0.6, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.7, type: "spring" }} className={cn("rounded-full px-3 py-1 text-sm", READINESS[level].tone)}>{READINESS[level].label}</motion.span></>}</Fact>}
             {d.words[0] !== d.words[1] && <Fact label="Length"><span className="tabular-nums text-ink-3">{d.words[0]}</span><Then /><span><AnimatedNumber value={d.words[1]} /> words</span></Fact>}
-            {kept.length > 0 && stays.length > 0 && kept.join() !== stays.join() && <div className="sm:col-span-2 lg:col-span-1"><Fact label="What a reader would have remembered then">
-              <span className="font-serif text-[15px] font-normal italic leading-relaxed text-ink-2">{kept.join("; ")}</span></Fact></div>}
+            {kept.length > 0 && stays.length > 0 && kept.join() !== stays.join() && <Fact className="sm:col-span-2 lg:col-span-1" label="What a reader would have remembered then">
+              <span className="font-serif text-[15px] font-normal italic leading-relaxed text-ink-2">{kept.join("; ")}</span></Fact>}
           </dl>)}
       </div>
       {!d.same_text && n > 0 && (<>

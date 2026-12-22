@@ -1,0 +1,291 @@
+{
+ "id": "example-laundromat",
+ "mode": "comprehensive",
+ "mode_label": "Comprehensive Review",
+ "status": "completed",
+ "model": "@cf/google/gemma-4-26b-a4b-it",
+ "duration_ms": 7384,
+ "created_at": "2026-12-22T17:53:01.339621+00:00",
+ "reviewed_text": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting. Inside: a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat.\n\nWhen I was nine, I started writing stories about the owners. Delphine was a spy. The mitten belonged to a girl who had walked to school alone for the first time. I kept the stories in a composition notebook with a cracked green cover, and I read them to my little brother while the dryers turned, because the laundromat was the only place our family was ever all together on a weeknight.\n\nAt fourteen I started working the counter, and the stories stopped being necessary. People came back. A man in a hospital badge drove forty minutes for the retainer; it belonged to his son, who had a recital that weekend and refused to play without it. Delphine turned out to be a retired bus driver who wanted the card back mostly because she had laminated it herself. The mitten was never claimed. I still think about it.\n\nWhat surprised me was how wrong my stories had been. I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit. My notebook was full of people I had decided about instead of people I had asked.\n\nSo I started asking. Not dramatically. I just stopped filling the silence at the counter with my own guesses. When Mr. Abara brought in his late wife's tablecloths every Sunday and washed them even though they were clean, I didn't invent a reason. I asked about the pattern. He told me she had embroidered the corners during the winter he was unemployed, one corner a month, and that washing them was the only chore of hers he had learned to do. He talked for twenty minutes. The dryer buzzed twice before either of us noticed.\n\nI think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question. It has made me a worse fiction writer in one way, because I no longer trust the first version of a character, and a better one in every other way. It has also changed how I listen in class. When my history teacher assigned us a primary source from a mill worker in 1912, I caught myself writing her motives in the margin before I had finished reading her letter. I erased them and read it again.\n\nThe drawer is still there. Last month a woman came in looking for a single earring, a small silver moon. We didn't have it. She laughed and said she had probably lost it years ago and just wanted an excuse to check. I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+ "glance": {
+  "paragraphs": [
+   {
+    "first": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting.",
+    "sentences": 2,
+    "thinking": 0,
+    "words": 55
+   },
+   {
+    "first": "When I was nine, I started writing stories about the owners.",
+    "sentences": 4,
+    "thinking": 0,
+    "words": 72
+   },
+   {
+    "first": "At fourteen I started working the counter, and the stories stopped being necessary.",
+    "sentences": 6,
+    "thinking": 1,
+    "words": 76
+   },
+   {
+    "first": "What surprised me was how wrong my stories had been.",
+    "sentences": 3,
+    "thinking": 1,
+    "words": 49
+   },
+   {
+    "first": "So I started asking.",
+    "sentences": 8,
+    "thinking": 0,
+    "words": 95
+   },
+   {
+    "first": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+    "sentences": 5,
+    "thinking": 1,
+    "words": 106
+   },
+   {
+    "first": "The drawer is still there.",
+    "sentences": 6,
+    "thinking": 0,
+    "words": 65
+   }
+  ],
+  "sentences": 34,
+  "thinking": 3,
+  "you": 20,
+  "others": 4
+ },
+ "suggestions": [
+  {
+   "id": 60,
+   "original": "I had given strangers adventures, but the real reasons people came back were smaller and better",
+   "suggested": "",
+   "kind": "comment",
+   "start": 1181,
+   "end": 1276,
+   "status": "pending"
+  }
+ ],
+ "validation": {
+  "quotes_checked": 7,
+  "quotes_verified": 7,
+  "no_problem_dropped": 1,
+  "notes_merged": 1
+ },
+ "result": {
+  "verdict": "Your essay is about the transition from projecting stories onto others to seeking the truth through curiosity. It succeeds because of the sharp, tactile details like the chewed red mitten in P1. The change that matters most: in P6, remove the sentence starting 'I think that is...' and instead use the history class example to show how this new habit of questioning works in practice.",
+  "readiness": {
+   "level": "nearly_ready",
+   "explanation": "The connection between your laundromat observations and your academic habits in P6 needs more space to feel earned."
+  },
+  "remembered": [
+   "Learns to trade assumptions for questions",
+   "Works at family laundromat",
+   "Values listening over inventing stories"
+  ],
+  "weaknesses": [
+   {
+    "point": "In P6, you explain your central insight too directly, which tells the reader what to think instead of letting them reach the conclusion through your actions.",
+    "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+    "priority": "important",
+    "subjective": false,
+    "question": "",
+    "quote_ref": {
+     "start": 1932,
+     "end": 2078,
+     "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+     "paragraph": 6
+    },
+    "confidence": "high"
+   },
+   {
+    "point": "The transition to the classroom in P6 feels sudden and disconnected from the laundromat setting established in the rest of the essay.",
+    "quote": "It has also changed how I listen in class. When my history teacher assigned us a primary source from a mill worker in 1912, I caught myself writing her motives in the margin before I had finished reading her letter.",
+    "priority": "optional",
+    "subjective": false,
+    "question": "Is there a specific moment or feeling in class that reminds you of the counter?",
+    "quote_ref": {
+     "start": 2226,
+     "end": 2441,
+     "text": "It has also changed how I listen in class. When my history teacher assigned us a primary source from a mill worker in 1912, I caught myself writing her motives in the margin before I had finished reading her letter.",
+     "paragraph": 6
+    },
+    "confidence": "high"
+   }
+  ],
+  "line_comments": [
+   {
+    "quote": "I had given strangers adventures, but the real reasons people came back were smaller and better",
+    "observation": "You name two qualities, 'smaller' and 'better', but do not explain why.",
+    "effect": "The reader cannot see why these reasons are superior to your fiction.",
+    "priority": "optional",
+    "kind": "ask",
+    "suggestion": "",
+    "question": "What about a 'smaller' reason like a lamination habit felt more meaningful to you than a spy adventure?",
+    "benefit": "",
+    "drawback": "",
+    "comment": "You name two qualities, 'smaller' and 'better', but do not explain why. The reader cannot see why these reasons are superior to your fiction.",
+    "quote_ref": {
+     "start": 1181,
+     "end": 1276,
+     "text": "I had given strangers adventures, but the real reasons people came back were smaller and better",
+     "paragraph": 4
+    },
+    "confidence": "high"
+   }
+  ],
+  "corrections": [],
+  "strengths": [
+   {
+    "point": "The specific, sensory details of the lost items create a clear image of the laundromat's history.",
+    "quote": "a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat",
+    "quote_ref": {
+     "start": 146,
+     "end": 311,
+     "text": "a retainer, eleven guitar picks, a library card for someone named Delphine, a ticket stub from a 2011 hockey game, and one child's mitten, red, the thumb chewed flat",
+     "paragraph": 1
+    },
+    "confidence": "high"
+   },
+   {
+    "point": "This passage uses a concrete interaction to show how asking questions reveals deeper human truths than guessing.",
+    "quote": "He told me she had embroidered the corners during the winter he was unemployed, one corner a month, and that washing them was the only chore of hers he had learned to do",
+    "quote_ref": {
+     "start": 1678,
+     "end": 1847,
+     "text": "He told me she had embroidered the corners during the winter he was unemployed, one corner a month, and that washing them was the only chore of hers he had learned to do",
+     "paragraph": 5
+    },
+    "confidence": "high"
+   }
+  ],
+  "recommendations": [
+   {
+    "priority": "important",
+    "action": "In P6, remove the sentence starting 'I think that is...' and instead use the history class example to show how this new habit of questioning works in practice.",
+    "rationale": "",
+    "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+    "confidence": "high",
+    "quote_ref": {
+     "start": 1932,
+     "end": 2078,
+     "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+     "paragraph": 6
+    }
+   },
+   {
+    "priority": "optional",
+    "action": "In P6, try to connect the 'listening' in class more closely to the 'listening' at the counter, perhaps by mentioning how the habit of asking questions now informs your academic curiosity.",
+    "rationale": "",
+    "quote": "It has also changed how I listen in class. When my history teacher assigned us a primary source from a mill worker in 1912, I caught myself writing her motives in the margin before I had finished reading her letter.",
+    "confidence": "high",
+    "quote_ref": {
+     "start": 2226,
+     "end": 2441,
+     "text": "It has also changed how I listen in class. When my history teacher assigned us a primary source from a mill worker in 1912, I caught myself writing her motives in the margin before I had finished reading her letter.",
+     "paragraph": 6
+    }
+   }
+  ],
+  "analyses": [
+   {
+    "dimension": "opening",
+    "assessment": "The list of items in P1 creates a vivid, specific scene.",
+    "quote": "",
+    "score": 5,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "structure",
+    "assessment": "The transition from childhood imagination in P2 to adult observation in P3 is logical.",
+    "quote": "",
+    "score": 4,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "specificity",
+    "assessment": "The details in P5 about the embroidered tablecloth corners are excellent.",
+    "quote": "",
+    "score": 5,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "reflection",
+    "assessment": "P6 explains your shift in thinking, but the connection to history class feels rushed.",
+    "quote": "",
+    "score": 3,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "voice",
+    "assessment": "Your tone is steady and observant, especially in the dialogue of P5.",
+    "quote": "",
+    "score": 5,
+    "quote_ref": null,
+    "confidence": "high"
+   },
+   {
+    "dimension": "ending",
+    "assessment": "The interaction in P7 brings the essay back to the lost items theme.",
+    "quote": "",
+    "score": 4,
+    "quote_ref": null,
+    "confidence": "high"
+   }
+  ],
+  "scores": [
+   {
+    "dimension": "opening",
+    "score": 5,
+    "rationale": "The list of items in P1 creates a vivid, specific scene.",
+    "confidence": "high",
+    "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+   },
+   {
+    "dimension": "structure",
+    "score": 4,
+    "rationale": "The transition from childhood imagination in P2 to adult observation in P3 is logical.",
+    "confidence": "high",
+    "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+   },
+   {
+    "dimension": "specificity",
+    "score": 5,
+    "rationale": "The details in P5 about the embroidered tablecloth corners are excellent.",
+    "confidence": "high",
+    "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+   },
+   {
+    "dimension": "reflection",
+    "score": 3,
+    "rationale": "P6 explains your shift in thinking, but the connection to history class feels rushed.",
+    "confidence": "high",
+    "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+   },
+   {
+    "dimension": "voice",
+    "score": 5,
+    "rationale": "Your tone is steady and observant, especially in the dialogue of P5.",
+    "confidence": "high",
+    "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+   },
+   {
+    "dimension": "ending",
+    "score": 4,
+    "rationale": "The interaction in P7 brings the essay back to the lost items theme.",
+    "confidence": "high",
+    "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+   }
+  ],
+  "prompt_analysis": null,
+  "needs_verification": [],
+  "uncertain": []
+ },
+ "sources": []
+}

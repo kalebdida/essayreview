@@ -129,7 +129,8 @@ def list_reviews(user: User = Depends(get_current_user), db: Session = Depends(g
 
 @router.get("/reviews/{rid}")
 def get_review(rid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return review_out(db, own_review(db, user, rid))
+    r = own_review(db, user, rid)
+    return review_out(db, r) | {"essay_title": db.scalar(select(Essay.title).where(Essay.id == r.essay_id))}
 
 
 @router.get("/reviews/{rid}/live")

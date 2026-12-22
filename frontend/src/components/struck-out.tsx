@@ -8,7 +8,7 @@ export function StruckOut({ title, text, children }: { title: string; text: stri
   return (
     <div className="flex min-h-screen flex-col px-6 py-8 md:px-14">
       <InkField />
-      <Logo className="w-fit" />
+      <header><Logo className="w-fit" /></header>
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center py-16">
         <p className="relative w-fit font-serif text-3xl text-ink-3 md:text-5xl" aria-hidden>This page
           <motion.span className="absolute -inset-x-2 top-[54%] h-[.1em] rounded-full bg-margin" style={{ originX: 0 }} initial={{ scaleX: 0, rotate: 0 }} animate={{ scaleX: 1, rotate: -1.5 }} transition={{ delay: 0.5, duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }} />
