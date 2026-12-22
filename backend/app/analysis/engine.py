@@ -15,7 +15,7 @@ from ..llm.registry import get_provider
 from .grounding import copied_run, plain_words
 from .live import SHOWN, LiveNotes
 from .modes import MODES, SCORE_RUBRIC
-from .prompts import EVERYTHING, HALF, build_prompts
+from .prompts import EVERYTHING, build_prompts, only
 from .schema import ReviewReport, halves, ollama_schema, whole_person
 from .signals import other_colleges
 from .text_stats import analyze, locate_quote, paragraphs, unwrap
@@ -56,7 +56,7 @@ def _call_timing(res) -> dict:
     raw = getattr(res, "raw", None) or {}
     ns = lambda k: int(raw[k] / 1e6) if raw.get(k) is not None else None  # noqa: E731
     return {"wall_ms": res.duration_ms, "load_ms": ns("load_duration"), "prompt_eval_ms": ns("prompt_eval_duration"),
-            "generation_ms": ns("eval_duration"), "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens}
+            "generation_ms": ns("eval_duration"), "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens, "ended": raw.get("done_reason")}
 
 
 def _extract_json(raw: str) -> dict:
@@ -85,9 +85,12 @@ def _sanity(report: ReviewReport, fields) -> None:
 
 def _usable(res, fields) -> dict:
     """The model's answer as data, or an error that says why it can't be used."""
-    if (getattr(res, "raw", None) or {}).get("done_reason") == "length":
+    ended = (getattr(res, "raw", None) or {}).get("done_reason")
+    if ended == "length":
         raise ReviewError("the report was cut off at the output limit")
     data = _extract_json(res.text)
+    if ended == "stuck" and not set(fields) <= set(data):
+        raise ReviewError("the model stopped halfway through the report")
     _sanity(ReviewReport.model_validate(BLANK | data), fields)
     return data
 
@@ -208,6 +211,14 @@ def fallback_question(quote: str, asked: set[str]) -> str:
 # The complaint is that a sentence says too little. Rewording it cannot help: only the student can supply what is missing.
 SAYS_TOO_LITTLE_RE = re.compile(r"\b(vague|generic|general(ly|ised|ized)?|broad(ly)?|abstract|unspecific|cliché\w*|cliche\w*|overused|unsubstantiated|without (showing|evidence|proof|detail)|"
                                 r"lack(s|ing)?|tells|no (detail|evidence|example|moment)|not show\w*|doesn[’']t show|asserted|empty|commonplace|could be anyone)\b", re.I)
+
+
+def repeats_rest(suggestion: str, at: dict, text: str) -> bool:
+    """True when a rewrite brings in six words in a row that stand elsewhere in the essay: after accepting it they would be there twice."""
+    words, quote = plain_words(suggestion).split(), plain_words(at["text"])
+    rest = plain_words(text[:at["start"]]) + "|" + plain_words(text[at["end"]:])
+    runs = (f" {' '.join(words[i:i + 6])} " for i in range(len(words) - 5))
+    return any(run in rest and run not in quote for run in runs)
 
 
 def adds_nothing(suggestion: str, quote: str, text: str) -> bool:
@@ -394,7 +405,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
                 stats["suggestions_withheld"] += 1
                 item["withheld_suggestion"] = True
                 item["suggestion"], item["benefit"], item["drawback"] = "", "", ""
-            elif SAYS_TOO_LITTLE_RE.search(item["comment"]) and adds_nothing(item["suggestion"], r["text"], text):
+            elif SAYS_TOO_LITTLE_RE.search(item["comment"]) and adds_nothing(item["suggestion"], r["text"], text) or repeats_rest(item["suggestion"], r, text):
                 stats["empty_rewrites_dropped"] = stats.get("empty_rewrites_dropped", 0) + 1
                 item["needs_detail"] = True
                 item["suggestion"], item["benefit"], item["drawback"] = "", "", ""
@@ -616,7 +627,9 @@ def sort_line_comments(result: dict, mode: dict, stats: dict) -> None:
                 result.setdefault("strengths", []).append({"point": c["comment"], "quote": c["quote"], "quote_ref": c["quote_ref"], "confidence": "medium"})
             stats["praise_moved"] = stats.get("praise_moved", 0) + 1
         elif c.get("suggestion") or c.get("question"):
-            if c.get("priority") == "optional" and (SLIGHT_RE.search(c.get("comment", "")) or c.get("suggestion") and not c.get("question") and not FAULT_RE.search(c.get("comment", ""))):
+            shorter = len(c.get("suggestion", "").split()) <= 0.8 * len(c["quote"].split())
+            if c.get("priority") == "optional" and (SLIGHT_RE.search(c.get("comment", ""))
+                                                    or c.get("suggestion") and not c.get("question") and not shorter and not FAULT_RE.search(c.get("comment", ""))):
                 stats["no_problem_dropped"] = stats.get("no_problem_dropped", 0) + 1  # "This introduces the theme." is no reason to rewrite
             else:
                 keep.append(c)
@@ -781,14 +794,15 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     tell = _progress_reporter(progress, m) if progress else None
     calls = []
 
-    async def write(user: str, schema: dict, half: int = 0) -> dict:
+    async def write(user: str, schema: dict, half: int = 0, limit: dict | None = None) -> dict:
         """One answer of the model, asked for a second time if it can't be used."""
+        again = {"temperature": 0.1}
         for attempt in range(2):
             kw = {"on_progress": partial(tell, half, attempt)} if tell else {}
             if notes:
                 kw["on_text"] = partial(notes, half=half)
             res = await provider.generate(system, user, model=model, json_schema=schema, cancel_event=cancel_event,
-                                          options=_context_options(system, user) | ({"temperature": 0.1} if attempt else {}), **kw)
+                                          options=_context_options(system, user) | (limit or {}) | (again if attempt else {}), **kw)
             calls.append(res)
             try:
                 return _usable(res, schema["properties"])
@@ -797,6 +811,8 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
             if attempt == 0:
                 if "cut off" in str(error):
                     user += "\nBe brief: use the minimum number of items and one sentence per field."
+                if "halfway" in str(error):
+                    again = {"temperature": 0.6}  # almost the same words would end in the same place
                 if notes:
                     await notes.forget(half)
                 if progress:
@@ -808,8 +824,8 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     if await asyncio.to_thread(getattr(provider, "two_at_once", lambda: False)):
         # The passages from books are for the half that gives the advice. The other half judges the draft itself, with the lessons at hand.
         view = build_prompts(mode=mode, essay=essay, text=text, stats=stats, refs=[], principles=principles)[1]
-        shapes = halves(schema)
-        parts = await _together(*(write(u.removesuffix(EVERYTHING) + task, shape, n) for n, (u, task, shape) in enumerate(zip((user, view), HALF, shapes))))
+        shapes, limit = halves(schema), {"num_predict": 2 * expected_output_tokens(m)}
+        parts = await _together(*(write(u.removesuffix(EVERYTHING) + only(shape["properties"]), shape, n, limit) for n, (u, shape) in enumerate(zip((user, view), shapes))))
         report = {k: part[k] for part, shape in zip(parts, shapes) for k in shape["properties"] if k in part}
     else:
         report = await write(user, schema)

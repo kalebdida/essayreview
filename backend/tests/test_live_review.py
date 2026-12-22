@@ -1,6 +1,7 @@
 """Notes shown while the report is still being written, and the rules that keep empty notes out of it."""
 import asyncio
 import json
+import re
 import threading
 import time
 from types import SimpleNamespace
@@ -292,6 +293,8 @@ class Two:
                 await asyncio.sleep(0)
             if isinstance(bad, Exception):
                 raise bad
+            if isinstance(bad, LLMResult):
+                return bad
             if bad == "slow":
                 await asyncio.sleep(60)
         except asyncio.CancelledError:
@@ -342,6 +345,28 @@ def test_only_the_half_that_failed_is_written_again(monkeypatch):
     assert sorted(n for n, *_ in p.asked) == [0, 0, 1] and out["result"]["weaknesses"] and any("retrying" in line for line in told)
     at = next(i for i, s in enumerate(seen) if s["weaknesses"])
     assert any(not s["weaknesses"] for s in seen[at:]) and seen[-1]["weaknesses"]  # its notes went and came back
+
+
+def test_a_half_that_got_stuck_is_used_only_if_nothing_is_missing(monkeypatch):
+    whole = json.dumps({k: REPORT[k] for k in HALVES[0]})
+    p = Two({0: LLMResult(text=whole, model="fake", prompt_tokens=1, output_tokens=1, duration_ms=1, raw={"done_reason": "stuck"})})
+    out, _, _ = _two(monkeypatch, p)
+    assert sorted(n for n, *_ in p.asked) == [0, 1] and out["result"]["weaknesses"] and out["result"]["verdict"]
+    assert "stuck" in [c["ended"] for c in out["validation"]["timings"]["llm_calls"]]
+
+    p = Two({1: LLMResult(text=json.dumps({"strengths": REPORT["strengths"]}), model="fake", prompt_tokens=1, output_tokens=1, duration_ms=1, raw={"done_reason": "stuck"})})
+    out, _, told = _two(monkeypatch, p)
+    assert sorted(n for n, *_ in p.asked) == [0, 1, 1] and out["result"]["verdict"] and any("retrying" in line for line in told)
+
+
+def test_the_instructions_name_every_field_in_the_order_of_the_form():
+    """Where they differ the model hesitates; a hosted one wrote blanks there instead of going on."""
+    from app.analysis.schema import ollama_schema
+    form = ollama_schema(MODES["comprehensive"], include_prompt=False)["properties"]
+    told = {m.group(1): m.group(2) for m in re.finditer(r"^- (\w+): (.*)$", SYSTEM_CORE, re.M)}
+    assert [k for k in told if k in form] == list(form)
+    for k in ("changes", "line_comments", "corrections", "strengths"):
+        assert re.findall(r"(?:^|[.;] )(\w+) = ", told[k]) == list(form[k]["items"]["properties"]), k
 
 
 def test_when_one_half_fails_for_good_the_other_stops(monkeypatch):

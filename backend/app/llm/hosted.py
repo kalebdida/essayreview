@@ -12,11 +12,12 @@ import httpx
 
 from ..config import get_settings
 from . import budget
-from .base import LLMResult, LLMUnavailable
+from .base import LLMResult, LLMUnavailable, finished_part
 
 log = logging.getLogger("margin.hosted")
 RETRY_WAITS = (1.0, 3.0, 8.0)  # a busy or restarting service, before any text has arrived
 TEXT_EVERY = 0.35  # seconds between previews; each one is checked in full, which costs processor time
+STUCK = 40  # blanks in a row: a model held to a form sometimes wants to go on where the form ends, and then writes blanks up to its limit
 EMBED_CHARS = 90_000  # per request; Cloudflare takes at most 60,000 tokens at once
 # How to ask for an answer that follows a JSON schema, best first. A service that refuses one way is asked the next way, and that is remembered.
 WAYS = ("stream", "whole", "words")  # schema + streaming, schema without streaming, the schema written into the instructions
@@ -171,10 +172,13 @@ class HostedProvider:
             i, o, cost = a.bill(guess_in, p_in, p_out)
             await asyncio.shield(asyncio.to_thread(budget.settle, booked, held, cost, i, o))
         done = time.monotonic()
-        raw = {"done_reason": a.why, "cost_usd": cost}
+        text, raw = a.text, {"done_reason": a.why, "cost_usd": cost}
+        if a.why == "stuck":
+            log.warning("the model wrote only blanks after %d characters; keeping what was finished", len(text.rstrip()))
+            text = json.dumps(finished_part(text), ensure_ascii=False)
         if a.first and a.streamed:
             raw |= {"prompt_eval_duration": (a.first - t0) * 1e9, "eval_duration": max(1e-3, done - a.first) * 1e9}
-        return LLMResult(text=a.text, model=model, prompt_tokens=i, output_tokens=o, duration_ms=int((done - t0) * 1000), raw=raw)
+        return LLMResult(text=text, model=model, prompt_tokens=i, output_tokens=o, duration_ms=int((done - t0) * 1000), raw=raw)
 
     async def _ask(self, body: dict, a: "_Answer") -> None:
         global _allowance_used_on
@@ -194,6 +198,9 @@ class HostedProvider:
                         else:
                             async for line in r.aiter_lines():
                                 await a.take_line(line)
+                                if a.blanks >= STUCK and body.get("response_format"):
+                                    a.why = "stuck"
+                                    return
                 if not a.text and body.get("response_format"):  # accepted, but nothing came back in this form
                     raise _NotLikeThis("The AI service sent an empty answer. Please try again.")
                 return
@@ -214,7 +221,7 @@ class _Answer:
         self.cancel_event, self.on_progress, self.on_text = cancel_event, on_progress, on_text
         self.parts, self.usage, self.why = [], {}, None
         self.sent = self.streamed = self.ended = False
-        self.first, self.last_text = None, 0.0
+        self.first, self.last_text, self.blanks = None, 0.0, 0
 
     @property
     def text(self) -> str:
@@ -261,6 +268,7 @@ class _Answer:
                 continue
             self.first, self.streamed = self.first or time.monotonic(), True
             self.parts.append(piece)
+            self.blanks = self.blanks + len(piece) if piece.isspace() else len(piece) - len(piece.rstrip())
             if self.on_progress is not None and len(self.parts) % 40 == 0:
                 await self.on_progress(len(self.parts))
             if self.on_text is not None and time.monotonic() - self.last_text >= TEXT_EVERY:

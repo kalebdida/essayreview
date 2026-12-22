@@ -146,13 +146,14 @@ def ollama_schema(mode: dict, include_prompt: bool, has_sources: bool = True) ->
     - it copies the passage first and comments on it second, so the comment is about real words;
     - the most serious problems come first, because notes are shown to the student as they are written;
     - it works through every note before it judges readiness and writes the verdict, so the summary follows from them.
+    prompts.SYSTEM_CORE lists the fields of every note in this same order: where the two differ the model hesitates, and a hosted one can get stuck there.
     Limits and required fields are part of the shape, so nothing depends on the model counting."""
     change = {"quote": STR, "problem": STR, "priority": PRIORITY, "fix": STR}
     if has_sources:
         change["source_ids"] = {"type": "array", "maxItems": 3, "items": STR}
     props: dict = {"changes": _items(1, 4, **change)}
     if mode["line_comments"][1]:
-        props["line_comments"] = _items(0, mode["line_comments"][1], quote=STR, observation=STR, effect=STR, suggestion=STR, question=STR, priority=PRIORITY)
+        props["line_comments"] = _items(0, mode["line_comments"][1], quote=STR, observation=STR, effect=STR, priority=PRIORITY, suggestion=STR, question=STR)
     if mode["corrections"][1]:
         props["corrections"] = _items(0, mode["corrections"][1], quote=STR, corrected=STR, explanation=STR)
     props["strengths"] = _items(1, 3, quote=STR, point=STR)

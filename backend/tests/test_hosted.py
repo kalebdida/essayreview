@@ -234,6 +234,28 @@ def test_reviews_go_to_the_same_copy_of_the_model(cloudflare, monkeypatch):
     assert set(HostedProvider().headers) == {"Authorization"}
 
 
+@pytest.mark.parametrize("blanks", ["\n", " ", "\t \n"])
+def test_a_model_that_writes_only_blanks_is_stopped(cloudflare, monkeypatch, blanks):
+    """Seen on 2026-12-22: held to a form, the model wanted to go on where the form ends, and wrote blanks up to its limit, for a minute."""
+    sent, plain = [], Service._send
+
+    def send(self, d):
+        sent.append(d)
+        try:
+            plain(self, d)
+        except OSError:  # MARGIN has hung up, as it should
+            raise ConnectionAbortedError from None
+    monkeypatch.setattr(Service, "_send", send)
+    monkeypatch.setattr(ThreadingHTTPServer, "handle_error", lambda *a: None)
+    monkeypatch.setattr(Service, "answer", '{"notes": [{"a": "x   y"}, {"a": "z"}, {"a": "unfin"' + blanks * 400_000)
+    r = ask(json_schema={"type": "object"})
+    assert json.loads(r.text) == {"notes": [{"a": "x   y"}, {"a": "z"}]} and r.raw["done_reason"] == "stuck"
+    assert len(sent) < 60_000 and _booked()[2] > 0 and _booked()[3] == pytest.approx(0, abs=1e-12)
+    monkeypatch.setattr(Service, "answer", '{"notes": [' + " " * 30 + '{"a": "z"}]}')  # an indented answer is fine
+    r = ask(json_schema={"type": "object"})
+    assert json.loads(r.text) == {"notes": [{"a": "z"}]} and r.raw["done_reason"] == "stop"
+
+
 def test_a_busy_copy_of_the_model_is_not_asked_twice(cloudflare, monkeypatch):
     seen, whole = [], Service.do_POST
 

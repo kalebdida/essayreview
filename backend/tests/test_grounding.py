@@ -283,6 +283,20 @@ def test_correction_that_rewrites_with_words_from_elsewhere_is_not_minimal():
     assert correction_is_minimal("I think their are three reasons.", "I think there are three reasons.")
 
 
+def test_a_rewrite_may_not_repeat_the_next_sentence_but_may_be_shorter():
+    text = ("At the hospital, I did many different tasks. I helped the nurses, talked to patients, and made sure everyone was comfortable.\n\n"
+            "In conclusion, my time at the hospital was a life-changing experience that shaped who I am today.")
+    notes = [{"quote": "At the hospital, I did many different tasks.", "observation": "The sentence lists tasks without describing them.", "effect": "It feels like a resume list.",
+              "suggestion": "I helped the nurses, talked to patients, and made sure everyone was comfortable.", "question": "", "priority": "important"},
+             {"quote": "In conclusion, my time at the hospital was a life-changing experience that shaped who I am today.", "observation": "'In conclusion' belongs to school reports.",
+              "effect": "It makes the ending stiff.", "suggestion": "My time at the hospital shaped who I am today.", "question": "", "priority": "optional"}]
+    report = ReviewReport(verdict="v", readiness={"level": "needs_revision", "explanation": ""}, line_comments=notes)
+    out, _ = finish(report, text, set(), "", MODES["comprehensive"], [])
+    first, second = out["line_comments"]
+    assert first["suggestion"] == "" and first["question"]  # accepting it would have put the same sentence there twice
+    assert second["suggestion"] == "My time at the hospital shaped who I am today."
+
+
 def test_a_choice_is_not_an_error():
     """The first three were made up by the hosted model on 2026-12-22, for sentences without a fault."""
     text = "By spring it had forty-one entries. My grandmother read it one evening and added a forty-second, one of her own. I should of asked. She was their, too."
