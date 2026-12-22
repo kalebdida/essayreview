@@ -5,7 +5,7 @@ import time
 import traceback
 from datetime import datetime, timezone
 
-from ..analysis.engine import ReviewError, run_review
+from ..analysis.engine import ReviewError, read_ahead, run_review
 from ..config import get_settings
 from ..db import SessionLocal
 from ..knowledge.retrieve import make_review_retriever
@@ -82,10 +82,15 @@ async def execute(review_id: int):
             async def progress(msg):
                 rv.progress = msg
                 db.commit()
+
+            async def live(notes):  # verified notes so far; the finished report replaces them
+                rv.result = notes
+                db.commit()
             from ..services.flags import flag_enabled
             retr = make_review_retriever(db) if flag_enabled(db, "rag") else None
+            await _settle((essay.id, rv.mode, rv.model, hash(text)))
             t_run = time.perf_counter()
-            out = await run_review(essay=essay, text=text, mode=rv.mode, model=rv.model, retrieve=retr, cancel_event=ev, progress=progress)
+            out = await run_review(essay=essay, text=text, mode=rv.mode, model=rv.model, retrieve=retr, cancel_event=ev, progress=progress, live=live)
             engine_ms = int((time.perf_counter() - t_run) * 1000)
             t_db = time.perf_counter()
             rv.result, rv.metrics, rv.validation, rv.sources = out["result"], out["stats"], out["validation"], out["sources"]
@@ -106,15 +111,15 @@ async def execute(review_id: int):
             from .profile import update_profile
             update_profile(db, rv.user_id)
         except asyncio.CancelledError:
-            rv.status, rv.progress, rv.finished_at = "cancelled", "Cancelled by user", datetime.now(timezone.utc)
+            rv.status, rv.progress, rv.finished_at, rv.result = "cancelled", "Cancelled by user", datetime.now(timezone.utc), None
             db.commit()
         except (LLMUnavailable, ReviewError) as e:
-            rv.status, rv.error, rv.finished_at = "failed", str(e), datetime.now(timezone.utc)
+            rv.status, rv.error, rv.finished_at, rv.result = "failed", str(e), datetime.now(timezone.utc), None
             db.commit()
         except Exception as e:  # noqa: BLE001
             db.rollback()
             rv = db.get(Review, review_id)
-            rv.status, rv.finished_at = "failed", datetime.now(timezone.utc)
+            rv.status, rv.finished_at, rv.result = "failed", datetime.now(timezone.utc), None
             rv.error = ("Something went wrong on the server while running this review. It isn't counted against your quota and your essay "
                         "is unchanged; please try again. If it keeps happening, tell the administrator.")
             # Admin-visible log: exception type and location only. Messages can contain essay text, so they are redacted.
@@ -124,6 +129,76 @@ async def execute(review_id: int):
         finally:
             db.close()
             _cancel.pop(review_id, None)
+
+
+_warm_at = 0.0
+
+
+async def warm_up():
+    """Load the model and have it read the standing instructions, so the first note of the next review comes sooner. Sends no essay text."""
+    global _warm_at
+    if time.monotonic() - _warm_at < 60:
+        return
+    _warm_at = time.monotonic()
+    from ..analysis.prompts import SYSTEM_CORE
+    from ..llm.registry import active_model, get_provider
+    db = SessionLocal()
+    try:
+        model = active_model(db)
+        if db.query(Review.id).filter(Review.status == "running").first():
+            return  # already warm, and the student being served comes first
+    finally:
+        db.close()
+    try:
+        await get_provider().generate(SYSTEM_CORE, "", model=model, options={"num_predict": 1})
+    except LLMUnavailable:
+        _warm_at = 0.0  # the review itself reports what is wrong
+
+
+_ahead: tuple[tuple, asyncio.Task] | None = None  # (what is being read, the task)
+
+
+def start_reading(essay, mode: str) -> bool:
+    """Read an essay ahead while its author is still choosing. Only on our own machine, and never while a review is running."""
+    global _ahead
+    from ..llm.registry import active_model, inference_is_local
+    db = SessionLocal()
+    try:
+        busy = db.query(Review.id).filter(Review.status.in_(["queued", "running"])).first()
+        model = active_model(db)
+    finally:
+        db.close()
+    key = (essay.id, mode, model, hash(essay.content_text))
+    if busy or not inference_is_local():
+        return False
+    if _ahead and _ahead[0] == key:
+        return True
+    if _ahead:
+        _ahead[1].cancel()
+    _ahead = (key, asyncio.get_running_loop().create_task(_read(essay.id, mode, model)))
+    return True
+
+
+async def _read(essay_id: int, mode: str, model: str):
+    from .flags import flag_enabled
+    db = SessionLocal()
+    try:
+        essay = db.get(Essay, essay_id)
+        await read_ahead(essay=essay, text=essay.content_text, mode=mode, model=model, retrieve=make_review_retriever(db) if flag_enabled(db, "rag") else None)
+    except Exception:  # noqa: BLE001, S110  only a head start: the review itself reports what is wrong
+        pass
+    finally:
+        db.close()
+
+
+async def _settle(key: tuple):
+    """Before a review starts: let the model finish reading this essay, or stop it from reading another one."""
+    global _ahead
+    if _ahead:
+        (what, task), _ahead = _ahead, None
+        if what != key:
+            task.cancel()
+        await asyncio.wait([task])
 
 
 def enqueue(review_id: int):

@@ -309,6 +309,75 @@ def test_permission_publishes_and_long_files_are_explained(client, admin_h, user
     assert not long["ok"] and "One essay per file" in long["message"].replace("Send one", "One")
 
 
+def test_everything_learned_moves_to_another_server_without_reading_again(client, admin_h, user_h, quiet, monkeypatch):
+    model = use(monkeypatch, FakeModel(STUDIED))
+    client.post("/api/supply", files={"file": ("moved.txt", essay(41, "I counted jars. ").encode())}, data={"kind": "essays"}, headers=admin_h)
+    drain(quiet)
+    text = "# On Moving House\n\n" + "\n\n".join(f"Passage {i}: a paragraph that turns too early leaves its reader behind, so let the image finish its work first." for i in range(4))
+    src = client.post("/api/supply", files={"file": ("moving-house.md", text.encode())}, headers=admin_h).json()["results"][0]["source_id"]
+    s = quiet.get(KnowledgeSource, src)
+    drain(quiet)
+    quiet.refresh(s)
+    quiet.add(PrincipleCard(name="Let the image finish", category="imagery", problem="The turn comes early.", guidance="Hold the turn until the picture is complete in the reader's mind.",
+                            source_id=src, origin="auto", status="approved", evidence="let the image finish its work first"))
+    s.read_status, s.read_note = "done", "Read to the end. 1 lesson now used in reviews."
+    quiet.commit()
+
+    assert client.get("/api/supply/library", headers=user_h).status_code == 403  # it holds the originals
+    r = client.get("/api/supply/library", headers=admin_h)
+    assert r.status_code == 200 and "margin-library.margin" in r.headers["content-disposition"]
+    n_essays = quiet.query(ExampleEssay).filter(ExampleEssay.accepted.is_(True)).count()
+    again = client.post("/api/supply", files={"file": ("margin-library.margin", r.content)}, headers=admin_h).json()["results"][0]
+    assert again["ok"] and "Books and articles: 0. Lessons: 0. Accepted essays: 0." in again["message"]  # loading twice adds nothing
+
+    # a server without them
+    moved = quiet.query(ExampleEssay).filter(ExampleEssay.text.contains("I counted jars.")).one()
+    client.delete(f"/api/examples/{moved.id}", headers=admin_h)
+    client.delete(f"/api/knowledge/sources/{src}", headers=admin_h)
+    quiet.query(PrincipleCard).filter(PrincipleCard.name == "Let the image finish").delete()
+    quiet.commit()
+    quiet.expunge_all()  # SQLite hands out the freed id again; the old row must not linger in this session
+    asked = len(model.seen)
+    got = client.post("/api/supply", files={"file": ("margin-library.margin", r.content)}, headers=admin_h).json()["results"][0]
+    assert "Books and articles: 1. Lessons: 1. Accepted essays: 1." in got["message"], got
+    drain(quiet)
+    quiet.expire_all()
+    assert len(model.seen) == asked  # nothing was read by the model again
+    new = quiet.query(KnowledgeSource).filter_by(filename="moving-house.md").one()
+    assert (new.status, new.read_status, new.title, new.rights) == ("ready", "done", "On Moving House", "reference_only") and new.chunk_count
+    card = quiet.query(PrincipleCard).filter_by(name="Let the image finish").one()
+    assert card.source_id == new.id and card.status == "approved" and card.evidence
+    e = quiet.query(ExampleEssay).filter(ExampleEssay.text.contains("I counted jars.")).one()
+    assert e.study_status == "done" and e.techniques and not e.published and e.permission == "private_study"
+    marks = quiet.query(ExampleAnnotation).filter_by(example_id=e.id).all()
+    assert marks and all(e.text[m.start:m.end] == m.quote for m in marks)
+    assert quiet.query(ExampleEssay).filter(ExampleEssay.accepted.is_(True)).count() == n_essays
+
+
+def test_a_library_file_is_checked_before_anything_is_added(client, admin_h, quiet):
+    def lib(book, files=()):
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w") as z:
+            z.writestr("library.json", json.dumps(book))
+            for n, d in files:
+                z.writestr(n, d)
+        return client.post("/api/supply", files={"file": ("x.margin", b.getvalue())}, headers=admin_h)
+    assert client.post("/api/supply", files={"file": ("x.margin", b"hello")}, headers=admin_h).status_code == 422
+    assert lib({"margin_library": 99, "sources": [], "essays": []}).status_code == 422
+    assert lib({"margin_library": 1, "sources": ["x"], "essays": []}).status_code == 422
+    r = lib({"margin_library": 1, "essays": [{"text": essay(77), "published": True, "permission": "private_study", "accepted": False, "id": 1, "marks": [{"start": 0, "end": 5, "quote": "nope"}]}],
+             "sources": [{"filename": "prog.exe", "file": "files/1.exe"}, {"filename": "gone.txt", "file": "files/2.txt"},
+                         {"filename": "ok.txt", "file": "files/3.txt", "rights": "anything", "visibility": "everyone", "title": "T" * 900, "id": 1, "read": True,
+                          "cards": [{"name": "No guidance"}, "junk", {"name": "Odd status", "guidance": "Do this carefully.", "status": "live"}]}]},
+            [("files/1.exe", b"MZ"), ("files/3.txt", b"A plain page about endings that stop on an action, and why they hold.")]).json()["results"][0]
+    assert "prog.exe: Unsupported" in r["message"] and "gone.txt: missing" in r["message"] and "Books and articles: 1. Lessons: 0. Accepted essays: 1." in r["message"]
+    s = quiet.query(KnowledgeSource).filter_by(filename="ok.txt").one()
+    assert s.rights == "private_research" and s.visibility == "admin_only" and len(s.title) == 300  # unknown settings fall back to the strictest
+    assert quiet.query(PrincipleCard).filter_by(name="Odd status").one().status == "draft"
+    e = quiet.query(ExampleEssay).filter(ExampleEssay.text.contains("jar number 80")).one()
+    assert not e.published and e.study_status == "pending" and not quiet.query(ExampleAnnotation).filter_by(example_id=e.id).count()
+
+
 def test_only_admins_can_supply(client, user_h):
     assert client.post("/api/supply", files={"file": ("a.txt", b"hello")}, headers=user_h).status_code == 403
     assert client.get("/api/supply", headers=user_h).status_code == 403

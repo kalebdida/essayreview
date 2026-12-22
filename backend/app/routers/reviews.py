@@ -1,3 +1,4 @@
+import asyncio
 import html as htmllib
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -47,6 +48,21 @@ def review_out(db, r: Review) -> dict:
 
 def suggestion_out(s: Suggestion) -> dict:
     return {k: getattr(s, k) for k in ["id", "review_id", "original", "suggested", "reason", "benefit", "drawback", "kind", "priority", "start", "end", "status", "final_text"]}
+
+
+class WarmIn(BaseModel):
+    essay_id: int
+    mode: str
+
+
+@router.post("/reviews/warm-up", status_code=202)
+async def warm_up(body: WarmIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The review panel calls this when it opens and when a lens is chosen, so the model has read the draft by the time a review is asked for."""
+    e = own_essay(db, user, body.essay_id)
+    ready = body.mode in MODES and word_count(e.content_text) >= 25 and (e.prompt.strip() or not MODES[body.mode].get("needs_prompt"))
+    if not ready or not queue.start_reading(e, body.mode):
+        asyncio.get_running_loop().create_task(queue.warm_up())
+    return {"ok": True}
 
 
 @router.post("/essays/{essay_id}/reviews")

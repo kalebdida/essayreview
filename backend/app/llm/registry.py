@@ -7,8 +7,12 @@ _provider = None
 
 # Curated, verified catalog (licenses checked against model cards; see docs/MODELS.md).
 MODEL_CATALOG = [
+    {"name": "gemma4:e4b-it-qat", "family": "Gemma 4", "params": "8B (4B effective)", "license": "Apache-2.0", "approx_ram_gb": 7.5, "tier": "full",
+     "notes": "Default. The best editor of the models tested, and over three times faster than qwen3:4b. Needs a machine with 16 GB of memory."},
+    {"name": "gemma4:e2b-it-qat", "family": "Gemma 4", "params": "4.6B (2B effective)", "license": "Apache-2.0", "approx_ram_gb": 4.0, "tier": "full",
+     "notes": "For machines with less memory. A little faster; its notes are safe but more generic, and it sometimes praises clichés."},
     {"name": "qwen3:4b", "family": "Qwen3", "params": "4B", "license": "Apache-2.0", "approx_ram_gb": 3.5, "tier": "full",
-     "notes": "Default. Best quality/speed balance on 16 GB CPU laptops; reliable JSON with schema-constrained output."},
+     "notes": "The earlier default. Careful, but slow without a graphics card (see docs/MODEL_COMPARISON.md)."},
     {"name": "qwen3:1.7b", "family": "Qwen3", "params": "1.7B", "license": "Apache-2.0", "approx_ram_gb": 2.0, "tier": "light",
      "notes": "Small and faster. Suited to grammar and proofreading only; its editorial feedback is shallow and less reliable (see docs/MODEL_COMPARISON.md)."},
     {"name": "qwen3:8b", "family": "Qwen3", "params": "8B", "license": "Apache-2.0", "approx_ram_gb": 6.5,

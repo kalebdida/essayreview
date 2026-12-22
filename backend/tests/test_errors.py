@@ -130,8 +130,8 @@ def test_retrieval_failure_does_not_fail_the_review(monkeypatch):
 def test_long_essays_get_a_context_window_that_fits():
     from app.analysis.engine import _context_options
     assert _context_options("s" * 6000, "u" * 3000) == {}
-    opts = _context_options("s" * 6000, "word " * 2500)
-    assert opts["num_ctx"] >= (6000 + 12500) // 3 + 3072 and opts["num_ctx"] % 2048 == 0
+    opts = _context_options("s" * 9000, "word " * 6000)
+    assert opts["num_ctx"] >= (9000 + 30000) // 3 + 3072 and opts["num_ctx"] % 2048 == 0
 
 
 def test_short_and_empty_essays_are_rejected_before_queueing(client):

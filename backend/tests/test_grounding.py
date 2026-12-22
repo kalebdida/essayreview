@@ -135,10 +135,15 @@ def test_every_mode_schema_and_prompt_forbid_invention(mode):
         system, user = build_prompts(mode=mode, essay=essay, text=text, stats=analyze(text, 650), refs=[], principles=[])
         assert "NEVER INVENT THE STUDENT'S LIFE" in system and "question" in system, kind
         assert "[P1]" in user, kind
-    s = ollama_schema(bool(m.get("scores")), bool(m.get("needs_prompt")))
-    assert "scores" not in s["properties"]
-    assert ("score" in s["$defs"]["DimensionAnalysis"]["properties"]) == bool(m.get("scores"))
-    assert "question" in s["$defs"]["LineComment"]["required"]
+    s = ollama_schema(m, bool(m.get("needs_prompt")))
+    fields = list(s["properties"])
+    one = s["properties"]["analyses"]["properties"]
+    assert list(one) == m["dims"] and all(("score" in d["properties"]) == bool(m.get("scores")) for d in one.values())
+    # evidence first, judgement last: the summary has to follow from the notes
+    assert fields.index("changes") < fields.index("strengths") < fields.index("readiness") < fields.index("verdict")
+    note = s["properties"]["line_comments"]
+    assert note["maxItems"] == m["line_comments"][1] and note["items"]["required"][0] == "quote" and "question" in note["items"]["required"]
+    assert ("corrections" in fields) == bool(m["corrections"][1]) and ("prompt_analysis" in fields) == bool(m.get("needs_prompt"))
 
 
 def _fabricating_payload(text: str) -> dict:

@@ -6,7 +6,7 @@ import json
 import os
 import zipfile
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -19,7 +19,7 @@ from ..knowledge.ingest import sha256_bytes
 from ..knowledge.metadata import filename_title
 from ..knowledge.study import MIN_ESSAYS, guess_category, split_essays
 from ..models import ExampleEssay, KnowledgeChunk, KnowledgeSource, PrincipleCard, SourceFile, User
-from ..services import worker
+from ..services import library, worker
 
 router = APIRouter(prefix="/api/supply", tags=["supply"])
 KINDS = ("reading", "essays")
@@ -88,7 +88,7 @@ def add_essays(db: Session, name: str, data: bytes, ext: str, may_show: bool) ->
     essays, notes = split_essays(clean_blocks(ex) if ex.page_count else ex)
     added = 0
     for item in essays:
-        digest = sha256_bytes(" ".join(item["text"].lower().split()).encode())
+        digest = library.essay_digest(item["text"])
         if db.scalar(select(ExampleEssay.id).where(ExampleEssay.sha256 == digest).limit(1)):
             notes.append("Skipped an essay that is already in the library.")
             continue
@@ -115,6 +115,13 @@ async def supply(file: UploadFile = File(...), kind: str = Form("reading"), may_
         raise HTTPException(422, f"kind must be one of {KINDS}")
     data = await file.read()
     name = file.filename or "file"
+    if name.lower().endswith(library.EXT):
+        if len(data) > get_settings().max_upload_mb * 1024 * 1024:
+            raise HTTPException(413, f"File exceeds {get_settings().max_upload_mb} MB limit")
+        got = await run_in_threadpool(library.load, db, data, admin.id)
+        worker.wake()
+        notes = [f"Loaded. Books and articles: {got['sources']}. Lessons: {got['lessons']}. Accepted essays: {got['essays']}. Already here: {got['skipped']}.", *got["problems"]]
+        return {"results": [{"file": name, "ok": any(got[k] for k in ("sources", "lessons", "essays", "skipped")), "message": " ".join(notes)}]}
     if name.lower().endswith(".zip"):
         if len(data) > get_settings().max_upload_mb * 1024 * 1024:
             raise HTTPException(413, f"File exceeds {get_settings().max_upload_mb} MB limit")
@@ -161,6 +168,16 @@ def _progress(db, s: KnowledgeSource, waiting_rank: dict[int, int]) -> dict:
     return {"state": "done", "percent": 100, "message": s.read_note or "Indexed"}
 
 
+@router.get("/library")
+def save_library(part: int = 1, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Everything learned so far, to load on another server by dropping it into the same inbox."""
+    n = len(library.parts(db))
+    if not 1 <= part <= n:
+        raise HTTPException(404, "There is nothing to save yet." if not n else "No such part")
+    return Response(library.save(db, part - 1), media_type="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{library.file_name(part - 1, n)}"', "Cache-Control": "no-store"})
+
+
 @router.get("")
 def inbox(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     sources = list(db.scalars(select(KnowledgeSource).order_by(KnowledgeSource.id.desc())))
@@ -180,7 +197,8 @@ def inbox(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
                     "message": e.study_note} for e in essays],
         "essay_lessons": [{"name": c.name, "label": c.source_label} for c in db.scalars(select(PrincipleCard).where(PrincipleCard.origin == "essays", PrincipleCard.status == "approved"))],
         "min_essays": MIN_ESSAYS,
-        "limits": {"max_mb": get_settings().max_upload_mb, "extensions": sorted(ALLOWED) + [".zip"], "ocr": ocr_available()},
+        "limits": {"max_mb": get_settings().max_upload_mb, "extensions": sorted(ALLOWED) + [".zip", library.EXT], "ocr": ocr_available()},
+        "library_parts": len(library.parts(db)),
         "passages": db.scalar(select(func.count(KnowledgeChunk.id))),
     }
 

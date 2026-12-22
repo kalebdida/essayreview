@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { BookOpen, FileCheck2, RotateCcw, Trash2 } from "lucide-react";
+import { BookOpen, Download, FileCheck2, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
@@ -12,7 +12,7 @@ type Kind = "reading" | "essays";
 type Sent = { key: number; name: string; state: "queued" | "sending" | "done" | "problem"; notes: string[] };
 type Source = { id: number; title: string; author: string; filename: string; pages: number | null; partial: boolean; warnings: string[]; lessons: number; drafts: number; state: "waiting" | "working" | "done" | "failed"; percent: number; message: string };
 type EssayRow = { id: number; title: string; filename: string; words: number; category: string; published: boolean; techniques: number; state: "waiting" | "done" | "failed"; message: string };
-type Inbox = { sources: Source[]; essays: EssayRow[]; essay_lessons: { name: string; label: string }[]; min_essays: number; limits: { max_mb: number; extensions: string[]; ocr: boolean }; passages: number };
+type Inbox = { sources: Source[]; essays: EssayRow[]; essay_lessons: { name: string; label: string }[]; min_essays: number; limits: { max_mb: number; extensions: string[]; ocr: boolean }; passages: number; library_parts: number };
 
 const INKS = ["#ffe14d", "#ff6fae", "#5fe8b5", "#7cc4ff", "#ffa34d", "#b9a6ff"];
 let nextKey = 1;
@@ -178,6 +178,18 @@ export default function Supply() {
               <Link href="/admin/examples" className="mt-4 inline-block text-sm font-semibold text-hi underline-offset-4 hover:underline">Open the essays</Link></Card>
           </div>)}
       </section>
+
+      {!!data?.library_parts && (
+        <motion.section initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="mt-14 rounded-3xl border border-rule/70 bg-card/80 p-6 md:p-8">
+          <h2 className="font-display text-2xl font-bold">Take it all with you</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-2">Save your books, articles, accepted essays and every lesson MARGIN found in them. Drop the saved file into either box above on another server and nothing has to be read again.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-3">It contains the original texts, so keep it private.</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {Array.from({ length: data.library_parts }, (_, i) => (
+              <a key={i} href={`/api/supply/library?part=${i + 1}`} download className="focus-ring inline-flex items-center gap-2 rounded-full bg-hi px-5 py-2.5 text-sm font-bold text-paper transition hover:-translate-y-0.5">
+                <Download size={15} /> {data.library_parts > 1 ? `Save part ${i + 1} of ${data.library_parts}` : "Save everything"}</a>))}
+          </div>
+        </motion.section>)}
     </AppShell>
   );
 }

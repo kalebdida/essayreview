@@ -21,13 +21,14 @@ class Settings(BaseSettings):
     # Local inference (Ollama). Never a paid cloud API.
     llm_provider: str = "ollama"
     ollama_url: str = "http://127.0.0.1:11434"
-    llm_model: str = "qwen3:4b"
-    llm_num_ctx: int = 8192
+    llm_model: str = "gemma4:e4b-it-qat"
+    # One size for every call: when it changes between calls, Ollama reloads the whole model (5-60 s).
+    llm_num_ctx: int = 12288
     llm_temperature: float = 0.3
     llm_max_output_tokens: int = 3072
     llm_timeout_seconds: int = 900
     llm_think: bool = False
-    # How long Ollama keeps a model in memory after a request. Reloading qwen3:4b costs ~10-60 s on CPU.
+    # How long Ollama keeps a model in memory after a request. Reloading costs 10-60 s on CPU.
     llm_keep_alive: str = "30m"
 
     # Embeddings (local)

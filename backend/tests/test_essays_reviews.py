@@ -153,7 +153,7 @@ def test_review_pipeline_quota_and_suggestions(client, monkeypatch):
     h = make_user(client)
     _fake_llm(monkeypatch, {"verdict": "A promising draft with a vivid opening image and a clear arc.", "readiness": {"level": "needs_revision", "explanation": "The reflection needs one more concrete beat."},
                             "strengths": [], "weaknesses": [], "analyses": [], "recommendations": [], "scores": [],
-                            "line_comments": [{"quote": "For eleven years I believed this was a law of physics.", "comment": "Nice.", "suggestion": "For eleven years I treated this as physics.", "priority": "optional"}],
+                            "line_comments": [{"quote": "For eleven years I believed this was a law of physics.", "comment": "The belief is stated at twice the length it needs.", "suggestion": "For eleven years I treated this as physics.", "priority": "optional"}],
                             "corrections": []})
     e = client.post("/api/essays", json={"title": "Rice", "content_html": ESSAY}, headers=h).json()
     r = client.post(f"/api/essays/{e['id']}/reviews", json={"mode": "line_by_line"}, headers=h)

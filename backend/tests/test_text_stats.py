@@ -34,3 +34,21 @@ def test_locate_quote_exact_fuzzy_and_absent():
     assert loc and text[loc[0]:loc[1]].startswith("I said") and text[loc[0]:loc[1]].endswith("teacher.")
     assert locate_quote(text, "I said goodbye") is None
     assert locate_quote(text, "") is None
+
+
+def test_locate_quote_accepts_marks_the_model_wrapped_around_it():
+    text = "The drawer under my parents' folding table says LOST. \"Is it mine?\" she asked.\n\n'Tis the season, he sang."
+    for wrapped in ("'The drawer under my parents' folding table says LOST.'", "‘The drawer under my parents' folding table says LOST.’",
+                    "“The drawer under my parents' folding table says LOST.”"):
+        a, b = locate_quote(text, wrapped)
+        assert text[a:b] == "The drawer under my parents' folding table says LOST."
+    a, b = locate_quote(text, "'Tis the season, he sang.")
+    assert text[a:b] == "'Tis the season, he sang."  # the student's own mark stays part of the passage
+    assert locate_quote(text, "'She never came back.'") is None
+    assert locate_quote(text, "''") is None and locate_quote(text, '"""') is None
+
+
+def test_wrapped_rewrites_lose_the_extra_marks():
+    from app.analysis.engine import normalize_suggestion
+    assert normalize_suggestion("'I helped the nurses.'", "I helped nurses, and patients.") == "I helped the nurses."
+    assert normalize_suggestion("'Tis the season.", "'Tis the season, he sang.") == "'Tis the season."

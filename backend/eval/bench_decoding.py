@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import httpx
 
 from app.analysis.modes import MODES
+from app.analysis.modes import MODES
 from app.analysis.prompts import build_prompts
 from app.analysis.schema import ollama_schema
 from app.analysis.text_stats import analyze
@@ -45,7 +46,7 @@ async def main():
     essay = SimpleNamespace(category=fx["category"], essay_type=fx["essay_type"], word_limit=fx.get("word_limit"), institution="", prompt="",
                             intended_major="", context="", research_notes="")
     system, user = build_prompts(mode="comprehensive", essay=essay, text=fx["text"], stats=analyze(fx["text"], 650), refs=[], principles=[])
-    variants = {"schema": ollama_schema(True, False), "json": "json", "none": None}
+    variants = {"schema": ollama_schema(MODES["comprehensive"], False), "json": "json", "none": None}
     out = {}
     async with httpx.AsyncClient(timeout=None) as c:
         await one(c, a.model, "Say OK.", "OK", None, 2)  # load the model so load time isn't counted

@@ -167,15 +167,18 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
     const t = setInterval(async () => {
       const r = await api<any>(`/reviews/${review.id}`); setReview(r);
       if (!["queued", "running"].includes(r.status)) { reload(); if (r.status === "completed") doneRef.current(); }
-    }, 2500);
+    }, 1500);
     return () => clearInterval(t);
   }, [review?.id, review?.status, reload]);
   const run = async () => {
     setError(null); await beforeRun();
     try { setReview(await api(`/essays/${essayId}/reviews`, { method: "POST", json: { mode } })); } catch (e: any) { setError(e.message); }
   };
+  // The model reads the draft while the student is still choosing, so the first notes come sooner.
+  React.useEffect(() => { const t = setTimeout(() => api("/reviews/warm-up", { method: "POST", json: { essay_id: +essayId, mode } }).catch(() => {}), 500); return () => clearTimeout(t); }, [essayId, mode]);
   const m = modes.find((x) => x.key === mode);
   const running = review && ["queued", "running"].includes(review.status);
+  const soFar = ["weaknesses", "line_comments", "corrections", "strengths"].reduce((n, k) => n + (review?.result?.[k]?.length || 0), 0);
   return (
     <div className="space-y-4">
       <Card className="space-y-4 p-5">
@@ -207,7 +210,12 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
             <p className="flex items-center gap-2 font-medium"><Loader2 size={15} className="animate-spin text-hi" /> {review.status === "queued" ? `Queued${review.queue_position ? `, position ${review.queue_position}` : ""}` : "Reviewing"}</p>
             <p className="mt-1 text-ink-2">{review.progress}</p>
             <ProgressBar text={review.progress} />
-            <p className="mt-2 text-xs text-ink-3">The model runs on local hardware, so this may take a few minutes. You can keep editing — the review uses the snapshot taken when you started.</p>
+            <AnimatePresence>{running && soFar > 0 && (
+              <motion.div key="live" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="overflow-hidden">
+                <Link href={`/reviews/${review.id}`} className="mt-3 block rounded-xl bg-hi px-4 py-3 font-semibold text-paper transition hover:-translate-y-0.5">
+                  <motion.span key={soFar} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block tabular-nums">{soFar}</motion.span> {soFar === 1 ? "note is" : "notes are"} ready. Start reading →</Link>
+              </motion.div>)}</AnimatePresence>
+            <p className="mt-2 text-xs text-ink-3">The model runs on local hardware, so a full review takes a couple of minutes. Notes appear as they are written. You can keep editing; the review uses the draft as it was when you started.</p>
             <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await api(`/reviews/${review.id}/cancel`, { method: "POST" }); setReview(await api(`/reviews/${review.id}`)); reload(); }}><X size={14} /> Cancel</Button>
           </div>
         ) : <Button className="w-full" onClick={run}><Sparkles size={15} /> Run {m?.label}</Button>}

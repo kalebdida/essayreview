@@ -1,3 +1,4 @@
+import asyncio
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -9,7 +10,7 @@ from fastapi.responses import JSONResponse
 from .config import get_settings
 from .db import SessionLocal
 from .routers import admin, auth, content, essays, knowledge, me, principles, projects, reviews, supply, system
-from .services import worker
+from .services import queue, worker
 
 
 @asynccontextmanager
@@ -21,7 +22,10 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
     worker.start()
+    warm = asyncio.create_task(queue.warm_up()) if settings.env != "test" else None
     yield
+    if warm:
+        warm.cancel()
     worker.stop()
 
 

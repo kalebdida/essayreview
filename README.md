@@ -6,7 +6,7 @@ MARGIN AI is an independent, AI-powered college admissions essay review and writ
 > Free beta. No payments are implemented. Local inference uses real hardware, so reviews are quota-limited.
 
 ## Put it online
-On a fresh Ubuntu or Debian server with 8 GB of memory:
+On a fresh Ubuntu or Debian server with 16 GB of memory:
 
 ```bash
 git clone https://github.com/kalebdida/marginai && cd marginai
@@ -23,7 +23,7 @@ Requirements: Python 3.11+, Node 20+, [Ollama](https://ollama.com/download). 16 
 
 ```bash
 ./start.sh          # installs deps, creates backend/.env with a random secret, runs migrations,
-                    # starts Ollama if needed, pulls qwen3:4b + nomic-embed-text once, builds and serves
+                    # starts Ollama if needed, pulls gemma4:e4b-it-qat + nomic-embed-text once, builds and serves
 ./start.sh --dev    # hot-reload development mode
 ```
 

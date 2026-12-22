@@ -19,7 +19,7 @@ export default function Dashboard() {
             {data.ai.ok ? <CheckCircle2 className="mt-0.5 text-sage" size={18} /> : <AlertTriangle className="mt-0.5 text-margin" size={18} />}
             <div className="text-sm">
               <p className="font-semibold">{data.ai.ok ? `Local AI ready: ${data.ai.model}` : "Local AI unavailable"}</p>
-              <p className="text-ink-2">{data.ai.ok ? "Reviews run on a locally hosted open-weight model. Full reviews can take several minutes on CPU." : data.ai.message + " You can still write and edit; reviews will work once the model is running."}</p>
+              <p className="text-ink-2">{data.ai.ok ? "Reviews run on a locally hosted open-weight model. Notes start to appear within seconds; a full review takes a couple of minutes." : data.ai.message + " You can still write and edit; reviews will work once the model is running."}</p>
             </div>
           </Card>
           <div className="stagger grid grid-cols-2 gap-4 md:grid-cols-4">

@@ -15,7 +15,8 @@ services:
       MARGIN_SECRET_KEY: "${MARGIN_SECRET_KEY:?run deploy/install.sh}"
       MARGIN_DATABASE_URL: "${MARGIN_DATABASE_URL:-postgresql://margin:${POSTGRES_PASSWORD:?run deploy/install.sh}@db/margin}"
       MARGIN_OLLAMA_URL: "${MARGIN_OLLAMA_URL:-http://ollama:11434}"
-      MARGIN_LLM_MODEL: "${MARGIN_LLM_MODEL:-qwen3:4b}"
+      MARGIN_LLM_MODEL: "${MARGIN_LLM_MODEL:-gemma4:e4b-it-qat}"
+      MARGIN_LLM_KEEP_ALIVE: "-1m"  # never unload: loading takes longer than the first note
       MARGIN_CORS_ORIGINS: "https://${MARGIN_DOMAIN}"
       MARGIN_BOOTSTRAP_ADMIN_EMAIL: "${MARGIN_ADMIN_EMAIL:-}"
       MARGIN_BOOTSTRAP_ADMIN_PASSWORD: "${MARGIN_ADMIN_PASSWORD:-}"
@@ -34,6 +35,8 @@ services:
     image: ollama/ollama
     restart: unless-stopped
     # By default the model runner keeps up to 8 GB of past prompts in memory: that crashes an 8 GB server, and leaves students' essays lying around.
-    environment: { OLLAMA_NUM_PARALLEL: "1", LLAMA_ARG_CACHE_RAM: "0" }
+    # Two slots: reading a book in between no longer makes the model re-read its instructions before the next review.
+    # ngram-cache: guesses repeated wording (quotes from the essay) ahead, which writes about 20% faster at no cost to the text.
+    environment: { OLLAMA_NUM_PARALLEL: "2", LLAMA_ARG_CACHE_RAM: "0", LLAMA_ARG_SPEC_TYPE: "ngram-cache" }
     volumes: ["ollama:/root/.ollama"]
 volumes: { pgdata: {}, ollama: {}, caddy: {} }

@@ -175,7 +175,7 @@ export default function Landing() {
           <Reveal>
             <h2 className="font-display text-4xl font-extrabold tracking-[-.02em] md:text-5xl">Honest about what it is.</h2>
             <p className="mx-auto mt-5 max-w-2xl font-serif text-lg leading-relaxed text-paper/80">
-              MARGIN is a writing tool, not an admissions office. Its scores are diagnostic, never predictions. A local model is slower than a commercial cloud service (a full review can take several minutes) and it can be wrong. Use it to see your draft more clearly, then trust your judgment.
+              MARGIN is a writing tool, not an admissions office. Its scores are diagnostic, never predictions. A local model is slower than a commercial cloud service (notes start within seconds, but a full review takes a couple of minutes) and it can be wrong. Use it to see your draft more clearly, then trust your judgment.
             </p>
             {!PREVIEW && <Button asChild size="lg" className="mt-9 bg-paper text-ink hover:bg-paper/90"><Link href={user ? "/dashboard" : "/register"}>Join the free beta</Link></Button>}
           </Reveal>

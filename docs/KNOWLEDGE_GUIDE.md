@@ -29,8 +29,6 @@ These rules check where a lesson came from. They can't judge whether it is good 
 
 Technique labels on accepted essays are the model's opinion, and it leans towards saying yes: in our test it also found techniques in deliberately weak essays. Read "seen in 7 of 12" as a rough count of common habits, not as proof of what gets people admitted.
 
-Keep the default model (`qwen3:4b`) for this. The smaller one reads faster, but it sometimes gives a lesson a name that contradicts its advice.
-
 To review every lesson before it is used, turn off **auto_cards** in Admin → Settings. New lessons then wait as drafts.
 
 ## Rights
@@ -43,6 +41,9 @@ Everything you send starts as *Reference only*: it informs reviews, and its text
 | Private research | Admin only; never used for students |
 
 Buying a book doesn't by itself give permission to use it in a product. Your files are stored in the database on your server, never in the public code repository.
+
+## Taking it to another server
+**Save everything** at the bottom of the page gives you one private file with your originals and every lesson. Drop it into the same page on another server and it is all there, already read. See [Deployment](DEPLOYMENT.md#moving-what-margin-has-learned).
 
 ## Removing something
 Choose the book on the shelf and press **Remove**. That deletes the file, its passages and every lesson read from it.
@@ -65,8 +66,8 @@ Adding resources should make reviews better, but it is still worth checking. The
 
 ```bash
 cd backend
-python -m eval.run_eval --model qwen3:4b --label no-kb                # baseline: no retrieval
-python -m eval.run_eval --model qwen3:4b --rag --label with-kb        # retrieves from backend/data/margin.db
+python -m eval.run_eval --model gemma4:e4b-it-qat --label no-kb                # baseline: no retrieval
+python -m eval.run_eval --model gemma4:e4b-it-qat --rag --label with-kb        # retrieves from backend/data/margin.db
 python -m eval.report data/evals/*-no-kb.json data/evals/*-with-kb.json
 ```
 

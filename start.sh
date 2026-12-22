@@ -68,6 +68,8 @@ if [ ! -f .env ]; then
     cp .env.example .env
     SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')
     sed -i.bak "s|^MARGIN_SECRET_KEY=.*|MARGIN_SECRET_KEY=$SECRET|" .env && rm -f .env.bak
+    MEM=$(awk '/MemTotal/{print int($2/1024/1024)}' /proc/meminfo 2>/dev/null || echo $(($(sysctl -n hw.memsize 2>/dev/null || echo 17179869184) / 1073741824)))
+    if [ "${MEM:-16}" -lt 14 ]; then sed -i.bak "s|^MARGIN_LLM_MODEL=.*|MARGIN_LLM_MODEL=gemma4:e2b-it-qat|" .env && rm -f .env.bak; note "This computer has ${MEM} GB of memory, so the smaller model is used."; fi
     chmod 600 .env; green "Created backend/.env with a random secret (not shown)"
   fi
 else
@@ -103,13 +105,13 @@ PY
 fi
 
 # ---------- local AI (Ollama). Never fatal: writing and editing work without it. ----------
-MODEL=$(envval MARGIN_LLM_MODEL); MODEL=${MODEL:-qwen3:4b}
+MODEL=$(envval MARGIN_LLM_MODEL); MODEL=${MODEL:-gemma4:e4b-it-qat}
 EMB=$(envval MARGIN_EMBEDDING_MODEL); EMB=${EMB:-nomic-embed-text}
 OLLAMA_URL=$(envval MARGIN_OLLAMA_URL); OLLAMA_URL=${OLLAMA_URL:-http://127.0.0.1:11434}
 AI_OK=0
 if ! curl -fs "$OLLAMA_URL/api/version" >/dev/null 2>&1; then
   if command -v ollama >/dev/null && [ "$MODE" != "--check" ]; then
-    note "Starting Ollama…"; (LLAMA_ARG_CACHE_RAM=0 nohup ollama serve >data/logs/ollama.log 2>&1 &)
+    note "Starting Ollama…"; (OLLAMA_NUM_PARALLEL=2 LLAMA_ARG_CACHE_RAM=0 LLAMA_ARG_SPEC_TYPE=ngram-cache nohup ollama serve >data/logs/ollama.log 2>&1 &)
     for _ in $(seq 1 20); do curl -fs "$OLLAMA_URL/api/version" >/dev/null 2>&1 && break; sleep 1; done
   fi
 fi
@@ -122,7 +124,7 @@ if curl -fs "$OLLAMA_URL/api/version" >/dev/null 2>&1; then
     elif [ "$MODE" = "--check" ] || [ "${MARGIN_SKIP_MODEL_PULL:-0}" = 1 ]; then
       warn "Model $M is not installed." "Run: ollama pull $M"; AI_OK=0
     else
-      note "Downloading model $M once (qwen3:4b is about 2.5 GB)…"
+      note "Downloading model $M once (several GB)…"
       if ollama pull "$M"; then green "Model $M installed"; else warn "Could not download $M." "Run: ollama pull $M (check your connection and disk space)"; AI_OK=0; fi
     fi
   done

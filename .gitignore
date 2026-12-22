@@ -16,3 +16,4 @@ preview-out/
 frontend/tsconfig.tsbuildinfo
 .env
 backups/
+*.margin

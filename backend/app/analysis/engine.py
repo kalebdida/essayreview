@@ -1,16 +1,20 @@
-"""Review engine: deterministic analysis + retrieval + one constrained local-LLM call + strict validation."""
+"""Review engine: deterministic analysis + retrieval + one constrained local-LLM call + strict validation.
+
+Notes are validated and handed out while the model is still writing (see live.py); the finished report is validated as a whole."""
 import json
 import re
 import time
+from types import SimpleNamespace
 
 from pydantic import ValidationError
 
 from ..llm.base import LLMUnavailable
 from ..llm.registry import get_provider
+from .live import SHOWN, LiveNotes
 from .modes import MODES, SCORE_RUBRIC
 from .prompts import build_prompts
 from .schema import ReviewReport, ollama_schema
-from .text_stats import analyze, locate_quote, paragraphs
+from .text_stats import analyze, locate_quote, paragraphs, unwrap
 
 
 class ReviewError(Exception):
@@ -102,6 +106,8 @@ def normalize_suggestion(suggestion: str, quote: str) -> str:
     """Turn instruction-style suggestions ("Replace 'x' with 'y'") into the replacement text for the quoted passage.
     Returns "" when the suggestion is an instruction that can't be applied safely."""
     sug = (suggestion or "").strip()
+    if quote[:1] not in "'‘\"“":  # marks the student didn't write are the model's own wrapping
+        sug = unwrap(sug)
     if not sug:
         return ""
     m2 = re.match(r"""^\s*(?:replace (?:it |this )?with|rewrite (?:it )?as|revise (?:it )?to|change (?:it )?to|try)\s*:?\s*["'“‘](?P<new>.+)["'”’]\.?\s*$""", sug, re.I | re.S)
@@ -120,6 +126,36 @@ def normalize_suggestion(suggestion: str, quote: str) -> str:
     return sug.strip('"“”')
 
 
+def same_words(suggestion: str, quote: str) -> bool:
+    """True when a rewrite only reorders the sentence or swaps one small word: a change without a gain."""
+    from collections import Counter
+    a, b = (Counter(re.findall(r"[a-z0-9']+", x.lower().replace("’", "'"))) for x in (suggestion, quote))
+    diff = list(((a - b) + (b - a)).elements())
+    return bool(a) and (not diff or (len(diff) == 1 and diff[0] in STOP))
+
+
+def advice(fix: str, quote: str) -> str:
+    """A next step, not a bare sentence: when the model only wrote the passage again, say that it is an example. "" if nothing changed."""
+    from difflib import SequenceMatcher
+    if same_words(fix, quote):
+        return ""
+    if SequenceMatcher(None, fix.lower(), quote.lower()).ratio() < 0.6 or PARA_START_RE.match(fix):
+        return fix
+    return f"Rewrite the sentence, for example: “{fix.strip().strip(chr(34) + '“”')}”"
+
+
+PARA_START_RE = re.compile(r"\s*(in|cut|delete|remove|replace|rewrite|split|move|open|end|start|begin|change|add|use|keep|combine|trim|shorten)\b", re.I)
+PRAISE_RE = re.compile(r"\b(strong(ly)?|effective(ly)?|vivid(ly)?|powerful(ly)?|compelling|beautiful(ly)?|perfect(ly)?|successful(ly)?|excellent|memorable|"
+                       r"works|grounds?|earns?|anchors?|captures?|resonates?|satisfying|well[- ](chosen|placed|earned))\b", re.I)
+FAULT_RE = re.compile(r"\b(but|however|though|although|yet|risks?|weak(ens?)?|slight(ly)?|too|lacks?|without|vague|unclear|confus\w+|repeat\w*|repetit\w+|redundan\w+|generic|"
+                      r"cliché\w*|clich\w+|abrupt\w*|summar\w+|tells?|telling|broad\w*|abstract\w*|passive\w*|claims?|didactic|preachy|platitude\w*|buzzwords?|checklist|overload\w*|long|could|needs?|informal|errors?|"
+                      r"miss(es|ing)?|only|merely|just|stops?|break\w*|loses?|lost|slows?|distract\w*|not|never|no|less|instead|rather|dilut\w+|undercut\w*|flat|wordy|over\w+)\b", re.I)
+
+
+def is_praise(comment: str) -> bool:
+    return bool(PRAISE_RE.search(comment or "")) and not FAULT_RE.search(comment or "")
+
+
 def restates_quote(point: str, quote: str) -> bool:
     """True when a 'critique' is just the quoted passage (plus a paragraph label) with no judgement of its own."""
     from .prompts import strip_labels
@@ -134,7 +170,37 @@ def _lower(a: str, b: str) -> str:
     return a if _CONF[a] <= _CONF[b] else b
 
 
-GENERIC_QUESTION = "This passage needs a detail only you know. What actually happened here, in your own words?"
+# Asked when MARGIN holds back a rewrite and the model wrote no usable question. Built from the student's own words, each used once per report.
+FALLBACK_QUESTIONS = ("You wrote \u201c{q}\u201d. Which single moment shows that best?",
+                      "What would someone standing beside you have seen or heard when you wrote \u201c{q}\u201d?",
+                      "What do you know about \u201c{q}\u201d that only you could tell?")
+FALLBACK_QUESTION_RE = re.compile(r"^(You wrote “.+”\. Which single moment|What would someone standing beside you|What do you know about “)|^This passage needs a detail only you know")
+
+
+def fallback_question(quote: str, asked: set[str]) -> str:
+    words = quote.strip().rstrip(".!?,;:").split()
+    q = " ".join(words[:12]) + ("…" if len(words) > 12 else "")
+    for i, t in enumerate(FALLBACK_QUESTIONS):
+        if f"fallback{i}" not in asked:
+            asked.add(f"fallback{i}")
+            return t.format(q=q)
+    return ""
+
+
+# The complaint is that a sentence says too little. Rewording it cannot help: only the student can supply what is missing.
+SAYS_TOO_LITTLE_RE = re.compile(r"\b(vague|generic|general(ly|ised|ized)?|broad(ly)?|abstract|unspecific|cliché\w*|cliche\w*|overused|unsubstantiated|without (showing|evidence|proof|detail)|"
+                                r"lack(s|ing)?|tells|no (detail|evidence|example|moment)|not show\w*|doesn[’']t show|asserted|empty|commonplace|could be anyone)\b", re.I)
+
+
+def adds_nothing(suggestion: str, quote: str, text: str) -> bool:
+    """True when a rewrite brings in nothing from the rest of the essay and does not make the sentence clearly shorter."""
+    from .grounding import content_words, vocab
+    new = {w.lower() for w in content_words(suggestion)} - {w.lower() for w in content_words(quote)}
+    elsewhere = vocab(text.replace(quote, " "))
+    borrowed = [w for w in new if vocab(w) <= elsewhere]
+    return len(borrowed) < 2 and len(suggestion.split()) > 0.7 * len(quote.split())
+
+
 LACKS_RE = re.compile(r"\b(lack|lacks|lacking|does not|doesn't|do not|missing|absent|no specific|without|fails? to|never)\b", re.I)
 REQ_GENERIC = {"essay", "describe", "explain", "discuss", "student", "your", "would", "should", "must", "the", "and", "how", "what", "why", "with", "that", "this", "about"}
 VERDICT_FALLBACK = "MARGIN couldn't verify its summary of this draft against your text, so it isn't shown. The notes below are each checked against your essay."
@@ -159,6 +225,10 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     n_paras = len(paras)
     uncertain: list[dict] = []
 
+    def passage(loc: tuple[int, int]) -> dict:
+        para = next((i for i, p in enumerate(paras, 1) if p["start"] <= loc[0] < p["end"] + 1), None)
+        return {"start": loc[0], "end": loc[1], "text": text[loc[0]:loc[1]], "paragraph": para}
+
     def check(q: str):
         q = strip_labels(q)
         if not q:
@@ -167,14 +237,17 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         loc = locate_quote(text, q)
         if loc:
             stats["quotes_verified"] += 1
-            para = next((i for i, p in enumerate(paras, 1) if p["start"] <= loc[0] < p["end"] + 1), None)
-            return {"start": loc[0], "end": loc[1], "text": text[loc[0]:loc[1]], "paragraph": para}
+            return passage(loc)
         stats["quotes_removed"].append(q[:200])
         return False
 
-    def judge(commentary: str, ref) -> tuple[str, list[str], str]:
-        """Confidence for a piece of commentary; 'drop' when it puts words in the student's mouth."""
-        if misquotes(commentary, text):
+    def judge(commentary: str, ref, advice: bool = False) -> tuple[str, list[str], str]:
+        """Confidence for a piece of commentary; 'drop' when it puts words in the student's mouth.
+        advice: a next step may put new wording in quotation marks ("open with '…'"), if it is made of the essay's own material."""
+        wrong = misquotes(commentary, text)
+        if advice:
+            wrong = [q for q in wrong if adds_unsupported_detail(q, "", text, context)[0]]
+        if wrong:
             return "drop", ["quotes words that are not in your essay"], commentary
         commentary, n_ex = strip_invented_examples(commentary, text, context)
         stats["examples_withheld"] = stats.get("examples_withheld", 0) + n_ex
@@ -271,8 +344,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
             for q, proposed in inner_quotes(a.get("assessment", "")):
                 loc = None if proposed else locate_quote(text, q)
                 if loc:
-                    para = next((i for i, p in enumerate(paras, 1) if p["start"] <= loc[0] < p["end"] + 1), None)
-                    r = {"start": loc[0], "end": loc[1], "text": text[loc[0]:loc[1]], "paragraph": para}
+                    r = passage(loc)
                     a["quote_ref"], a["quote"] = r, r["text"]
                     stats["analyses_anchored"] = stats.get("analyses_anchored", 0) + 1
                     break
@@ -295,19 +367,24 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
             if fixed != item["suggestion"]:
                 stats["suggestions_normalized"] = stats.get("suggestions_normalized", 0) + 1
             item["suggestion"] = "" if fixed.strip() == r["text"].strip() else fixed
+            if item["suggestion"] and same_words(item["suggestion"], r["text"]) and re.sub(r"\s+", " ", item["suggestion"]).lower() != re.sub(r"\s+", " ", r["text"]).lower():
+                stats["empty_rewrites_dropped"] = stats.get("empty_rewrites_dropped", 0) + 1
+                item["suggestion"], item["benefit"], item["drawback"] = "", "", ""
         if item.get("suggestion"):
             bad, details = adds_unsupported_detail(item["suggestion"], r["text"], text, context)
             if bad:
                 stats["suggestions_withheld"] += 1
                 item["withheld_suggestion"] = True
                 item["suggestion"], item["benefit"], item["drawback"] = "", "", ""
-                if not item.get("question"):
-                    item["question"] = GENERIC_QUESTION
+            elif SAYS_TOO_LITTLE_RE.search(item["comment"]) and adds_nothing(item["suggestion"], r["text"], text):
+                stats["empty_rewrites_dropped"] = stats.get("empty_rewrites_dropped", 0) + 1
+                item["needs_detail"] = True
+                item["suggestion"], item["benefit"], item["drawback"] = "", "", ""
         if item.get("question") and (invented_names(item["question"], text, context) or invented_referents(item["question"], text, context)
                                      or misquotes(item["question"], text)):
             stats["questions_dropped"] += 1
-            item["question"] = GENERIC_QUESTION if item.get("withheld_suggestion") else ""
-        if item.get("question") and item["question"] != GENERIC_QUESTION:
+            item["question"] = ""
+        if item.get("question") and not FALLBACK_QUESTION_RE.search(item["question"]):
             # A question copied from the prompt's own example, or asked twice in one report, is a template, not a reading.
             qkey = re.sub(r"\W+", " ", item["question"].lower()).strip()
             if TEMPLATE_QUESTION_RE.search(item["question"]) or qkey in asked:
@@ -315,6 +392,8 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
                 item["question"] = ""
             else:
                 asked.add(qkey)
+        if not item.get("question") and (item.get("withheld_suggestion") or item.get("needs_detail")):
+            item["question"] = fallback_question(r["text"], asked)
         actionable = item.get("suggestion", "") or item.get("question", "")
         if is_generic(item["comment"], r["text"], actionable) or restates_quote(item["comment"], r["text"]):
             stats["generic_dropped"] += 1
@@ -343,6 +422,8 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     kept, seen = [], set()
     for item in out["corrections"]:
         r = check(item["quote"])
+        if r and r["text"][:1] not in "'‘\"“":
+            item["corrected"] = unwrap(item["corrected"])
         if not r or item["corrected"].strip() == r["text"].strip():
             stats["items_dropped"] += 1
             continue
@@ -381,10 +462,17 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
 
     kept = []
     for rec in out["recommendations"]:
+        if rec.get("quote"):
+            rec["action"] = advice(rec["action"], rec["quote"])
+            if not rec["action"]:  # the "fix" is the student's own sentence, so there was no problem to begin with
+                same = locate_quote(text, strip_labels(rec["quote"]))
+                out["weaknesses"] = [w for w in out["weaknesses"] if not (same and w.get("quote_ref") and w["quote_ref"]["start"] == same[0])]
+                stats["empty_rewrites_dropped"] = stats.get("empty_rewrites_dropped", 0) + 1
+                continue
         bad = [s for s in rec["source_ids"] if s not in allowed_source_ids]
         stats["source_ids_removed"] += bad
         rec["source_ids"] = [s for s in rec["source_ids"] if s in allowed_source_ids]
-        conf, reasons, rec["action"] = judge(rec["action"], None)
+        conf, reasons, rec["action"] = judge(rec["action"], None, advice=True)
         conf2, reasons2, rec["rationale"] = judge(rec.get("rationale", ""), None)
         if "drop" in (conf, conf2):
             stats["misquotes_dropped"] += 1
@@ -394,6 +482,8 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
             demote("recommendation", rec["action"], rec, reasons + reasons2)
             continue
         rec["confidence"] = conf
+        loc = locate_quote(text, strip_labels(rec.get("quote", "")))  # already counted with the issue it answers
+        rec["quote_ref"] = passage(loc) if loc else None
         kept.append(rec)
     out["recommendations"] = kept
 
@@ -424,8 +514,8 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
 
 
 def expected_output_tokens(mode: dict) -> int:
-    """Rough size of a report for this mode, from measured runs (comprehensive ≈ 1,800-2,000 tokens)."""
-    return 600 + 130 * mode["line_comments"][1] + 25 * mode["corrections"][1] + 45 * len(mode["dims"])
+    """Rough size of a report for this mode, from measured runs (comprehensive ≈ 700-1,250 tokens)."""
+    return 330 + 60 * mode["line_comments"][1] + 15 * mode["corrections"][1] + 28 * len(mode["dims"])
 
 
 def _progress_reporter(progress, mode: dict, attempt: int):
@@ -482,6 +572,40 @@ def tidy_report(result: dict, mode: dict, stats: dict) -> None:
         result[key] = keep
 
 
+def sort_line_comments(result: dict, mode: dict, stats: dict) -> None:
+    """Line notes are for passages to change. Praise is moved to the strengths; a remark with nothing to do is dropped."""
+    if mode["corrections"][1] >= 20:  # grammar and proofreading: a note may just say "this fragment is fine"
+        return
+    keep = []
+    for c in result.get("line_comments") or []:
+        if is_praise(c.get("comment", "")):  # nothing is wrong here, so a rewrite offered with it is not needed either
+            a, b = c["quote_ref"]["start"], c["quote_ref"]["end"]
+            taken = any(x.get("quote_ref") and x["quote_ref"]["start"] < b and a < x["quote_ref"]["end"] for x in result.get("strengths") or [])
+            if not taken and len(result.get("strengths") or []) < 4:
+                result.setdefault("strengths", []).append({"point": c["comment"], "quote": c["quote"], "quote_ref": c["quote_ref"], "confidence": "medium"})
+            stats["praise_moved"] = stats.get("praise_moved", 0) + 1
+        elif c.get("suggestion") or c.get("question"):
+            if c.get("priority") == "optional" and c.get("suggestion") and not c.get("question") and not FAULT_RE.search(c.get("comment", "")):
+                stats["no_problem_dropped"] = stats.get("no_problem_dropped", 0) + 1  # "This introduces the theme." is no reason to rewrite
+            else:
+                keep.append(c)
+        elif c.get("priority") == "optional":
+            stats["no_action_dropped"] = stats.get("no_action_dropped", 0) + 1
+        else:
+            keep.append(c)
+    result["line_comments"] = keep
+
+
+def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mode: dict, mechanics: list[dict]) -> tuple[dict, dict]:
+    """Every check a report goes through, in order. Used for the finished report and for notes shown early."""
+    result, stats = validate_report(report, text, allowed, context)
+    tidy_report(result, mode, stats)
+    sort_line_comments(result, mode, stats)
+    add_rule_corrections(result, text, mechanics, mode, stats)
+    _cap(result, mode, stats)
+    return result, stats
+
+
 def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: dict, stats: dict) -> None:
     """Add unambiguous mechanical fixes the model missed (would of, alot, missing apostrophes, compound numbers).
 
@@ -535,11 +659,8 @@ def _cap(result: dict, mode: dict, stats: dict) -> None:
             stats["capped"] = stats.get("capped", 0) + len(items) - lim
 
 
-async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, cancel_event=None, progress=None) -> dict:
-    if mode not in MODES:
-        raise ReviewError(f"Unknown review mode '{mode}'")
-    if not text.strip():
-        raise ReviewError("The essay is empty.")
+async def _prepare(essay, text: str, mode: str, retrieve, progress=None) -> SimpleNamespace:
+    """Everything a review needs before the model starts. The same essay always gives the same prompt, which is what lets read_ahead() help."""
     timings: dict = {}
     t = time.perf_counter()
     stats = analyze(text, essay.word_limit)
@@ -559,17 +680,49 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     system, user = build_prompts(mode=mode, essay=essay, text=text, stats=stats, refs=refs, principles=principles)
     timings["prompt_build_ms"] = _ms(t)
     timings["prompt_chars"] = {"system": len(system), "user": len(user)}
+    return SimpleNamespace(system=system, user=user, stats=stats, refs=refs, principles=principles, retrieval_error=retrieval_error, timings=timings)
+
+
+async def read_ahead(*, essay, text: str, mode: str, model: str, retrieve=None) -> None:
+    """Have the model read the essay before the review is asked for. It answers nothing and nothing is stored;
+    the model server keeps its place, so the review starts writing straight away."""
+    p = await _prepare(essay, text, mode, retrieve)
+    await get_provider().generate(p.system, p.user, model=model, options=_context_options(p.system, p.user) | {"num_predict": 1})
+
+
+async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, cancel_event=None, progress=None, live=None) -> dict:
+    """progress: optional async callback(message). live: optional async callback(result so far), called as each verified note is finished."""
+    if mode not in MODES:
+        raise ReviewError(f"Unknown review mode '{mode}'")
+    if not text.strip():
+        raise ReviewError("The essay is empty.")
+    prep = await _prepare(essay, text, mode, retrieve, progress)
+    system, user, stats, refs, principles, timings = prep.system, prep.user, prep.stats, prep.refs, prep.principles, prep.timings
     m = MODES[mode]
     include_prompt = essay.essay_type == "supplemental" or bool(m.get("needs_prompt"))
-    schema = ollama_schema(bool(m.get("scores")), include_prompt)
+    schema = ollama_schema(m, include_prompt, has_sources=bool(refs or principles))
+    allowed = {r["id"] for r in refs} | {p["id"] for p in principles}
+    context = " ".join(filter(None, [essay.prompt, essay.institution, getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
+                                     getattr(essay, "research_notes", "")]))
+    mechanics = stats.get("mechanics", [])
     if progress:
-        await progress(f"Analysing with local model {model} (this can take a few minutes on CPU)")
+        await progress("Reading your essay")
     provider = get_provider()
     options = _context_options(system, user)
+    if live:  # fixed-rule fixes (missing apostrophes, "alot") need no model, so they are there at once
+        blank = ReviewReport(verdict="", readiness={"level": "needs_revision", "explanation": ""})
+        first = finish(blank, text, allowed, context, m, mechanics)[0]
+        first = {k: first.get(k) or [] for k in SHOWN}
+        if first["corrections"]:
+            await live(first | {"partial": True})
     last_err = None
     calls = []
     for attempt in range(2):
         kw = {"on_progress": _progress_reporter(progress, m, attempt)} if progress else {}
+        if live:
+            if attempt:
+                await live(first | {"partial": True})  # the first answer was unusable, so its notes go too
+            kw["on_text"] = LiveNotes(live, lambda rep: finish(rep, text, allowed, context, m, mechanics)[0], text, first)
         res = await provider.generate(system, user, model=model, json_schema=schema, cancel_event=cancel_event,
                                       options=options | ({"temperature": 0.1} if attempt else {}), **kw)
         calls.append(_call_timing(res))
@@ -591,18 +744,12 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         raise ReviewError("The local model didn't produce a valid report after two attempts (" + _describe_error(last_err) +
                           "). Nothing was saved as a result and this review isn't counted against your quota. Your essay is unchanged; you can run the review again.")
     timings["llm_calls"] = calls
-    allowed = {r["id"] for r in refs} | {p["id"] for p in principles}
     t = time.perf_counter()
-    context = " ".join(filter(None, [essay.prompt, essay.institution, getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
-                                     getattr(essay, "research_notes", "")]))
-    result, vstats = validate_report(report, text, allowed, context)
-    tidy_report(result, m, vstats)
-    add_rule_corrections(result, text, stats.get("mechanics", []), m, vstats)
-    _cap(result, m, vstats)
+    result, vstats = finish(report, text, allowed, context, m, mechanics)
     timings["validation_ms"] = _ms(t)
     vstats["timings"] = timings
-    if retrieval_error:
-        vstats["retrieval_error"] = retrieval_error
+    if prep.retrieval_error:
+        vstats["retrieval_error"] = prep.retrieval_error
     from .prompts import detect_injection
     inj = detect_injection(text)
     if inj:

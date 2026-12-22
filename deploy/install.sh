@@ -1,5 +1,5 @@
 #!/bin/bash
-# Put MARGIN AI on a fresh Ubuntu or Debian server (8 GB of memory or more). Run it again any time to update; your data stays.
+# Put MARGIN AI on a fresh Ubuntu or Debian server (16 GB of memory for the best reviews, 8 GB at least). Run it again any time to update; your data stays.
 #   sudo ./deploy/install.sh yourdomain.com you@example.com
 # No domain yet? Pass "" and the server's own address is used through sslip.io, with working HTTPS.
 # The email becomes the owner account and the contact address on the public privacy page (MARGIN_CONTACT_EMAIL in .env changes that).
@@ -8,6 +8,8 @@ cd "$(dirname "$0")/.."
 [ "$(id -u)" = 0 ] || { echo "Run this with sudo."; exit 1; }
 mem=$(awk '/MemTotal/{print int($2/1024/1024)}' /proc/meminfo)
 [ "$mem" -ge 7 ] || { echo "This server has ${mem} GB of memory. The language model needs 8 GB."; exit 1; }
+# Under 14 GB the better model doesn't fit beside the database and the site.
+if [ "$mem" -ge 14 ]; then model=gemma4:e4b-it-qat; else model=gemma4:e2b-it-qat; echo "With ${mem} GB of memory the smaller language model is used. 16 GB gives better reviews."; fi
 if [ "$mem" -lt 12 ] && [ -z "$(swapon --show --noheadings)" ] && [ ! -e /swapfile ]; then
   echo "Adding 4 GB of swap, so updates don't run out of memory"
   if fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile; then echo "/swapfile none swap sw 0 0" >> /etc/fstab
@@ -21,8 +23,8 @@ if [ ! -f .env ]; then
   [ -n "$email" ] || read -rp "Your email (the owner account, and the contact address on the public privacy page): " email
   rand() { head -c 96 /dev/urandom | base64 -w0 | tr -dc 'A-Za-z0-9' | cut -c "1-$1"; }
   umask 077
-  printf 'MARGIN_DOMAIN=%s\nMARGIN_SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\nMARGIN_ADMIN_EMAIL=%s\nMARGIN_ADMIN_PASSWORD=%s\nMARGIN_CONTACT_EMAIL=%s\nMARGIN_LLM_MODEL=qwen3:4b\n' \
-    "$domain" "$(rand 56)" "$(rand 32)" "$email" "${MARGIN_FIRST_PASSWORD:-$(rand 18)7a}" "$email" > .env
+  printf 'MARGIN_DOMAIN=%s\nMARGIN_SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\nMARGIN_ADMIN_EMAIL=%s\nMARGIN_ADMIN_PASSWORD=%s\nMARGIN_CONTACT_EMAIL=%s\nMARGIN_LLM_MODEL=%s\n' \
+    "$domain" "$(rand 56)" "$(rand 32)" "$email" "${MARGIN_FIRST_PASSWORD:-$(rand 18)7a}" "$email" "$model" > .env
   umask 022
   first=1
 else
@@ -32,9 +34,9 @@ fi
 docker compose up -d --build
 [ -d /etc/cron.d ] && echo "17 3 * * * root $(pwd)/deploy/backup.sh >/dev/null" > /etc/cron.d/margin-backup
 
-echo "Downloading the language models (about 4 GB the first time)"
+echo "Downloading the language models (about 6 GB the first time)"
 missing=""
-for m in "$MARGIN_LLM_MODEL" qwen3:1.7b nomic-embed-text; do
+for m in "$MARGIN_LLM_MODEL" nomic-embed-text; do
   if docker compose exec -T ollama ollama pull "$m" >/dev/null 2>&1; then echo "  $m is ready"; else echo "  $m did not download"; missing=1; fi
 done
 

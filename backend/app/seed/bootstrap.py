@@ -29,7 +29,7 @@ def bootstrap(db):
     from datetime import datetime, timezone
     from ..models import KnowledgeSource, Review
     for rv in db.scalars(select(Review).where(Review.status.in_(["queued", "running"]))):
-        rv.status, rv.progress = "failed", "Interrupted"
+        rv.status, rv.progress, rv.result = "failed", "Interrupted", None
         rv.error = "The server restarted before this review finished. It was not counted against your quota; please run it again."
         rv.finished_at = datetime.now(timezone.utc)
     for src in db.scalars(select(KnowledgeSource).where(KnowledgeSource.status == "processing")):  # start interrupted files over

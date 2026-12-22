@@ -21,7 +21,7 @@ type Ref = { start: number; end: number; text: string; paragraph?: number | null
 type Note = {
   id: string; kind: Kind; priority: string; title: string; quote: string; ref: Ref | null; para: number | null;
   suggestion?: string; benefit?: string; drawback?: string; subjective?: boolean; sug?: any;
-  observation?: string; effect?: string; question?: string; withheld?: boolean; confidence?: string; rule?: boolean;
+  observation?: string; effect?: string; question?: string; withheld?: boolean; confidence?: string; rule?: boolean; fix?: string;
 };
 
 const KIND: Record<Kind, { label: string; plural: string; color: string; soft: string }> = {
@@ -30,6 +30,7 @@ const KIND: Record<Kind, { label: string; plural: string; color: string; soft: s
   fix: { label: "Fix", plural: "Fixes", color: "#7cc4ff", soft: "rgb(124 196 255 / .22)" },
   strength: { label: "Strength", plural: "Strengths", color: "#5fe8b5", soft: "rgb(95 232 181 / .2)" },
 };
+const FOCUS = { color: "#ffe14d", soft: "rgb(255 225 77 / .3)" }; // the passage being read right now
 const PORDER: Record<string, number> = { critical: 0, important: 1, optional: 2 };
 const DIM_LABEL = (d: string) => d.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 const PARA_RE = /[^\n]+(?:\n(?!\s*\n)[^\n]+)*/g;
@@ -56,7 +57,8 @@ function buildNotes(r: any): Note[] {
   const sugs: any[] = r.suggestions || [];
   const findSug = (ref: Ref | null, kind: string) => ref ? sugs.find((s) => s.start === ref.start && s.end === ref.end && (kind === "fix" ? s.kind === "correction" : s.kind !== "correction")) : undefined;
   const out: Note[] = [];
-  res.weaknesses.forEach((w: any, i: number) => out.push({ id: `w${i}`, kind: "issue", priority: w.priority, title: w.point, quote: w.quote, ref: w.quote_ref, para: paraOf(w.quote_ref), subjective: w.subjective, confidence: w.confidence }));
+  const fixOf = (ref: Ref | null) => ref ? res.recommendations.find((x: any) => x.quote_ref?.start === ref.start && x.quote_ref?.end === ref.end)?.action : undefined;
+  res.weaknesses.forEach((w: any, i: number) => out.push({ id: `w${i}`, kind: "issue", fix: fixOf(w.quote_ref), priority: w.priority, title: w.point, quote: w.quote, ref: w.quote_ref, para: paraOf(w.quote_ref), subjective: w.subjective, confidence: w.confidence }));
   res.line_comments.forEach((c: any, i: number) => out.push({ id: `c${i}`, kind: "line", priority: c.priority, title: c.comment, quote: c.quote, ref: c.quote_ref, para: paraOf(c.quote_ref),
     suggestion: c.suggestion, benefit: c.benefit, drawback: c.drawback, sug: findSug(c.quote_ref, "line"),
     observation: c.observation, effect: c.effect, question: c.question, withheld: c.withheld_suggestion, confidence: c.confidence }));
@@ -67,10 +69,12 @@ function buildNotes(r: any): Note[] {
 }
 
 /* ---------- annotated essay ---------- */
-function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight }: { text: string; notes: Note[]; active: string | null; onPick: (id: string) => void; hidden: Set<Kind>; spotlight?: Kind | null }) {
+function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight, focus }: { text: string; notes: Note[]; active: string | null; onPick: (id: string) => void; hidden: Set<Kind>; spotlight?: Kind | null; focus?: { start: number; end: number } | null }) {
   const [hover, setHover] = React.useState<{ n: Note; x: number; y: number } | null>(null);
   const box = React.useRef<HTMLDivElement>(null);
-  const spans = notes.filter((n) => n.ref && !hidden.has(n.kind)).sort((a, b) => a.ref!.start - b.ref!.start || (b.ref!.end - b.ref!.start) - (a.ref!.end - a.ref!.start));
+  const reading = focus && !notes.some((n) => n.ref && n.ref.start < focus.end && focus.start < n.ref.end)
+    ? [{ id: "focus", kind: "line", priority: "", title: "", quote: "", ref: { ...focus, text: "" }, para: null } as Note] : [];
+  const spans = [...notes.filter((n) => n.ref && !hidden.has(n.kind)), ...reading].sort((a, b) => a.ref!.start - b.ref!.start || (b.ref!.end - b.ref!.start) - (a.ref!.end - a.ref!.start));
   const paras = paragraphSpans(text);
   let k = 0;
   return (
@@ -81,10 +85,11 @@ function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight }: { te
           const st = Math.max(s.ref!.start, p.start), en = Math.min(s.ref!.end, p.end);
           if (en <= st || st < pos) continue;
           if (st > pos) out.push(text.slice(pos, st));
-          const c = KIND[s.kind], on = active === s.id || spotlight === s.kind, idx = k++, dim = !!spotlight && spotlight !== s.kind;
+          const here = s.id === "focus";
+          const c = here ? FOCUS : KIND[s.kind], on = active === s.id || spotlight === s.kind, idx = k++, dim = !!spotlight && spotlight !== s.kind;
           out.push(
-            <mark key={s.id + st} id={st === s.ref!.start ? `span-${s.id}` : undefined} onClick={() => onPick(s.id)} data-kind={s.kind}
-              onMouseEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(), pr = box.current!.getBoundingClientRect(); setHover({ n: s, x: Math.min(r.left - pr.left, pr.width - 300), y: r.bottom - pr.top }); }}
+            <mark key={s.id + st} id={st === s.ref!.start ? `span-${s.id}` : undefined} onClick={() => !here && onPick(s.id)} data-kind={here ? "reading" : s.kind}
+              onMouseEnter={(e) => { if (here) return; const r = e.currentTarget.getBoundingClientRect(), pr = box.current!.getBoundingClientRect(); setHover({ n: s, x: Math.min(r.left - pr.left, pr.width - 300), y: r.bottom - pr.top }); }}
               className={cn("cursor-pointer rounded-[3px] px-[1px] text-ink transition-[color,box-shadow,opacity] duration-300", dim && "opacity-40")}
               style={{
                 backgroundImage: `linear-gradient(${on ? c.color : c.soft}, ${on ? c.color : c.soft})`, backgroundRepeat: "no-repeat", backgroundPosition: "0 100%",
@@ -117,7 +122,7 @@ function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight }: { te
 }
 
 /* ---------- note card ---------- */
-function NoteCard({ n, active, onLocate, onAct, busy }: { n: Note; active: boolean; onLocate: () => void; onAct: (n: Note, action: "accept" | "reject" | "reset") => void; busy: boolean }) {
+function NoteCard({ n, active, onLocate, onAct, busy, writing }: { n: Note; active: boolean; onLocate: () => void; onAct: (n: Note, action: "accept" | "reject" | "reset") => void; busy: boolean; writing?: boolean }) {
   const c = KIND[n.kind];
   const [copied, setCopied] = React.useState(false);
   const status = n.sug?.status;
@@ -157,6 +162,13 @@ function NoteCard({ n, active, onLocate, onAct, busy }: { n: Note; active: boole
               style={{ borderColor: c.color }}>&ldquo;{n.quote}&rdquo;</button>
           ) : n.kind !== "strength" && <p className="mt-2 text-xs text-ink-3">No verifiable quotation for this point.</p>}
         </>
+      )}
+      {n.kind === "issue" && (n.fix || writing) && (
+        <div className="mt-4 rounded-xl bg-paper-2/60 p-3.5">
+          <p className="mb-1 text-xs font-bold text-sage">What to do</p>
+          {n.fix ? <motion.p initial={writing === undefined ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="text-[14.5px] leading-relaxed text-ink">{n.fix}</motion.p>
+            : <div className="skeleton h-5 w-4/5 rounded-md" aria-label="Being written" />}
+        </div>
       )}
       {n.kind === "line" && n.question && (
         <div className="mt-4 rounded-xl border border-sky/30 bg-sky-soft p-3.5">
@@ -281,6 +293,56 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
 /* ---------- page ---------- */
 const SECTIONS = [["issues", "Issues"], ["lines", "Line notes"], ["fixes", "Fixes"], ["plan", "Revision plan"], ["strengths", "Strengths"], ["scores", "Scores"], ["analysis", "Analysis"], ["prompt", "Prompt"], ["sources", "Sources"]] as const;
 
+/* ---------- live view: verified notes arrive while the rest is still being written ---------- */
+function LiveReview({ r }: { r: any }) {
+  const [active, setActive] = React.useState<string | null>(null);
+  // Keyed by passage, because the order of notes can change as more arrive.
+  const notes = React.useMemo(() => buildNotes(r).map((n) => ({ ...n, id: `${n.kind}-${n.ref?.start ?? n.title}-${n.ref?.end ?? ""}` })), [r]);
+  const order = React.useRef<string[]>([]);
+  for (const n of notes) if (!order.current.includes(n.id)) order.current.push(n.id);
+  const newest = [...notes].sort((a, b) => order.current.indexOf(b.id) - order.current.indexOf(a.id));
+  const lastIssue = notes.filter((n) => n.kind === "issue").sort((a, b) => order.current.indexOf(b.id) - order.current.indexOf(a.id))[0]?.id;
+  const pct = +(/roughly (\d+)%/.exec(r.progress || "")?.[1] ?? 2);
+  const left = /(under a minute left|about \d+ min left)/.exec(r.progress || "")?.[1];
+  const show = (id: string, where: "span" | "item") => { setActive(id); document.getElementById(`${where}-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  return (
+    <AppShell wide>
+      <div className="mx-auto max-w-[1440px]">
+        <Link href={`/essays/${r.essay_id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2 transition hover:-translate-x-0.5 hover:text-ink"><ArrowLeft size={14} /> Back to essay</Link>
+        <header className="mb-8 grid items-center gap-6 overflow-hidden rounded-[2rem] border border-rule/70 bg-card/60 p-6 md:p-8 lg:grid-cols-[1fr_260px]">
+          <div>
+            <p className="text-sm font-medium text-ink-3">{r.mode_label}</p>
+            <h1 className="mt-1 font-display text-4xl font-bold tracking-[-.02em]">Reading your essay…</h1>
+            <p className="mt-3 text-[15px] text-ink-2" aria-live="polite">{notes.length ? <><AnimatedNumber value={notes.length} /> {notes.length === 1 ? "note" : "notes"} so far. You can start reading them now; the summary comes last.</> : "The first notes are on their way."}</p>
+            <div className="mt-5 flex max-w-xl items-center gap-4">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-paper-2" role="progressbar" aria-label="Review progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                <motion.div className="h-full rounded-full bg-hi" initial={false} animate={{ width: `${pct}%` }} transition={{ duration: 1.1, ease: "easeOut" }} />
+              </div>
+              <span className="whitespace-nowrap text-xs tabular-nums text-ink-3">{left || `${pct}%`}</span>
+            </div>
+          </div>
+          <div className="hidden h-[170px] lg:block" aria-hidden><ReadingScene /></div>
+        </header>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+          <section className="lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-2" aria-label="Your essay, being read">
+            <div className="rounded-3xl border border-rule/70 bg-card/70 p-5 md:p-8">
+              <AnnotatedEssay text={r.reviewed_text} notes={notes} active={active} onPick={(id) => show(id, "item")} hidden={new Set()} focus={r.result.focus} />
+            </div>
+          </section>
+          <section className="min-w-0 space-y-3" aria-label="Notes so far">
+            <AnimatePresence initial={false}>
+              {newest.map((n) => (
+                <motion.div key={n.id} layout initial={{ opacity: 0, y: -24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
+                  <NoteCard n={n} active={active === n.id} onLocate={() => show(n.id, "span")} onAct={() => {}} busy writing={n.id === lastIssue} />
+                </motion.div>))}
+            </AnimatePresence>
+            {!notes.length && <div className="space-y-3"><div className="skeleton h-28 rounded-2xl" /><div className="skeleton h-28 rounded-2xl" /></div>}
+          </section>
+        </div>
+      </div>
+    </AppShell>);
+}
+
 export default function ReviewReport() {
   const { id } = useParams<{ id: string }>();
   const { data: r, reload, error } = useFetch<any>(`/reviews/${id}`);
@@ -298,7 +360,7 @@ export default function ReviewReport() {
   const [comment, setComment] = React.useState("");
   const [sent, setSent] = React.useState(false);
 
-  React.useEffect(() => { if (r && ["queued", "running"].includes(r.status)) { const t = setTimeout(reload, 3000); return () => clearTimeout(t); } }, [r, reload]);
+  React.useEffect(() => { if (r && ["queued", "running"].includes(r.status)) { const t = setTimeout(reload, r.status === "running" ? 1200 : 3000); return () => clearTimeout(t); } }, [r, reload]);
   React.useEffect(() => { try { setPlan(JSON.parse(localStorage.getItem(`margin-plan-${id}`) || "{}")); } catch {} }, [id]);
   React.useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); } }, [toast]);
   React.useEffect(() => {
@@ -314,6 +376,7 @@ export default function ReviewReport() {
   if (error) return <AppShell><ErrorNote error={error} /></AppShell>;
   if (!r) return <AppShell><div className="space-y-4"><div className="skeleton h-12 w-2/3 rounded-xl" /><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-72 rounded-2xl" /></div></AppShell>;
 
+  if (r.status === "running" && r.result?.partial) return <LiveReview r={r} />;
   if (r.status !== "completed") return (
     <AppShell>
       <Link href={`/essays/${r.essay_id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink"><ArrowLeft size={14} /> Back to essay</Link>
@@ -330,7 +393,7 @@ export default function ReviewReport() {
                 <div className="h-1.5 max-w-md overflow-hidden rounded-full bg-paper-2" role="progressbar" aria-label="Review progress" aria-valuenow={+(/roughly (\d+)%/.exec(r.progress)![1])}>
                   <motion.div className="h-full rounded-full bg-hi" initial={false} animate={{ width: `${/roughly (\d+)%/.exec(r.progress)![1]}%` }} transition={{ duration: 0.8 }} />
                 </div>)}
-              <p className="max-w-md text-sm text-ink-3">The local model reads every sentence, then each quote it cites is checked against your text. On a laptop CPU this usually takes several minutes (longer for long essays and full reviews). You can leave this page; the report will be here when you come back.</p>
+              <p className="max-w-md text-sm text-ink-3">MARGIN reads the whole essay first. Notes then appear here one by one, each checked against your text. You can leave this page; the report will be here when you come back.</p>
             </div>)}
         </div>
         {["queued", "running"].includes(r.status) && <div className="h-[360px]" aria-hidden><ReadingScene /></div>}
@@ -475,7 +538,8 @@ export default function ReviewReport() {
                       <Check size={15} strokeWidth={3} />
                     </button>
                     <div className="text-sm">
-                      <div className="mb-1.5 flex items-center gap-2"><span className="font-display text-sm font-bold text-ink-3">Step {i + 1}</span><PriorityBadge p={rec.priority} /></div>
+                      <div className="mb-1.5 flex items-center gap-2"><span className="font-display text-sm font-bold text-ink-3">Step {i + 1}</span><PriorityBadge p={rec.priority} />
+                        {rec.quote_ref && (() => { const w = notes.find((n) => n.kind === "issue" && n.ref?.start === rec.quote_ref.start); return w ? <button onClick={() => locate(w.id)} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{w.para}</button> : null; })()}</div>
                       <p className={cn("text-[15px] font-medium leading-relaxed text-ink", plan[i] && "line-through decoration-sage/70")}>{rec.action}</p>
                       {rec.rationale && <p className="mt-1 leading-relaxed text-ink-2">{rec.rationale}</p>}
                       {rec.source_ids?.length > 0 && <p className="mt-2 text-xs text-ink-3"><BookMarked size={11} className="mr-1 inline" />Informed by {rec.source_ids.map((sid: string) => { const s = sourceById[sid]; return s ? (s.kind === "principle" ? s.name : `${s.title}${s.section ? `, ${s.section}` : ""}${s.page_start ? `, p. ${s.page_start}` : ""}`) : sid; }).join("; ")}</p>}

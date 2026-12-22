@@ -1,4 +1,4 @@
-"""JSON schema passed to Ollama's constrained decoding, plus Pydantic validation of the result."""
+"""What a report contains (Pydantic), and the shape the model must write it in (JSON schema for constrained decoding)."""
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -52,6 +52,7 @@ class Recommendation(BaseModel):
     priority: Priority = "important"
     action: str
     rationale: str = ""
+    quote: str = ""  # the passage this step is about, when it answers a particular issue
     source_ids: list[str] = Field(default_factory=list)
 
 
@@ -91,26 +92,61 @@ class ReviewReport(BaseModel):
     prompt_analysis: PromptAnalysis | None = None
     needs_verification: list[str] = Field(default_factory=list)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _from_model(cls, v):
+        """The model writes less than the app reads: one entry per dimension keyed by name, and one list of changes in which
+        each problem comes with its fix. The problem becomes an issue, the fix a step of the revision plan."""
+        if not isinstance(v, dict):
+            return v
+        if isinstance(v.get("analyses"), dict):
+            v = dict(v, analyses=[dict(a, dimension=d) for d, a in v["analyses"].items() if isinstance(a, dict)])
+        if isinstance(v.get("changes"), list):
+            ch = [c for c in v["changes"] if isinstance(c, dict)]
+            v = dict(v, weaknesses=[{"point": c.get("problem", ""), "quote": c.get("quote", ""), "priority": c.get("priority", "important")} for c in ch],
+                     recommendations=[{"action": c["fix"], "quote": c.get("quote", ""), "priority": c.get("priority", "important"), "source_ids": c.get("source_ids") or []}
+                                      for c in ch if (c.get("fix") or "").strip()])
+            v.pop("changes")
+        return v
 
-def ollama_schema(include_scores: bool, include_prompt: bool) -> dict:
-    """Schema for constrained decoding. Scores live inside each analysis entry (one pass, no duplicated rationale)."""
-    s = ReviewReport.model_json_schema()
-    props = s["properties"]
-    props.pop("scores", None)
-    defs = s.get("$defs", {})
-    da = defs["DimensionAnalysis"]
-    # Evidence lives in the quoted notes; a per-dimension quote repeated it and cost ~a third of the output tokens.
-    da["properties"].pop("quote", None)
-    if include_scores:
-        da["properties"]["score"] = {"type": "integer", "minimum": 1, "maximum": 5}
-        da["required"] = ["dimension", "assessment", "score"]
-    else:
-        da["properties"].pop("score", None)
-        da["required"] = ["dimension", "assessment"]
-    lc = defs["LineComment"]
-    lc["required"] = ["quote", "observation", "effect", "priority", "suggestion", "question"]
-    if not include_prompt:
-        props.pop("prompt_analysis", None)
-    s["required"] = ["verdict", "readiness", "strengths", "weaknesses", "analyses", "line_comments", "corrections", "recommendations"] + \
-        (["prompt_analysis"] if include_prompt else [])
-    return s
+
+STR = {"type": "string"}
+PRIORITY = {"type": "string", "enum": ["critical", "important", "optional"]}
+
+
+def _items(low: int, high: int, **fields) -> dict:
+    return {"type": "array", "minItems": low, "maxItems": high,
+            "items": {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}}
+
+
+def ollama_schema(mode: dict, include_prompt: bool, has_sources: bool = True) -> dict:
+    """The shape the model must write (constrained decoding). ReviewReport above is what the rest of the app reads.
+
+    The order is deliberate, because a model writes left to right:
+    - it copies the passage first and comments on it second, so the comment is about real words;
+    - the most serious problems come first, because notes are shown to the student as they are written;
+    - it works through every note before it judges readiness and writes the verdict, so the summary follows from them.
+    Limits and required fields are part of the shape, so nothing depends on the model counting."""
+    change = {"quote": STR, "problem": STR, "priority": PRIORITY, "fix": STR}
+    if has_sources:
+        change["source_ids"] = {"type": "array", "maxItems": 3, "items": STR}
+    props: dict = {"changes": _items(1, 4, **change)}
+    if mode["line_comments"][1]:
+        props["line_comments"] = _items(0, mode["line_comments"][1], quote=STR, observation=STR, effect=STR, suggestion=STR, question=STR, priority=PRIORITY)
+    if mode["corrections"][1]:
+        props["corrections"] = _items(0, mode["corrections"][1], quote=STR, corrected=STR, explanation=STR)
+    props["strengths"] = _items(1, 3, quote=STR, point=STR)
+    if include_prompt:
+        props["prompt_analysis"] = {
+            "type": "object", "required": ["central_question", "requirements", "incomplete_answer_would_miss"], "additionalProperties": False,
+            "properties": {"central_question": STR,
+                           "requirements": _items(1, 6, requirement=STR, evidence_quote=STR, addressed={"type": "string", "enum": ["yes", "partly", "no"]}),
+                           "incomplete_answer_would_miss": STR}}
+        props["needs_verification"] = {"type": "array", "maxItems": 5, "items": STR}
+    props["readiness"] = {"type": "object", "required": ["explanation", "level"], "additionalProperties": False,
+                          "properties": {"explanation": STR, "level": {"type": "string", "enum": ["not_ready", "needs_revision", "nearly_ready", "ready"]}}}
+    props["verdict"] = STR
+    one = {"assessment": STR} | ({"score": {"type": "integer", "minimum": 1, "maximum": 5}} if mode.get("scores") else {})
+    props["analyses"] = {"type": "object", "required": list(mode["dims"]), "additionalProperties": False,
+                         "properties": {d: {"type": "object", "properties": one, "required": list(one), "additionalProperties": False} for d in mode["dims"]}}
+    return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}

@@ -3,7 +3,8 @@
 One server runs everything: the website, the API, PostgreSQL, the language model, and automatic HTTPS. Nothing runs on your own computer, and no AI service is billed.
 
 ## What the server needs
-- Ubuntu 24.04 or Debian 12, **8 GB of memory**, 4 CPU cores and 40 GB of disk. Reviews take minutes on CPU, so more or faster cores shorten the wait.
+- Ubuntu 24.04 or Debian 12, **16 GB of memory**, 4 CPU cores and 40 GB of disk. With 8 GB the installer picks a smaller language model, whose notes are more generic.
+- A graphics card is optional, and it is what makes complete reviews fast (see [Growing](#growing)).
 - Ports 80 and 443 open.
 - A domain is optional at first. Without one, the installer uses a free `sslip.io` address made from the server's IP, with working HTTPS. The Play Store needs a real domain (see below).
 
@@ -16,7 +17,7 @@ git clone https://github.com/kalebdida/marginai && cd marginai
 sudo ./deploy/install.sh yourdomain.com you@example.com     # or "" instead of the domain to use sslip.io
 ```
 
-It installs Docker, adds 4 GB of swap if the server has less than 12 GB of memory and none yet, writes `.env` with random secrets (readable only by root), starts everything, downloads the models (about 4 GB), schedules a nightly backup, and checks that the site answers over HTTPS before it says so. At the end it prints the owner's sign-in. Change that password in **Settings**.
+It installs Docker, adds 4 GB of swap if the server has less than 12 GB of memory and none yet, writes `.env` with random secrets (readable only by root), starts everything, downloads the models (about 6 GB), schedules a nightly backup, and checks that the site answers over HTTPS before it says so. At the end it prints the owner's sign-in. Change that password in **Settings**.
 
 The email you give becomes the owner account **and** the contact address on the public privacy page. To show a different address, change `MARGIN_CONTACT_EMAIL` in `.env` and run the installer again.
 
@@ -32,6 +33,11 @@ docker compose exec -T db pg_restore -U margin -d margin --clean --if-exists < b
 docker compose restart app
 ```
 
+## Moving what MARGIN has learned
+Books, articles, accepted essays and the lessons read from them can be carried to another server in one file, so nothing has to be read twice. In **Admin → Send files**, press **Save everything**, then drop the `.margin` file into the same page on the other server. Its search index is rebuilt there, which takes a minute or two per book. Loading the same file twice changes nothing. Collections over 90 MB are saved in several parts.
+
+The file contains the original texts, so keep it private. From the command line, inside the `app` container: `python -m app.services.library save FOLDER` and `python -m app.services.library load FILE`.
+
 ## What runs
 | Container | Job |
 |---|---|
@@ -45,7 +51,7 @@ Production mode enforces a strong secret, uses secure cookies and turns off `/ap
 **A database elsewhere.** To use a hosted PostgreSQL 15+ that has the pgvector extension (Supabase, Neon, RDS and others offer it), set `MARGIN_DATABASE_URL` in `.env`. Check two things first: student essays would then be stored by that company, so the privacy page has to say so, and `deploy/backup.sh` only covers the built-in database. This setup hasn't been tested against a hosted provider.
 
 ## Growing
-- **Slow reviews** are the first limit you will meet: one review at a time, minutes each. Fix it by setting `MARGIN_OLLAMA_URL` in `.env` to a machine with a GPU and raising the review concurrency in Admin → Settings.
+- **Several students at once** is the first limit you will meet: one review runs at a time, and the others wait in line. A server with a graphics card fixes that. Either run everything on it, or set `MARGIN_OLLAMA_URL` in `.env` to that machine and raise the review concurrency in Admin → Settings. Essays are then sent to that machine, so it must be yours and the connection private. This has not been tested yet.
 - **Run one `app` container.** The review queue and the reading worker live inside it. Running several needs a shared queue first.
 - **Rate limits** are kept in that process's memory.
 

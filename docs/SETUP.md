@@ -21,7 +21,7 @@ Hardware: 16 GB RAM is recommended. A GPU is not needed. On a 4-core laptop CPU,
 `./start.sh` downloads these automatically. To do it yourself, for example on a metered connection:
 
 ```bash
-ollama pull qwen3:4b            # review model, ~2.5 GB (default)
+ollama pull gemma4:e4b-it-qat   # review model, ~6 GB (default; with less than 16 GB of memory use gemma4:e2b-it-qat)
 ollama pull nomic-embed-text    # embeddings for the knowledge library, ~275 MB
 ollama pull qwen3:1.7b          # optional, ~1.4 GB: faster, proofreading and grammar only (see MODELS.md)
 ```
@@ -55,7 +55,7 @@ Different ports: `MARGIN_API_PORT=8001 MARGIN_WEB_PORT=3001 ./start.sh`. The fro
 
 ## 4. Stop
 
-Press **Ctrl+C** in the terminal running `start.sh`. This stops the backend and frontend. Ollama keeps running, because other apps may use it; run `ollama stop qwen3:4b` to free the model's memory straight away. Otherwise it unloads 30 minutes after its last use (`MARGIN_LLM_KEEP_ALIVE`).
+Press **Ctrl+C** in the terminal running `start.sh`. This stops the backend and frontend. Ollama keeps running, because other apps may use it; run `ollama stop gemma4:e4b-it-qat` to free the model's memory straight away. Otherwise it unloads 30 minutes after its last use (`MARGIN_LLM_KEEP_ALIVE`).
 
 If a review was running when the server stopped, it is marked "interrupted" on the next start. It doesn't count against the quota and can be run again. The essay itself is never affected.
 
@@ -78,8 +78,8 @@ If a review was running when the server stopped, it is marked "interrupted" on t
 | `MARGIN_VECTOR_BACKEND` | `auto` | `auto` picks pgvector on PostgreSQL and Chroma on SQLite. Also `pgvector`, `chroma`, `numpy`. |
 | `MARGIN_CORS_ORIGINS` | `http://localhost:3000` | Only needed if the API is called from another origin |
 | `MARGIN_OLLAMA_URL` | `http://127.0.0.1:11434` | Where Ollama listens |
-| `MARGIN_LLM_MODEL` | `qwen3:4b` | Default review model (admins can switch it in the app) |
-| `MARGIN_LLM_NUM_CTX` | `8192` | Context window. It is raised automatically for very long essays. |
+| `MARGIN_LLM_MODEL` | `gemma4:e4b-it-qat` | Default review model (admins can switch it in the app) |
+| `MARGIN_LLM_NUM_CTX` | `12288` | Context window. It is raised automatically for very long essays. |
 | `MARGIN_LLM_MAX_OUTPUT_TOKENS` | `3072` | Upper bound on a report's length |
 | `MARGIN_LLM_TIMEOUT_SECONDS` | `900` | How long to wait for Ollama before giving up |
 | `MARGIN_LLM_KEEP_ALIVE` | `30m` | How long the model stays loaded after a review |
@@ -112,9 +112,9 @@ Essay text is not written to these logs. Request logs contain URLs, which carry 
 | `Port 8000 is already in use` | Another program, or an old MARGIN process, is using it. Stop it (`lsof -i :8000`) or set `MARGIN_API_PORT`. |
 | `Cannot connect to the database` | Check `MARGIN_DATABASE_URL`, and that PostgreSQL is running and reachable. |
 | `Ollama is installed but not responding` | Run `ollama serve` in another terminal, or open the Ollama app. Then try the review again. |
-| A review fails with "Model 'qwen3:4b' is not installed" | `ollama pull qwen3:4b` |
-| A review fails with "didn't produce a valid report after two attempts" | The model's output failed validation twice. Nothing was saved, and the review isn't counted against the quota. Run it again. If it keeps happening with `qwen3:1.7b`, switch back to `qwen3:4b` (Admin → Models). |
+| A review fails with "Model 'gemma4:e4b-it-qat' is not installed" | `ollama pull gemma4:e4b-it-qat` |
+| A review fails with "didn't produce a valid report after two attempts" | The model's output failed validation twice. Nothing was saved, and the review isn't counted against the quota. Run it again. If it keeps happening with `qwen3:1.7b`, switch back to `gemma4:e4b-it-qat` (Admin → Models). |
 | Reviews are very slow | Make sure only one review runs at a time and no other heavy program is using the CPU. The first review after a restart also loads the model (10–60 s). See PERFORMANCE.md. |
-| The machine runs out of memory | If you start Ollama yourself, start it with `LLAMA_ARG_CACHE_RAM=0 ollama serve`. Otherwise it keeps up to 8 GB of past prompts in memory. (`start.sh` and the server setup already do this.) You can also use `qwen3:1.7b` for proofreading and grammar, or close other apps. qwen3:4b needs about 4–5 GB while it is loaded. |
+| The machine runs out of memory | If you start Ollama yourself, start it with `OLLAMA_NUM_PARALLEL=2 LLAMA_ARG_CACHE_RAM=0 LLAMA_ARG_SPEC_TYPE=ngram-cache ollama serve`. Otherwise it keeps up to 8 GB of past prompts in memory. (`start.sh` and the server setup already do this.) You can also use `qwen3:1.7b` for proofreading and grammar, or close other apps. gemma4:e4b-it-qat needs about 4–5 GB while it is loaded. |
 | `Frontend build failed` | Read `backend/data/logs/frontend-build.log`. Delete `frontend/.next` and retry. |
 | `--check` says "Database migrations pending" | Run `./start.sh`, which applies them, or `cd backend && .venv/bin/alembic upgrade head`. |

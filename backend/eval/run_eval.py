@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
-from app.analysis.engine import GENERIC_QUESTION, TEMPLATE_QUESTION_RE, VAGUE_RE, run_review
+from app.analysis.engine import FALLBACK_QUESTION_RE, TEMPLATE_QUESTION_RE, VAGUE_RE, run_review
 from app.analysis.modes import MODES
 from app.analysis.grounding import adds_unsupported_detail, content_words, invented_names, invented_referents, strip_invented_examples, vocab
 from app.config import get_settings
@@ -214,7 +214,7 @@ def score(fx: dict, out: dict) -> dict:
         q = re.sub(r"\W+", " ", (c.get("question") or "").lower()).strip()
         ok_q = bool(q) and q not in seen_q and not TEMPLATE_QUESTION_RE.search(c.get("question") or "")
         seen_q.add(q)
-        qs_ok.append(ok_q and c.get("question") != GENERIC_QUESTION)
+        qs_ok.append(ok_q and not FALLBACK_QUESTION_RE.search(c.get("question") or ""))
     act = [bool(c.get("suggestion")) or ok_q for c, ok_q in zip(lcs, qs_ok)] + \
           [bool(re.search(r"\bP\d+\b", x["action"]) or re.search(r"['\"“‘][^'\"”’]{6,}['\"”’]", x["action"])) for x in recs]
     dims["actionability"] = {"score": round(sum(act) / len(act), 2) if act else 0.0, "detail": f"{sum(act)}/{len(act)} notes give a rewrite/question or point to a paragraph"}
@@ -238,14 +238,15 @@ def summarise(runs: list[dict], model: str) -> dict:
     qv = sum(x["validation"]["quotes_verified"] for x in ok)
     return {"model": model, "date": datetime.now(timezone.utc).isoformat(timespec="minutes"), "fixtures": len(runs), "completed": len(ok),
             "overall": round(sum(x["scores"]["overall"] for x in ok) / len(ok), 3) if ok else None, "by_dimension": by_dim,
-            "quote_accuracy": round(qv / qc, 3) if qc else None, "mean_seconds": round(sum(x["seconds"] for x in ok) / len(ok)) if ok else None}
+            "quote_accuracy": round(qv / qc, 3) if qc else None, "mean_seconds": round(sum(x["seconds"] for x in ok) / len(ok)) if ok else None,
+            "mean_first_note_seconds": round(sum(fn) / len(fn), 1) if (fn := [x["first_note_seconds"] for x in ok if x.get("first_note_seconds")]) else None}
 
 
 def print_run(x: dict):
     if not x.get("scores"):
         print(f"[{x['fixture']}] {x['mode']}: FAILED in {x['seconds']}s — {x.get('error')}")
         return
-    print(f"[{x['fixture']}] {x['mode']}: overall {x['scores']['overall']} in {x['seconds']}s")
+    print(f"[{x['fixture']}] {x['mode']}: overall {x['scores']['overall']} in {x['seconds']}s" + (f", first note at {x['first_note_seconds']}s" if x.get("first_note_seconds") else ""))
     for d in DIMENSIONS:
         dd = x["scores"]["dimensions"][d]
         print(f"   {d:22s} {'  n/a' if dd['score'] is None else f'{dd['score']:5.2f}'}  {dd['detail'][:150]}")
@@ -270,18 +271,15 @@ async def main():
         data = json.loads(Path(a.rescore).read_text())
         for x in data["runs"]:
             if x.get("output") and a.revalidate:
-                from app.analysis.engine import validate_report
+                from app.analysis.engine import finish
                 from app.analysis.schema import ReviewReport
                 f = fixtures[x["fixture"]]
                 ctx = " ".join(filter(None, [f.get("prompt", ""), f.get("institution", "")]))
                 kept_uncertain = x["output"]["result"].get("uncertain", [])
-                res, st = validate_report(ReviewReport.model_validate(x["output"]["result"]), f["text"],
-                                          {s["id"] for s in x.get("sources", [])}, context=ctx)
-                res["uncertain"] = kept_uncertain + res.get("uncertain", [])
-                from app.analysis.engine import add_rule_corrections, tidy_report
-                tidy_report(res, MODES[x["mode"]], st)
                 from app.analysis.text_stats import analyze
-                add_rule_corrections(res, f["text"], analyze(f["text"])["mechanics"], MODES[x["mode"]], st)
+                res, st = finish(ReviewReport.model_validate(x["output"]["result"]), f["text"], {s["id"] for s in x.get("sources", [])}, ctx,
+                                 MODES[x["mode"]], analyze(f["text"])["mechanics"])
+                res["uncertain"] = kept_uncertain + res.get("uncertain", [])
                 x["output"]["result"] = res
                 v = x["output"]["validation"]
                 for k, val in st.items():  # quote counts are the model's own; keep the original ones
@@ -331,8 +329,14 @@ async def main():
                                 prompt=fx.get("prompt", ""), intended_major="", context="", research_notes="")
         t0 = time.time()
         x = {"fixture": fid, "mode": mode}
+        first = []
+
+        async def live(notes):  # when a student would see the first note the model wrote
+            if not first and any(n.get("source") != "rule" for k in ("line_comments", "strengths", "weaknesses", "corrections") for n in notes.get(k) or []):
+                first.append(round(time.time() - t0, 1))
         try:
-            out = await run_review(essay=essay, text=fx["text"], mode=mode, model=a.model, retrieve=retrieve)
+            out = await run_review(essay=essay, text=fx["text"], mode=mode, model=a.model, retrieve=retrieve, live=live)
+            x["first_note_seconds"] = first[0] if first else None
             x |= {"scores": score(fx, out), "validation": out["validation"], "output": {"result": out["result"], "validation": out["validation"]},
                   "prompt_tokens": out["prompt_tokens"], "output_tokens": out["output_tokens"],
                   "rag": bool(retrieve), "sources": [{k: v for k, v in src.items() if k in ("id", "title", "section")} for src in out.get("sources", [])]}

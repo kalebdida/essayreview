@@ -17,7 +17,7 @@ export default function Privacy() {
 
       <H>Your essays</H>
       <p>Essays, drafts, application notes and reviews are stored in MARGIN&rsquo;s database on the server that runs this site. Other students can&rsquo;t see them, and the administration pages don&rsquo;t show them. As with any website, whoever operates the server and its database could technically reach the data stored there.</p>
-      <p>Reviews are written by an open-weight language model running on MARGIN&rsquo;s own server. <strong>Your essay is not sent to an outside AI company.</strong> It is never used to train a model, and it is never used in anyone else&rsquo;s review.</p>
+      <p>Reviews are written by an open-weight language model running on MARGIN&rsquo;s own server. <strong>Your essay is not sent to an outside AI company.</strong> It is never used to train a model, and it is never used in anyone else&rsquo;s review. When you open the review panel, the model reads your draft in advance so the review can start sooner; nothing is written or kept unless you ask for the review.</p>
 
       <H>Your account</H>
       <p>MARGIN keeps your name, email address, a one-way hash of your password, your preferences, and counts of the reviews you run. It uses one sign-in cookie. There are no ads, no trackers and no analytics from other companies. Error logs record what went wrong, with essay text removed.</p>

@@ -202,11 +202,26 @@ def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+WRAPPERS = {("'", "'"), ("‘", "’"), ('"', '"'), ("“", "”"), ("`", "`"), ("«", "»")}
+
+
+def unwrap(s: str) -> str:
+    """Remove one pair of quotation marks around the whole string. Some models write every quote as "'The drawer…'"."""
+    s = (s or "").strip()
+    return s[1:-1].strip() if len(s) > 2 and (s[0], s[-1]) in WRAPPERS else s
+
+
 def locate_quote(text: str, quote: str) -> tuple[int, int] | None:
     """Return exact offsets of quote in text, tolerating whitespace / curly-quote differences. None if not present."""
     if not quote or len(quote.strip()) < 3:
         return None
-    q = quote.strip().strip('"').strip("“”").strip()
+    return _find(text, quote.strip().strip('"').strip("“”").strip()) or \
+        (_find(text, unwrap(quote)) if unwrap(quote) != quote.strip() else None)
+
+
+def _find(text: str, q: str) -> tuple[int, int] | None:
+    if len(q) < 3:
+        return None
     i = text.find(q)
     if i >= 0:
         return i, i + len(q)
