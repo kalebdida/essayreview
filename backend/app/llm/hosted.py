@@ -8,7 +8,7 @@ import json
 import logging
 import re
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from functools import lru_cache
 
 import httpx
@@ -21,6 +21,8 @@ log = logging.getLogger("margin.hosted")
 RETRY_WAITS = (0.2, 1.0, 3.0, 8.0)  # a busy or restarting service, before any text has arrived; the second try goes to another copy of the model
 TEXT_EVERY = 0.35  # seconds between previews while text comes faster than it can be read
 READ_EVERY = 0.2  # seconds a stream is left alone once it has been read up to its end. Word by word, the five parts of one review would keep a small server busy all the time
+SLOW_START = 2.5  # seconds without a word. Half a second is normal; now and then a request waits 20 seconds for a copy of the model that is just being started
+MOST_COPIES = 3
 STUCK = 40  # blanks in a row: a model held to a form sometimes wants to go on where the form ends, and then writes blanks up to its limit
 EMBED_CHARS = 90_000  # per request; Cloudflare takes at most 60,000 tokens at once
 # How to ask for an answer that follows a JSON schema, best first. A service that refuses one way is asked the next way, and that is remembered.
@@ -187,7 +189,41 @@ class HostedProvider:
         return body if way == "whole" else body | {"stream": True, "stream_options": {"include_usage": True}}
 
     async def generate(self, system, user, *, model=None, json_schema=None, options=None, cancel_event=None, on_progress=None, on_text=None) -> LLMResult:
-        s, opts = get_settings(), options or {}
+        """When somebody is waiting for every word (`on_text`) and none has come after SLOW_START seconds, another copy of the model is asked as well.
+        The one that begins first writes the answer; the others are stopped."""
+        race, tries = _Race(), {}
+
+        def ask(copy: dict):
+            a = _Answer(race, cancel_event, on_progress, on_text)
+            t = asyncio.ensure_future(self._answer(system, user, model, json_schema, options or {}, a, copy))
+            t.add_done_callback(lambda t: (race.news.set(), t.cancelled() or t.exception()))
+            tries[t] = a
+        ask(_copy_for(system) if get_settings().hosted_service == "cloudflare" else {})
+        try:
+            while on_text is not None and WAYS[self._way] == "stream" and len(tries) < MOST_COPIES:
+                with suppress(TimeoutError):
+                    await asyncio.wait_for(race.news.wait(), SLOW_START)
+                if race.news.is_set():
+                    break
+                ask({})
+            left, trouble = set(tries), None
+            while left:
+                done, left = await asyncio.wait(left, return_when=asyncio.FIRST_COMPLETED)
+                for t in done:
+                    e = t.exception()  # if the review was cancelled, this line says so
+                    if e is None:
+                        t.result().raw["copies"] = len(tries) if len(tries) > 1 else 0
+                        return t.result()
+                    if race.leader is tries[t] or not isinstance(e, (_Beaten, LLMUnavailable)):
+                        raise e
+                    trouble = trouble or e
+            raise trouble
+        finally:
+            for t in tries:
+                t.cancel()
+
+    async def _answer(self, system, user, model, json_schema, opts: dict, a: "_Answer", copy: dict) -> LLMResult:
+        s = get_settings()
         if s.hosted_problem:
             raise LLMUnavailable("Reviews aren't switched on yet: the AI that writes them still has to be connected. Your essay is saved.")
         model = model or s.hosted_model
@@ -196,9 +232,6 @@ class HostedProvider:
         guess_in = _tokens(len(system) + len(user) + len(json.dumps(json_schema or "")))
         held = guess_in * p_in + most * p_out
         booked = await (budget.reserve_together(held) if _at_home() else asyncio.to_thread(budget.reserve, held))
-        t0 = time.monotonic()
-        a = _Answer(cancel_event, on_progress, on_text)
-        copy = _copy_for(system) if s.hosted_service == "cloudflare" else {}
         try:
             for n in range(self._way if json_schema else 0, len(WAYS) if json_schema else 1):
                 body = self._body(WAYS[n], system, user, model, most, temperature, json_schema)
@@ -221,8 +254,8 @@ class HostedProvider:
             log.warning("the model wrote only blanks after %d characters; keeping what was finished", len(text.rstrip()))
             text = json.dumps(finished_part(text), ensure_ascii=False)
         if a.first and a.streamed:
-            raw |= {"prompt_eval_duration": (a.first - t0) * 1e9, "eval_duration": max(1e-3, done - a.first) * 1e9}
-        return LLMResult(text=text, model=model, prompt_tokens=i, output_tokens=o, duration_ms=int((done - t0) * 1000), raw=raw)
+            raw |= {"prompt_eval_duration": (a.first - a.race.began) * 1e9, "eval_duration": max(1e-3, done - a.first) * 1e9}
+        return LLMResult(text=text, model=model, prompt_tokens=i, output_tokens=o, duration_ms=int((done - a.race.began) * 1000), raw=raw)
 
     async def _ask(self, body: dict, a: "_Answer", copy: dict) -> None:
         global _allowance_used_on
@@ -230,14 +263,16 @@ class HostedProvider:
         for wait in (*RETRY_WAITS, None):
             try:
                 async with _http() as c:
+                    a.sent = True
                     async with c.stream("POST", f"{self.base_url}/chat/completions", json=body, headers=headers) as r:
                         if r.status_code >= 400:
+                            a.sent = False
                             refused = _refusal(r.status_code, (await r.aread()).decode(errors="ignore"))
                             if refused:
                                 raise refused
                             a.turned_away += 1
                             raise httpx.TransportError(f"status {r.status_code}")
-                        a.sent, _allowance_used_on = True, ""
+                        _allowance_used_on = ""
                         if not body.get("stream") or "json" in r.headers.get("content-type", ""):  # one whole answer, asked for or not
                             await a.take_whole(json.loads(await r.aread()))
                         else:
@@ -257,6 +292,7 @@ class HostedProvider:
                     raise _NotLikeThis("The AI service sent an empty answer. Please try again.")
                 return
             except httpx.TransportError as e:
+                a.sent = bool(a.text)
                 if a.text or wait is None:
                     raise LLMUnavailable("The AI service is busy or stopped while it was answering. Please try again in a minute.") from e
                 headers = self.headers  # that copy of the model may be the busy one
@@ -266,13 +302,30 @@ class HostedProvider:
         return await asyncio.to_thread(embed_hosted, texts, model)
 
 
+class _Beaten(Exception):
+    """Another copy of the model began first."""
+
+
+class _Race:
+    def __init__(self):
+        self.began, self.leader = time.monotonic(), None
+        self.news = asyncio.Event()  # one of them has begun, or ended without a word
+
+    def begins(self, a: "_Answer") -> None:
+        if self.leader is None:
+            self.leader = a
+            self.news.set()
+        elif self.leader is not a:
+            raise _Beaten
+
+
 class _Answer:
     """What has arrived so far, and who wants to hear about it."""
 
-    def __init__(self, cancel_event, on_progress, on_text):
-        self.cancel_event, self.on_progress, self.on_text = cancel_event, on_progress, on_text
+    def __init__(self, race: _Race, cancel_event, on_progress, on_text):
+        self.race, self.cancel_event, self.on_progress, self.on_text = race, cancel_event, on_progress, on_text
         self.parts, self.usage, self.why = [], {}, None
-        self.sent = self.streamed = self.ended = False
+        self.sent = self.streamed = self.ended = False  # sent: it may cost something, even if nobody waits for it any more
         self.first, self.told, self.blanks, self.turned_away = None, 0.0, 0, 0
 
     @property
@@ -295,6 +348,7 @@ class _Answer:
             raise asyncio.CancelledError("Review cancelled")
 
     async def take_whole(self, answer: dict) -> None:
+        self.race.begins(self)
         answer = answer.get("result") or answer  # Cloudflare's own form wraps it once more
         self.usage, self.ended = answer.get("usage") or {}, True
         for ch in (answer.get("choices") or [])[:1]:
@@ -327,6 +381,7 @@ class _Answer:
             piece = _content(ch.get("delta") or {})
             if not piece:
                 continue
+            self.race.begins(self)
             self.first, self.streamed = self.first or time.monotonic(), True
             self.parts.append(piece)
             self.blanks = self.blanks + len(piece) if piece.isspace() else len(piece) - len(piece.rstrip())

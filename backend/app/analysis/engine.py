@@ -57,7 +57,7 @@ def _call_timing(res) -> dict:
     ns = lambda k: int(raw[k] / 1e6) if raw.get(k) is not None else None  # noqa: E731
     return {"wall_ms": res.duration_ms, "load_ms": ns("load_duration"), "prompt_eval_ms": ns("prompt_eval_duration"),
             "generation_ms": ns("eval_duration"), "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens, "ended": raw.get("done_reason"),
-            **({"turned_away": raw["turned_away"]} if raw.get("turned_away") else {})}
+            **{k: raw[k] for k in ("turned_away", "copies") if raw.get(k)}}
 
 
 def _extract_json(raw: str) -> dict:

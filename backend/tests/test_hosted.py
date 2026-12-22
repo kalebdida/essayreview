@@ -19,6 +19,7 @@ class Service(BaseHTTPRequestHandler):
     """Speaks the part of the OpenAI-compatible API that MARGIN uses."""
     seen: list = []
     script: list = []  # status codes to answer with first, or (code, body)
+    silent: list = []  # seconds to wait before a word, for the first requests
     refuses = staticmethod(lambda body: False)  # forms of request this service answers with 400
     answer = '{"ok": true, "word": "margin"}'
     usage = {"prompt_tokens": 1000, "completion_tokens": 100}
@@ -53,6 +54,7 @@ class Service(BaseHTTPRequestHandler):
                 return self._json(says, code)
         if Service.refuses(body):
             return self._json({"error": {"message": "secret request text"}}, 400)
+        time.sleep(Service.silent.pop(0) if Service.silent else 0)
         if self.path.endswith("/embeddings"):
             rows = [{"index": i, "embedding": [float(len(t)), 1.0]} for i, t in enumerate(body["input"])]
             return self._json({"data": rows[::-1], "usage": {"prompt_tokens": 50}})
@@ -568,3 +570,57 @@ def test_a_part_stopped_while_it_is_being_booked_gives_its_share_back(cloudflare
         await asyncio.sleep(0.1)
     _website(stop_one)
     assert len(Service.seen) == 1 and _booked()[3] == pytest.approx(0, abs=1e-12)
+
+
+def test_another_copy_is_asked_when_the_first_one_stays_silent(cloudflare, monkeypatch):
+    """Seen on 2026-12-22: two of five parts waited 20 seconds for their first word, the others half a second."""
+    monkeypatch.setattr(hosted_mod, "SLOW_START", 0.1)
+    monkeypatch.setattr(hosted_mod, "TEXT_EVERY", 0)
+    monkeypatch.setattr(Service, "silent", [1.5, 1.5])  # the second one can be slow as well
+    heard = []
+
+    async def on_text(t):
+        heard.append(t)
+    t = time.monotonic()
+
+    async def one():
+        r = await HostedProvider().generate("system", "essay", options={"num_predict": 200}, on_text=on_text)
+        return r, time.monotonic() - t
+    r, took = asyncio.run(one())
+    assert json.loads(r.text)["ok"] and took < 1 and r.raw["copies"] == 3 and 200 <= r.duration_ms < 1000 and r.raw["prompt_eval_duration"] >= 2e8
+    assert len(Service.seen) == 3 and heard and all(r.text.startswith(h) for h in heard)
+    usd, i, o, held = _booked()  # what the silent ones were given to read is counted too, in case the service counts it
+    assert held == pytest.approx(0, abs=1e-12) and 1000 < i < 1050 and o == 100
+    monkeypatch.setattr(Service, "silent", [0.3])
+    ask()
+    assert len(Service.seen) == 4  # work in the background can wait
+
+
+def test_the_first_copy_goes_on_when_a_second_one_cannot_be_paid(cloudflare, monkeypatch):
+    monkeypatch.setattr(hosted_mod, "SLOW_START", 0.1)
+    monkeypatch.setattr(Service, "silent", [0.4])
+    calls, reserve = [], budget.reserve
+
+    def only_once(usd):  # and then it isn't tried a third time
+        calls.append(usd)
+        if len(calls) > 1:
+            raise LLMUnavailable("used up")
+        return reserve(usd)
+    monkeypatch.setattr(budget, "reserve", only_once)
+
+    async def on_text(t):
+        pass
+    r = asyncio.run(HostedProvider().generate("system", "essay", options={"num_predict": 200}, on_text=on_text))
+    assert json.loads(r.text)["ok"] and len(calls) == 2 and len(Service.seen) == 1 and _booked()[3] == pytest.approx(0, abs=1e-12)
+
+
+def test_when_both_copies_fail_the_student_reads_why(cloudflare, monkeypatch):
+    monkeypatch.setattr(hosted_mod, "SLOW_START", 0.05)
+    monkeypatch.setattr(hosted_mod, "RETRY_WAITS", (0.1,))
+    monkeypatch.setattr(Service, "script", [500] * 9)
+
+    async def on_text(t):
+        pass
+    with pytest.raises(LLMUnavailable, match="busy or stopped"):
+        asyncio.run(HostedProvider().generate("system", "essay", options={"num_predict": 200}, on_text=on_text))
+    assert _booked()[0] == 0 and _booked()[3] == pytest.approx(0, abs=1e-12)  # nothing was answered, so nothing is counted
