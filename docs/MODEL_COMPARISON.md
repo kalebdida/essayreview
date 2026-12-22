@@ -14,7 +14,7 @@ The same machine, essays and scorer as below, with the engine as it was on that 
 
 The essay sets differ, so only the first and last columns compare like with like; the qwen3 figure also used a longer report, so part of the gain is the engine. With the library, the four essays scored 1.00 for grounding and 0.94 for accuracy, but 0.57 for specificity, which is still the weakest point. granite4:7b-a1b-h was tried as well and dropped early.
 
-Files: `evals/gemma4_e4b-v7.json`, `gemma4_e4b-v9-with-library-subset.json`, `gemma4_e2b-v6-subset.json`, `lfm2.5_8b-v7-subset.json`.
+Files: `evals/gemma4_e4b-v7.json`, `gemma4_e4b-v9-with-library-subset.json`, `gemma4_e2b-v6-subset.json`, `lfm2.5_8b-v7-subset.json`. A last run on the final prompts (`gemma4_e4b-v10-with-library-subset.json`, 2 essays) scored 0.86 in 156 s.
 
 ## December 21: qwen3, phi4-mini, granite3.3
 

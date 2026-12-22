@@ -144,8 +144,8 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **170 passed, 1 skipped** (30 s) | The skipped test needs PostgreSQL |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **171 passed** (35 s) | Run in parallel with the other |
+| Backend, fast, SQLite | **174 passed, 1 skipped** (30 s) | The skipped test needs PostgreSQL |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **175 passed** (35 s) | Run in parallel with the other |
 | Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.9 min) | Real local model for one reading and one review, with other work on the same processor |
 
 ## Test results (2026-12-21)
