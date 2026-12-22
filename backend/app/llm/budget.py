@@ -91,6 +91,12 @@ def status() -> dict:
     return out
 
 
+def plenty() -> bool:
+    """Most of the day's and the month's amount is still there, so a review may cost a third more to be finished sooner."""
+    s = status()
+    return s["spent_usd"] < 0.7 * s["limit_usd"] and (not s["today"] or s["today"]["share_used"] < 0.7)
+
+
 def release_stale() -> None:
     """At start-up: a call that was under way when the server stopped can't be measured any more, so what was set aside for it counts as spent."""
     with engine.begin() as c:

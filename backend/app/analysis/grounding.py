@@ -56,6 +56,17 @@ def vocab(text: str) -> set[str]:
     return {_stem(w) for w in WORD_RE.findall(text or "")}
 
 
+def plain_words(text: str) -> str:
+    """The words alone, in lower case with one space around each: the form copied_run() looks through."""
+    return " " + " ".join(re.findall(r"[a-z0-9']+", text.lower().replace("’", "'"))) + " "
+
+
+def copied_run(text: str, source: str, n: int = 9) -> bool:
+    """Whether `n` words in a row are also in `source`, which has to be given as plain_words()."""
+    w = plain_words(text).split()
+    return any(f" {' '.join(w[i:i + n])} " in source for i in range(len(w) - n + 1))
+
+
 def content_words(text: str) -> list[str]:
     return [w for w in WORD_RE.findall(text or "") if len(w) >= 3 and w.lower() not in STOP]
 

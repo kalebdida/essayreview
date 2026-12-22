@@ -28,8 +28,8 @@ export default {
       const chat = pathname === "/ai/v1/chat/completions" && model === CHAT;
       if (!chat && !(pathname === "/ai/v1/embeddings" && model === EMBED)) return fail(404, 5007);
       // The raw answer is passed through unread: a free Worker has 10 ms of processor time per request.
-      // The header sends every review to the same copy of the model, which still remembers the instructions they all begin with: faster, and cheaper.
-      const r = await env.AI.run(model, chat ? body : { text: body.input }, { returnRawResponse: true, ...(chat && { extraHeaders: { "x-session-affinity": "margin" } }) });
+      const copy = request.headers.get("x-session-affinity");  // which copy of the model MARGIN would like: one that still remembers its instructions
+      const r = await env.AI.run(model, chat ? body : { text: body.input }, { returnRawResponse: true, ...(copy && { extraHeaders: { "x-session-affinity": copy } }) });
       return new Response(r.body, { status: r.status, headers: { "content-type": r.headers.get("content-type") || "application/json", "cache-control": "no-store" } });
     } catch (e) {
       const code = Number(/\b(\d{4}):/.exec(String(e && e.message))?.[1]) || 0;  // "3036: You have used up your daily free allocation…"

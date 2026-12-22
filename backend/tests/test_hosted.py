@@ -38,7 +38,8 @@ class Service(BaseHTTPRequestHandler):
             Service.seen.append((self.path, self.headers["Authorization"], None))
             if Service.script:
                 return self._json({"success": False, "errors": [{"code": 10000, "message": "Authentication error"}]}, Service.script.pop(0))
-            return self._json({"success": True, "result": [{"id": "0a1b", "name": "@cf/google/gemma-4-26b-a4b-it"}]})
+            both = {"gemma-4-26b-a4b-it": "@cf/google/gemma-4-26b-a4b-it", "bge-m3": "@cf/baai/bge-m3"}
+            return self._json({"success": True, "result": [{"id": "0a1b", "name": name} for word, name in both.items() if f"search={word}&" in self.path + "&"]})
         self._json({"data": [{"id": "google/gemma-4-26B-A4B-it", "metadata": {"pricing": {"input_tokens": 0.07, "output_tokens": 0.34}}}]})
 
     def do_POST(self):
@@ -73,7 +74,7 @@ class Service(BaseHTTPRequestHandler):
 def _use(monkeypatch, service: str, base: str = "", **more):
     s = get_settings()
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Service)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Thread(target=srv.serve_forever, args=(0.01,), daemon=True).start()
     known = {"ai_daily_budget_usd": 0.0, "hosted_extra": {}} | HOSTED_SERVICES[service]
     for k, v in (known | dict(llm_provider="hosted", hosted_service=service, hosted_api_key="k-123", ai_monthly_budget_usd=5.0,
                               hosted_url=f"http://127.0.0.1:{srv.server_port}{base}") | more).items():
@@ -233,6 +234,35 @@ def test_reviews_go_to_the_same_copy_of_the_model(cloudflare, monkeypatch):
     assert set(HostedProvider().headers) == {"Authorization"}
 
 
+def test_a_busy_copy_of_the_model_is_not_asked_twice(cloudflare, monkeypatch):
+    seen, whole = [], Service.do_POST
+
+    def note(self):
+        seen.append(self.headers["x-session-affinity"])
+        whole(self)
+    monkeypatch.setattr(Service, "do_POST", note)
+    Service.script = [503]
+    assert json.loads(ask().text)["ok"] and seen == ["margin", None]
+
+
+def test_a_report_is_written_in_two_halves_only_while_there_is_plenty_left(cloudflare, monkeypatch):
+    """That is faster but uses a third more, so the last part of a day or month goes to more students instead."""
+    p = HostedProvider()
+    assert p.two_at_once()
+    for spent, expected in ((0.6, True), (0.75, False)):
+        monkeypatch.setattr(budget, "_row", lambda c, period: (spent * (0.11 if len(period) > 7 else 0), 0, 1, 1, 1))
+        assert p.two_at_once() is expected
+    monkeypatch.setattr(budget, "_row", lambda c, period: (0.0 if len(period) > 7 else 0.75 * cloudflare.ai_monthly_budget_usd, 0, 1, 1, 1))
+    assert not p.two_at_once()
+
+
+def test_embeddings_are_booked_by_cloudflares_own_count(cloudflare, monkeypatch):
+    whole = Service._json
+    monkeypatch.setattr(Service, "_json", lambda self, d, code=200: whole(self, {"result": {"data": [[1.0], [2.0]], "meta": {"cost_metric_value_1": 37, "neurons": 0.04}}}, code))
+    assert embed_hosted(["a", "b"]) == [[1.0], [2.0]]
+    assert _booked() == (pytest.approx(0.04 * 0.011 / 1000), 37, 0, pytest.approx(0, abs=1e-12))
+
+
 def test_embeddings_come_back_in_order(hosted):
     assert [v[0] for v in embed_hosted(["a", "bbb", "cc"])] == [1, 3, 2]
     assert Service.seen[0][2]["model"] == "BAAI/bge-m3"
@@ -370,7 +400,8 @@ def test_a_local_installation_never_uses_the_hosted_model(client):
 
 def test_a_note_that_repeats_a_book_is_dropped():
     from app.analysis.engine import drop_borrowed
-    book = [{"text": "The best essays begin in the middle of a moment the writer still remembers clearly years later."}]
+    from app.analysis.grounding import plain_words
+    book = plain_words("The best essays begin in the middle of a moment the writer still remembers clearly years later.")
     out = {"weaknesses": [{"quote": "x", "point": "P1 should begin in the middle of a moment the writer still remembers clearly."}, {"quote": "y", "point": "P2 names no result."}]}
     stats = {}
     drop_borrowed(out, book, "My own essay text.", stats)

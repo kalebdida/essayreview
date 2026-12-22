@@ -7,8 +7,8 @@ import test from "node:test";
 const { default: worker } = await import("data:text/javascript;base64," + readFileSync(new URL("./cloudflare-worker.js", import.meta.url)).toString("base64"));
 const KEY = "k".repeat(48), CHAT = "@cf/google/gemma-4-26b-a4b-it", EMBED = "@cf/baai/bge-m3";
 const setup = (run) => ({ KEY_SHA256: createHash("sha256").update(KEY).digest("hex"), AI: { run, models: async () => [{ id: "1", name: CHAT, description: "…" }] } });
-const ask = (env, path, body, key = KEY) => worker.fetch(new Request("https://x.workers.dev" + path, {
-  method: body ? "POST" : "GET", headers: { authorization: `Bearer ${key}` }, body: body && JSON.stringify(body) }), env);
+const ask = (env, path, body, key = KEY, more = {}) => worker.fetch(new Request("https://x.workers.dev" + path, {
+  method: body ? "POST" : "GET", headers: { authorization: `Bearer ${key}`, ...more }, body: body && JSON.stringify(body) }), env);
 const never = () => { throw new Error("must not be called"); };
 
 test("nobody gets in without the key", async () => {
@@ -29,7 +29,7 @@ test("a streamed answer comes through piece by piece, with everything MARGIN ask
     got = { model, inputs, options };
     return new Response("data: {}\n\ndata: [DONE]\n\n", { headers: { "content-type": "text/event-stream", "x-internal": "1" } });
   });
-  const r = await ask(env, "/ai/v1/chat/completions", { model: CHAT, stream: true, messages: [], max_completion_tokens: 5 });
+  const r = await ask(env, "/ai/v1/chat/completions", { model: CHAT, stream: true, messages: [], max_completion_tokens: 5 }, KEY, { "x-session-affinity": "margin" });
   assert.equal(r.headers.get("content-type"), "text/event-stream");
   assert.equal(r.headers.get("x-internal"), null);
   assert.match(await r.text(), /DONE/);

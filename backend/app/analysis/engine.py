@@ -1,19 +1,22 @@
-"""Review engine: deterministic analysis + retrieval + one constrained local-LLM call + strict validation.
+"""Review engine: deterministic analysis + retrieval + one constrained model call (or two halves at once on a hosted model) + strict validation.
 
 Notes are validated and handed out while the model is still writing (see live.py); the finished report is validated as a whole."""
+import asyncio
 import json
 import re
 import time
+from functools import partial
 from types import SimpleNamespace
 
 from pydantic import ValidationError
 
 from ..llm.base import LLMUnavailable
 from ..llm.registry import get_provider
+from .grounding import copied_run, plain_words
 from .live import SHOWN, LiveNotes
 from .modes import MODES, SCORE_RUBRIC
-from .prompts import build_prompts
-from .schema import ReviewReport, ollama_schema, whole_person
+from .prompts import EVERYTHING, HALF, build_prompts
+from .schema import ReviewReport, halves, ollama_schema, whole_person
 from .signals import other_colleges
 from .text_stats import analyze, locate_quote, paragraphs, unwrap
 
@@ -67,14 +70,26 @@ def _extract_json(raw: str) -> dict:
         return json.loads(m.group())
 
 
-def _sanity(report: ReviewReport) -> None:
+BLANK = {"verdict": "", "readiness": {"level": "needs_revision", "explanation": ""}}
+
+
+def _sanity(report: ReviewReport, fields) -> None:
     """Reject degenerate output (e.g. an obeyed prompt-injection like a one-word verdict)."""
-    if len(report.verdict.split()) < 8:
+    if "verdict" in fields and len(report.verdict.split()) < 8:
         raise ReviewError("Verdict is too short to be a genuine review.")
-    if len(report.readiness.explanation.split()) < 5:
+    if "readiness" in fields and len(report.readiness.explanation.split()) < 5:
         raise ReviewError("Readiness explanation is missing.")
-    if not report.recommendations and not report.corrections and not report.line_comments:
+    if "changes" in fields and not report.recommendations and not report.corrections and not report.line_comments:
         raise ReviewError("The report contains no actionable feedback.")
+
+
+def _usable(res, fields) -> dict:
+    """The model's answer as data, or an error that says why it can't be used."""
+    if (getattr(res, "raw", None) or {}).get("done_reason") == "length":
+        raise ReviewError("the report was cut off at the output limit")
+    data = _extract_json(res.text)
+    _sanity(ReviewReport.model_validate(BLANK | data), fields)
+    return data
 
 
 VAGUE_RE = re.compile(r"\b(add (more )?(detail|depth|specifics|examples?)|more (specific|detail(ed)?|vivid|descriptive|engaging)|be (more )?specific|elaborate( on| further)?|expand (on )?(this|it)|show,? (don'?t|do not) tell|strengthen (this|it|the)|make (this|it) (more )?(engaging|compelling|interesting|stronger|better|clearer)|consider (revising|rephrasing|rewording|improving)|could be (improved|stronger|better|clearer)|needs? (work|improvement|polish)|good job|well done|nice (job|imagery|work)|great (job|work|essay)|lacks? (specificity|detail|depth|clarity|focus)|could benefit from|more specific details?|as per the principles|not fully earned|could be more (focused|polished|connected|earned)|(simple|plain|basic|straightforward|factual|direct) statement( of fact)?|lacks? (any |immediate |emotional |real )?(impact|punch|resonance|interest)|functional but)\b", re.I)
@@ -531,13 +546,14 @@ def expected_output_tokens(mode: dict) -> int:
     return 330 + (35 if whole_person(mode) else 0) + 60 * mode["line_comments"][1] + 15 * mode["corrections"][1] + 28 * len(mode["dims"])
 
 
-def _progress_reporter(progress, mode: dict, attempt: int):
+def _progress_reporter(progress, mode: dict):
     """Turn streamed-token counts into an honest progress line: tokens written, approximate share, time left."""
     est = expected_output_tokens(mode)
-    t0 = time.monotonic()
+    t0, written = time.monotonic(), {}
 
-    async def report(n: int):
-        elapsed = time.monotonic() - t0
+    async def report(half: int, attempt: int, n: int):
+        written[half] = n
+        n, elapsed = sum(written.values()), time.monotonic() - t0
         pct = min(95, int(100 * n / est))
         rate = n / elapsed if elapsed > 0 else 0
         left = max(0, (est - n) / rate) if rate else None
@@ -609,26 +625,25 @@ def sort_line_comments(result: dict, mode: dict, stats: dict) -> None:
     result["line_comments"] = keep
 
 
-def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mode: dict, mechanics: list[dict], library: list[dict] = ()) -> tuple[dict, dict]:
-    """Every check a report goes through, in order. Used for the finished report and for notes shown early."""
+def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mode: dict, mechanics: list[dict], books: str = "") -> tuple[dict, dict]:
+    """Every check a report goes through, in order. Used for the finished report and for notes shown early.
+    books: the passages the model was given, as plain_words()."""
     result, stats = validate_report(report, text, allowed, context)
     tidy_report(result, mode, stats)
     sort_line_comments(result, mode, stats)
     from .grounding import foreign_figure
-    drop_borrowed(result, library, text, stats)
+    drop_borrowed(result, books, text, stats)
     drop_notes(result, lambda v: foreign_figure(v, text), stats, "figures_dropped")
     add_rule_corrections(result, text, mechanics, mode, stats)
     _cap(result, mode, stats)
     return result, stats
 
 
-def drop_borrowed(result: dict, library: list[dict], text: str, stats: dict) -> None:
+def drop_borrowed(result: dict, books: str, text: str, stats: dict) -> None:
     """Remove notes that repeat nine or more words in a row from a book: the advice must be MARGIN's own, and a passage may be from someone else's essay."""
-    if not library:
-        return
-    from ..knowledge.read import copied_run
-    books = " \n ".join(r["text"] for r in library)
-    drop_notes(result, lambda v: copied_run(v, books) and not copied_run(v, text), stats, "borrowed_dropped")
+    if books.strip():
+        essay = plain_words(text)
+        drop_notes(result, lambda v: copied_run(v, books) and not copied_run(v, essay), stats, "borrowed_dropped")
 
 
 def drop_notes(result: dict, bad, stats: dict, counter: str) -> None:
@@ -725,6 +740,17 @@ async def read_ahead(*, essay, text: str, mode: str, model: str, retrieve=None) 
     await get_provider().generate(p.system, p.user, model=model, options=_context_options(p.system, p.user) | {"num_predict": 1})
 
 
+async def _together(*jobs):
+    """Run the jobs at the same time. When one fails or the review is cancelled, the others stop too: nobody waits or pays for them."""
+    tasks = [asyncio.ensure_future(j) for j in jobs]
+    try:
+        return await asyncio.gather(*tasks)
+    finally:
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
 async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, cancel_event=None, progress=None, live=None) -> dict:
     """progress: optional async callback(message). live: optional async callback(result so far), called as each verified note is finished."""
     if mode not in MODES:
@@ -739,48 +765,57 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     allowed = {r["id"] for r in refs} | {p["id"] for p in principles}
     context = " ".join(filter(None, [essay.prompt, essay.institution, getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
                                      getattr(essay, "research_notes", "")]))
-    mechanics = stats.get("mechanics", [])
+    mechanics, books = stats.get("mechanics", []), plain_words(" \n ".join(r["text"] for r in refs))
     if progress:
         await progress("Reading your essay")
     provider = get_provider()
-    options = _context_options(system, user)
+    notes = None
     if live:  # fixed-rule fixes (missing apostrophes, "alot") need no model, so they are there at once
-        blank = ReviewReport(verdict="", readiness={"level": "needs_revision", "explanation": ""})
-        first = finish(blank, text, allowed, context, m, mechanics)[0]
+        first = finish(ReviewReport.model_validate(BLANK), text, allowed, context, m, mechanics)[0]
         first = {k: first.get(k) or [] for k in SHOWN}
         if first["corrections"]:
             await live(first | {"partial": True})
-    last_err = None
+        notes = LiveNotes(live, lambda rep: finish(rep, text, allowed, context, m, mechanics, books)[0], text, first)
+    tell = _progress_reporter(progress, m) if progress else None
     calls = []
-    for attempt in range(2):
-        kw = {"on_progress": _progress_reporter(progress, m, attempt)} if progress else {}
-        if live:
-            if attempt:
-                await live(first | {"partial": True})  # the first answer was unusable, so its notes go too
-            kw["on_text"] = LiveNotes(live, lambda rep: finish(rep, text, allowed, context, m, mechanics, refs)[0], text, first)
-        res = await provider.generate(system, user, model=model, json_schema=schema, cancel_event=cancel_event,
-                                      options=options | ({"temperature": 0.1} if attempt else {}), **kw)
-        calls.append(_call_timing(res))
-        try:
-            if (getattr(res, "raw", None) or {}).get("done_reason") == "length":
-                raise ReviewError("the report was cut off at the output limit")
-            data = _extract_json(res.text)
-            report = ReviewReport.model_validate(data)
-            _sanity(report)
-            break
-        except (ReviewError, ValidationError, json.JSONDecodeError) as e:
-            last_err = e
+
+    async def write(user: str, schema: dict, half: int = 0) -> dict:
+        """One answer of the model, asked for a second time if it can't be used."""
+        for attempt in range(2):
+            kw = {"on_progress": partial(tell, half, attempt)} if tell else {}
+            if notes:
+                kw["on_text"] = partial(notes, half=half)
+            res = await provider.generate(system, user, model=model, json_schema=schema, cancel_event=cancel_event,
+                                          options=_context_options(system, user) | ({"temperature": 0.1} if attempt else {}), **kw)
+            calls.append(res)
+            try:
+                return _usable(res, schema["properties"])
+            except (ReviewError, ValidationError, json.JSONDecodeError) as e:
+                error = e
             if attempt == 0:
-                if "cut off" in str(e):
-                    user = user + "\nBe brief: use the minimum number of items and one sentence per field."
+                if "cut off" in str(error):
+                    user += "\nBe brief: use the minimum number of items and one sentence per field."
+                if notes:
+                    await notes.forget(half)
                 if progress:
                     await progress("The model's output didn't pass checks; retrying once")
-    else:
-        raise ReviewError("The model didn't produce a valid report after two attempts (" + _describe_error(last_err) +
+        raise ReviewError("The model didn't produce a valid report after two attempts (" + _describe_error(error) +
                           "). Nothing was saved as a result and this review isn't counted against your quota. Your essay is unchanged; you can run the review again.")
-    timings["llm_calls"] = calls
+
     t = time.perf_counter()
-    result, vstats = finish(report, text, allowed, context, m, mechanics, refs)
+    if await asyncio.to_thread(getattr(provider, "two_at_once", lambda: False)):
+        # The passages from books are for the half that gives the advice. The other half judges the draft itself, with the lessons at hand.
+        view = build_prompts(mode=mode, essay=essay, text=text, stats=stats, refs=[], principles=principles)[1]
+        shapes = halves(schema)
+        parts = await _together(*(write(u.removesuffix(EVERYTHING) + task, shape, n) for n, (u, task, shape) in enumerate(zip((user, view), HALF, shapes))))
+        report = {k: part[k] for part, shape in zip(parts, shapes) for k in shape["properties"] if k in part}
+    else:
+        report = await write(user, schema)
+    report = ReviewReport.model_validate(report)
+    timings["writing_ms"] = _ms(t)
+    timings["llm_calls"] = [_call_timing(res) for res in calls]
+    t = time.perf_counter()
+    result, vstats = finish(report, text, allowed, context, m, mechanics, books)
     timings["validation_ms"] = _ms(t)
     vstats["timings"] = timings
     if prep.retrieval_error:
@@ -795,7 +830,8 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         result.setdefault("needs_verification", []).append(f"Your essay mentions {name}, but it is set up for {essay.institution}. Check that you meant to name {name} here.")
     return {"result": result, "stats": stats, "validation": vstats,
             "sources": [{k: r[k] for k in r if k != "text"} | {"excerpt": r["text"][:300]} for r in refs] + principles,
-            "model": res.model, "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens, "duration_ms": res.duration_ms}
+            "model": calls[-1].model, "prompt_tokens": sum(c.prompt_tokens or 0 for c in calls), "output_tokens": sum(c.output_tokens or 0 for c in calls),
+            "duration_ms": timings["writing_ms"]}
 
 
 __all__ = ["run_review", "ReviewError", "LLMUnavailable", "validate_report", "is_generic"]

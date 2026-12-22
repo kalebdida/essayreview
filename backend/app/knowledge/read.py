@@ -10,7 +10,7 @@ import re
 
 from sqlalchemy import select
 
-from ..analysis.grounding import _names, _numbers, _stem, content_words
+from ..analysis.grounding import _names, _numbers, _stem, content_words, copied_run, plain_words
 from ..analysis.modes import DIMENSIONS
 from ..analysis.text_stats import locate_quote
 from ..llm.registry import active_model, get_provider
@@ -63,12 +63,6 @@ def next_passage(chunks: list[KnowledgeChunk]) -> list[KnowledgeChunk]:
     return out
 
 
-def copied_run(text: str, source: str, n: int = 9) -> bool:
-    norm = lambda t: re.findall(r"[a-z0-9']+", t.lower().replace("’", "'"))  # noqa: E731
-    w, src = norm(text), " " + " ".join(norm(source)) + " "
-    return any(f" {' '.join(w[i:i + n])} " in src for i in range(len(w) - n + 1))
-
-
 def check_card(card: dict, passage: str) -> tuple[str, str]:
     """('live' | 'draft' | 'drop', reason)"""
     name, problem, guidance, evidence = (re.sub(r"\s+", " ", str(card.get(k, ""))).strip() for k in ("name", "problem", "guidance", "evidence"))
@@ -80,7 +74,7 @@ def check_card(card: dict, passage: str) -> tuple[str, str]:
         return "drop", "too thin to be useful"
     if MECHANICS.search(own) or not card_category(card):
         return "drop", "a spelling, punctuation or usage rule"
-    if copied_run(advice, passage):
+    if copied_run(advice, plain_words(passage)):
         return "drop", "copies the source's wording"
     known = {_stem(w) for w in content_words(passage)}
     words = {_stem(w) for w in content_words(own)}

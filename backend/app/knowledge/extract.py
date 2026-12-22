@@ -100,7 +100,9 @@ def extract_pdf(data: bytes, use_ocr: bool = False, filetype: str = "pdf") -> Ex
             if still:
                 ex.warnings.append(f"{len(still)} of {doc.page_count} pages were blank or unreadable even with text recognition (pages: {_ranges(still)}).")
         else:
-            ex.warnings.append(f"{len(empty_pages)} of {doc.page_count} pages had no extractable text (pages: {_ranges(empty_pages)}). "
+            few = len(empty_pages) <= max(3, doc.page_count // 10)
+            ex.warnings.append(f"{len(empty_pages)} of {doc.page_count} pages have no text on them (pages {_ranges(empty_pages)}). Usually that is the cover, a blank page or a picture." if few else
+                               f"{len(empty_pages)} of {doc.page_count} pages had no extractable text (pages: {_ranges(empty_pages)}). "
                                + ("Enable OCR and reprocess to attempt recognition." if ocr_available() else "These may be scanned images; local OCR (tesseract) is not installed."))
     return ex
 

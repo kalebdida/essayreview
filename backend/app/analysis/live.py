@@ -72,20 +72,33 @@ def passage_in_hand(raw: str, text: str) -> dict | None:
 
 
 class LiveNotes:
-    """Publishes the verified notes each time another one is finished, and the passage being read in between."""
+    """Publishes the verified notes each time another one is finished, and the passage being read in between.
+    `half` says which half of the report a text belongs to when two are written at once."""
 
     def __init__(self, publish, check, text: str = "", notes: dict | None = None):
         self.publish, self.check, self.text = publish, check, text  # check(report) -> the validated result, as in the final report
         self.count, self.notes, self.focus = (0, False), notes or {k: [] for k in SHOWN}, None
+        self.halves: dict[int, tuple[dict, bool]] = {}  # its finished entries, and whether a problem still waits for its fix
+        self.places: dict[int, dict | None] = {}  # the passage it copied last
 
-    async def __call__(self, raw: str) -> None:
-        data, focus = finished_part(raw), passage_in_hand(raw, self.text)
-        started = started_change(raw)
-        count = (sum(len(data.get(k) or []) for k in (*SHOWN, "changes")), started is not None)
+    async def __call__(self, raw: str, half: int = 0) -> None:
+        data, started, place = finished_part(raw), started_change(raw), passage_in_hand(raw, self.text)
+        if started:
+            data["changes"] = [*(data.get("changes") or []), started]
+        self.halves[half] = data, started is not None
+        moved, self.places[half] = place != self.places.get(half), place
+        await self._show(place if moved else self.focus)
+
+    async def forget(self, half: int = 0) -> None:
+        """This half couldn't be used and is written again, so its notes go."""
+        self.halves.pop(half, None)
+        await self._show(None)
+
+    async def _show(self, focus: dict | None) -> None:
+        data = {k: v for entries, _ in self.halves.values() for k, v in entries.items()}
+        count = sum(len(data.get(k) or []) for k in (*SHOWN, "changes")), any(waiting for _, waiting in self.halves.values())
         if count != self.count:
             self.count = count
-            if started:
-                data["changes"] = [*(data.get("changes") or []), started]
             data = {k: data[k] for k in (*SHOWN, "changes") if data.get(k)} | {"verdict": "", "readiness": {"level": "needs_revision", "explanation": ""}}
             try:
                 result = self.check(ReviewReport.model_validate(data))

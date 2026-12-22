@@ -24,6 +24,20 @@ def _wait(client, sid, h):
     raise AssertionError("ingestion timed out")
 
 
+def test_a_cover_without_text_does_not_make_a_book_incomplete():
+    import fitz
+
+    from app.knowledge.extract import extract
+    for pages, blank, complete in ((20, 2, True), (20, 9, False)):
+        doc = fitz.open()
+        for i in range(pages):
+            p = doc.new_page()
+            if i >= blank:
+                p.insert_text((72, 110), f"Page {i + 1}: specific detail earns insight in personal essays.", fontsize=11)
+        said = " ".join(extract(doc.tobytes(), ".pdf").warnings)
+        assert f"{blank} of {pages} pages" in said and ("no extractable text" not in said) is complete
+
+
 def _pdf_bytes():
     import pymupdf
     doc = pymupdf.open()

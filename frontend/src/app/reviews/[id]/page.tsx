@@ -388,7 +388,7 @@ export default function ReviewReport() {
   const [comment, setComment] = React.useState("");
   const [sent, setSent] = React.useState(false);
 
-  React.useEffect(() => { if (r && ["queued", "running"].includes(r.status)) { const t = setTimeout(reload, r.status === "running" ? 1200 : 3000); return () => clearTimeout(t); } }, [r, reload]);
+  React.useEffect(() => { if (r && ["queued", "running"].includes(r.status)) { const t = setTimeout(reload, r.status === "running" || r.queue_position < 2 ? 800 : 3000); return () => clearTimeout(t); } }, [r, reload]);
   React.useEffect(() => { try { setPlan(JSON.parse(localStorage.getItem(`margin-plan-${id}`) || "{}")); } catch {} }, [id]);
   React.useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); } }, [toast]);
   React.useEffect(() => {

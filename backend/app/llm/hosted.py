@@ -76,15 +76,19 @@ class HostedProvider:
             s = get_settings()
             async with httpx.AsyncClient(timeout=10, headers=self.headers) as c:
                 if s.hosted_service == "cloudflare":  # its OpenAI-compatible address has no list of models
-                    r = await c.get(f"{self.base_url.removesuffix('/v1')}/models/search", params={"search": s.hosted_model.rpartition("/")[2], "per_page": 50})
-                    r.raise_for_status()
-                    rows = [{"id": m["name"]} for m in r.json()["result"]]
+                    found = await asyncio.gather(*(c.get(f"{self.base_url.removesuffix('/v1')}/models/search", params={"search": m.rpartition("/")[2], "per_page": 50})
+                                                   for m in (s.hosted_model, s.hosted_embedding_model)))
+                    rows = [{"id": m["name"]} for r in found for m in r.raise_for_status().json()["result"]]
                 else:
                     r = await c.get(f"{self.base_url}/models")
                     r.raise_for_status()
                     rows = r.json()["data"]
             self._listed = (time.monotonic(), rows)
         return rows
+
+    def two_at_once(self) -> bool:
+        """Whether a report is written in two halves at the same time. It takes about 60% of the time and a third more of the allowance."""
+        return budget.plenty()
 
     def price(self, model: str) -> tuple[float, float]:
         """Dollars per token, in and out: our own setting, or the company's current list price if that is higher."""
@@ -174,9 +178,10 @@ class HostedProvider:
 
     async def _ask(self, body: dict, a: "_Answer") -> None:
         global _allowance_used_on
+        headers = self.headers
         for wait in (*RETRY_WAITS, None):
             try:
-                async with httpx.AsyncClient(timeout=httpx.Timeout(get_settings().hosted_timeout_seconds, connect=10), headers=self.headers) as c:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(get_settings().hosted_timeout_seconds, connect=10), headers=headers) as c:
                     async with c.stream("POST", f"{self.base_url}/chat/completions", json=body) as r:
                         if r.status_code >= 400:
                             refused = _refusal(r.status_code, (await r.aread()).decode(errors="ignore"))
@@ -195,6 +200,7 @@ class HostedProvider:
             except httpx.TransportError as e:
                 if a.text or wait is None:
                     raise LLMUnavailable("The AI service is busy or stopped while it was answering. Please try again in a minute.") from e
+                headers = {k: v for k, v in headers.items() if k not in SAME_COPY}  # that copy of the model may be the busy one
                 await asyncio.sleep(wait)
 
     async def embed(self, texts, *, model=None):
@@ -284,7 +290,7 @@ def embed_hosted(texts: list[str], model: str | None = None) -> list[list[float]
     with httpx.Client(timeout=60, headers={"Authorization": f"Bearer {s.hosted_api_key}"}) as c:
         for batch in _batches(texts):
             held = sum(_tokens(len(t)) for t in batch) * s.hosted_price_embed / 1e6
-            booked, i = budget.reserve(held), 0
+            booked, i, cost = budget.reserve(held), 0, 0.0
             try:
                 for wait in (*RETRY_WAITS, None):
                     try:
@@ -301,12 +307,14 @@ def embed_hosted(texts: list[str], model: str | None = None) -> list[list[float]
                         time.sleep(wait)
                 d = r.json()
                 d = d.get("result") or d  # Cloudflare's own form: wrapped once more, and plain lists of numbers in the order asked for
-                i = (d.get("usage") or {}).get("prompt_tokens") or sum(_tokens(len(t)) for t in batch)
+                counted = d.get("meta") or {}  # Cloudflare's own count
+                i = (d.get("usage") or {}).get("prompt_tokens") or int(counted.get("cost_metric_value_1") or 0) or sum(_tokens(len(t)) for t in batch)
+                cost = float(counted.get("neurons") or 0) * NEURON_USD or i * s.hosted_price_embed / 1e6
                 d["data"] = [row if isinstance(row, dict) else {"embedding": row} for row in d["data"]]
                 rows = sorted(enumerate(d["data"]), key=lambda nr: nr[1].get("index", nr[0]))
                 if len(rows) != len(batch):
                     raise LLMUnavailable("The embedding model sent back an incomplete answer.")
                 out += [row["embedding"] for _, row in rows]
             finally:
-                budget.settle(booked, held, i * s.hosted_price_embed / 1e6, i)
+                budget.settle(booked, held, cost, i)
     return out

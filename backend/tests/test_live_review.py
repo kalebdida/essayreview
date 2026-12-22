@@ -11,7 +11,7 @@ from app.analysis.engine import finish, run_review
 from app.analysis.live import LiveNotes, finished_part, passage_in_hand, started_change
 from app.analysis.modes import MODES
 from app.analysis.prompts import SYSTEM_CORE
-from app.analysis.schema import ReviewReport
+from app.analysis.schema import HALVES, ReviewReport
 from app.analysis.text_stats import analyze
 from app.llm.base import LLMResult, LLMUnavailable
 
@@ -264,6 +264,91 @@ def test_an_essay_is_not_read_ahead_on_someone_elses_machine(client, quick, monk
     client.post("/api/reviews/warm-up", json={"essay_id": _essay(client, h), "mode": "comprehensive"}, headers=h)
     _wait(lambda: quick.seen)
     assert quick.seen[0][1:] == (SYSTEM_CORE, "")  # the model is loaded, but no essay text is sent
+
+
+class Two:
+    """A model that writes both halves of a report at the same time. Neither goes on before the other has begun."""
+    def __init__(self, first_tries=()):
+        self.asked, self.begun, self.first_tries, self.stopped = [], [], dict(first_tries), []
+        self.plenty = True
+
+    def two_at_once(self):
+        return self.plenty
+
+    async def generate(self, system, user, json_schema=None, on_text=None, on_progress=None, **kw):
+        fields = tuple(json_schema["properties"])
+        n = next((i for i, h in enumerate(HALVES) if fields[0] in h), 0) if len(fields) < len(REPORT) else None
+        self.asked.append((n, system, user, fields))
+        text = json.dumps({k: REPORT[k] for k in fields if k in REPORT})
+        bad = self.first_tries.pop(n, None)
+        if n is not None:
+            self.begun.append(n)
+            while len(set(self.begun)) < 2:
+                await asyncio.sleep(0.001)
+        try:
+            for i in range(0, len(text), 40):
+                await on_text(text[:i])
+                await on_progress(i)
+                await asyncio.sleep(0)
+            if isinstance(bad, Exception):
+                raise bad
+            if bad == "slow":
+                await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            self.stopped.append(n)
+            raise
+        return LLMResult(text=bad or text, model="fake", prompt_tokens=100, output_tokens=10, duration_ms=5)
+
+
+def _two(monkeypatch, p, **kw):
+    monkeypatch.setattr("app.analysis.engine.get_provider", lambda: p)
+    seen, told = [], []
+
+    async def live(notes):
+        seen.append(notes)
+
+    async def progress(line):
+        told.append(line)
+
+    async def library(mode, essay, text):
+        return [{"id": "S1", "title": "A Book", "author": "", "section": "", "text": "Passage from a book.", "rights": "licensed"}], []
+    out = asyncio.run(run_review(essay=ESSAY, text=TEXT, mode="comprehensive", model="fake", retrieve=library, live=live, progress=progress))
+    return out, seen, told
+
+
+def test_two_halves_written_at_once_make_the_same_report(monkeypatch):
+    p = Two()
+    out, seen, told = _two(monkeypatch, p)
+    assert [n for n, *_ in p.asked] == [0, 1] and set(p.asked[0][3]) | set(p.asked[1][3]) >= set(REPORT) and not set(p.asked[0][3]) & set(p.asked[1][3])
+    assert p.asked[1][3][-2:] == ("readiness", "verdict")  # judged by dimension first
+    assert "Passage from a book." in p.asked[0][2] and "Passage from a book." not in p.asked[1][2]  # only the advice cites books
+    assert p.asked[0][1] == p.asked[1][1] and all("the full JSON review" not in user for _, _, user, _ in p.asked)
+    assert (out["prompt_tokens"], out["output_tokens"], len(out["validation"]["timings"]["llm_calls"])) == (200, 20, 2)
+    for k in ("weaknesses", "line_comments", "recommendations", "strengths"):
+        assert seen[-1][k] == out["result"][k] and out["result"][k]
+    assert any(s["strengths"] and not s["weaknesses"] or s["weaknesses"] and not s["strengths"] for s in seen)  # neither waits for the other
+    shares = [int(line.split("roughly ")[1].split("%")[0]) for line in told if "roughly" in line]
+    assert shares == sorted(shares) and shares[-1] > shares[0]
+
+    p.plenty, p.asked = False, []
+    once, _, _ = _two(monkeypatch, p)
+    assert [n for n, *_ in p.asked] == [None] and "the full JSON review" in p.asked[0][2]
+    assert once["result"] == out["result"]
+
+
+def test_only_the_half_that_failed_is_written_again(monkeypatch):
+    p = Two({0: '{"changes": [], "line_comments": [], "corrections": []}'})
+    out, seen, told = _two(monkeypatch, p)
+    assert sorted(n for n, *_ in p.asked) == [0, 0, 1] and out["result"]["weaknesses"] and any("retrying" in line for line in told)
+    at = next(i for i, s in enumerate(seen) if s["weaknesses"])
+    assert any(not s["weaknesses"] for s in seen[at:]) and seen[-1]["weaknesses"]  # its notes went and came back
+
+
+def test_when_one_half_fails_for_good_the_other_stops(monkeypatch):
+    p = Two({0: LLMUnavailable("The AI service is busy."), 1: "slow"})
+    with pytest.raises(LLMUnavailable):
+        _two(monkeypatch, p)
+    assert p.stopped == [1]
 
 
 def test_a_problem_appears_before_its_fix_is_written():

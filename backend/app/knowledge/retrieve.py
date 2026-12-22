@@ -1,6 +1,7 @@
 """Hybrid retrieval: local semantic search + keyword search, fused with reciprocal-rank fusion.
 
 Keyword search uses PostgreSQL's full-text index in production and an in-Python BM25 on SQLite."""
+import logging
 import math
 import re
 from collections import Counter
@@ -13,6 +14,7 @@ from .chunk import skippable
 from .embed import embed_sync
 from .store import get_store
 
+log = logging.getLogger("margin.knowledge")
 TOK = re.compile(r"[a-z0-9']+")
 STOP = set("the a an and or of to in on for with is are was be it that this as by at from".split())
 
@@ -62,56 +64,80 @@ def visible_source_ids(db, include_private: bool) -> list[int]:
     return list(db.scalars(q))
 
 
-def search(db, query: str, k: int = 6, include_private: bool = False, semantic: bool = True, craft_only: bool = False, vector: list[float] | None = None) -> list[dict]:
-    """`vector`: the query's embedding, when the caller already has it."""
-    sids = visible_source_ids(db, include_private)
-    if not sids:
-        return []
-    kw = keyword_search(db, query, k * 3, sids)
-    sem, sem_error = [], None
-    if semantic:
+def _rank(db, query: str, k: int, sids: list[int], vector: list[float] | None, craft_only: bool) -> list[dict]:
+    """The best `k` passages by meaning and by words together, without their text."""
+    kw, sem = keyword_search(db, query, k * 3, sids), []
+    if vector:
         try:
-            sem = get_store().query(vector or embed_sync([query], kind="query")[0], k * 3, sids)
-        except Exception as e:  # noqa: BLE001  keyword search still works if embeddings are down
-            sem_error = str(e)
+            sem = get_store().query(vector, k * 3, sids)
+        except Exception as e:  # noqa: BLE001  words alone still find something
+            log.warning("search by meaning failed: %s", type(e).__name__)
     fused: dict[int, float] = {}
-    for rank, (cid, _) in enumerate(sem):
-        fused[cid] = fused.get(cid, 0) + 1 / (60 + rank)
-    for rank, (cid, _) in enumerate(kw):
-        fused[cid] = fused.get(cid, 0) + 1 / (60 + rank)
+    for found in (sem, kw):
+        for rank, (cid, _) in enumerate(found):
+            fused[cid] = fused.get(cid, 0) + 1 / (60 + rank)
+    where = {i: (sid, section) for i, sid, section in db.execute(
+        select(KnowledgeChunk.id, KnowledgeChunk.source_id, KnowledgeChunk.section).where(KnowledgeChunk.id.in_(list(fused))))} if fused else {}
+    by = {"semantic": dict(sem), "keyword": dict(kw)}
+    best = [cid for cid, _ in sorted(fused.items(), key=lambda x: -x[1]) if cid in where and not (craft_only and skippable(where[cid][1]))]
+    return [{"chunk_id": cid, "source_id": where[cid][0], "score": round(fused[cid], 4), "match": "+".join(n for n, hits in by.items() if cid in hits)} for cid in best[:k]]
+
+
+def _load(db, ranked: list[dict]) -> list[dict]:
+    """The passages with their text and where they come from. Two questions to the database, however many passages: it may be in another building."""
+    chunks = {c.id: c for c in db.scalars(select(KnowledgeChunk).where(KnowledgeChunk.id.in_([r["chunk_id"] for r in ranked])))} if ranked else {}
+    sources = {s.id: s for s in db.scalars(select(KnowledgeSource).where(KnowledgeSource.id.in_({c.source_id for c in chunks.values()})))} if chunks else {}
     out = []
-    for cid, score in sorted(fused.items(), key=lambda x: -x[1]):
-        if len(out) == k:
-            break
-        ch = db.get(KnowledgeChunk, cid)
-        if not ch or craft_only and skippable(ch.section):
-            continue
-        src = db.get(KnowledgeSource, ch.source_id)
+    for r in (r for r in ranked if r["chunk_id"] in chunks):  # a source can be removed at any moment
+        ch = chunks[r["chunk_id"]]
+        src = sources[ch.source_id]
         out.append({"id": f"S{len(out) + 1}", "chunk_id": ch.id, "source_id": src.id, "title": src.title, "author": src.author,
                     "publication": src.publication, "section": ch.section, "page_start": ch.page_start, "page_end": ch.page_end,
-                    "rights": src.rights, "text": ch.text, "score": round(score, 4),
-                    "excerpt_visible": src.rights != "reference_only",
-                    "match": ("semantic+keyword" if cid in dict(sem) and cid in dict(kw) else "semantic" if cid in dict(sem) else "keyword")})
-    if sem_error and out:
+                    "rights": src.rights, "text": ch.text, "score": r["score"], "excerpt_visible": src.rights != "reference_only", "match": r["match"]})
+    return out
+
+
+def search(db, query: str, k: int = 6, include_private: bool = False, craft_only: bool = False) -> list[dict]:
+    sids, vector = visible_source_ids(db, include_private), None
+    if not sids:
+        return []
+    try:
+        vector = embed_sync([query], kind="query")[0]
+    except Exception:  # noqa: BLE001, S110  keyword search still works if embeddings are down
+        pass
+    out = _load(db, _rank(db, query, k, sids, vector, craft_only))
+    if out and vector is None:
         out[0]["note"] = "Semantic search unavailable; keyword results only."
     return out
 
 
+_topic_vectors: dict[tuple[str, str], list[float]] = {}  # (model, phrase): the phrases are our own and few (signals.py, modes.py)
+
+
+def _vectors_for(topics: list[str]) -> list[list[float] | None]:
+    model = get_settings().embedder[1]
+    new = [t for t in topics if (model, t) not in _topic_vectors]
+    if new:
+        try:
+            _topic_vectors.update(zip(((model, t) for t in new), embed_sync(new, kind="query")))  # one request for all of them
+        except Exception:  # noqa: BLE001, S110  keyword search still works if embeddings are down
+            pass
+    return [_topic_vectors.get((model, t)) for t in topics]
+
+
 def passages_for(db, topics: list[str], k: int, per_source: int = 4) -> list[dict]:
     """The best passage for each topic in turn, then the second-best ones, until there are `k`. No single book fills the list."""
-    topics = [t for t in dict.fromkeys(topics) if t]
-    try:
-        vectors = embed_sync(topics, kind="query")  # one request for all of them
-    except Exception:  # noqa: BLE001  keyword search still works if embeddings are down
-        vectors = None
-    found = [search(db, t, k, semantic=vectors is not None, craft_only=True, vector=vectors[i] if vectors else None) for i, t in enumerate(topics)]
+    topics, sids = [t for t in dict.fromkeys(topics) if t], visible_source_ids(db, False)
+    if not sids:
+        return []
+    found = [_rank(db, t, k, sids, v, craft_only=True) for t, v in zip(topics, _vectors_for(topics))]
     out, seen, used = [], set(), Counter()
     for r in (row[n] for n in range(k) for row in found if n < len(row)):
         if len(out) < k and r["chunk_id"] not in seen and used[r["source_id"]] < per_source:
             seen.add(r["chunk_id"])
             used[r["source_id"]] += 1
-            out.append(r | {"id": f"S{len(out) + 1}"})
-    return out
+            out.append(r)
+    return _load(db, out)
 
 
 def principles_for(db, queries: list[str], categories: list[str], k: int = 5, skip: str = "") -> list[dict]:

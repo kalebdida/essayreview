@@ -201,7 +201,7 @@ def test_reading_waits_for_reviews_and_survives_a_missing_model(client, admin_h,
     quiet.query(KnowledgeChunk).filter_by(id=ids[-1]).update({"section": "Waiting › VI. Spelling"})
     quiet.commit()
     for craft_only in (False, True):
-        found = {r["section"] for r in search(quiet, "revision patient work", 6, semantic=False, craft_only=craft_only)}
+        found = {r["section"] for r in search(quiet, "revision patient work", 6, craft_only=craft_only)}
         assert ("Waiting › VI. Spelling" in found) is not craft_only
     fake.up = False
     with pytest.raises(LLMUnavailable):
@@ -393,6 +393,41 @@ def test_a_library_file_is_checked_before_anything_is_added(client, admin_h, qui
 def test_only_admins_can_supply(client, user_h):
     assert client.post("/api/supply", files={"file": ("a.txt", b"hello")}, headers=user_h).status_code == 403
     assert client.get("/api/supply", headers=user_h).status_code == 403
+
+
+def test_looking_up_advice_takes_few_questions_to_the_database(client, admin_h, quiet, monkeypatch):
+    """The database may be in another building, so their number must not grow with the number of passages. The search
+    phrases are MARGIN's own and few, so their meaning is asked for once and remembered."""
+    from sqlalchemy import event
+
+    from app.db import engine
+    from app.knowledge import ingest, retrieve
+    use(monkeypatch, FakeModel({"cards": []}))
+    text = "\n\n".join(f"# Part {i}\n\n" + f"Advice number {i} about openings and endings and concrete scenes. " * 25 for i in range(6))
+    sid = client.post("/api/supply", files={"file": ("advice.md", text.encode())}, headers=admin_h).json()["results"][0]["source_id"]
+    drain(quiet)
+    asked, meant, embed = [], [], ingest.embed_sync
+    monkeypatch.setattr(retrieve, "_topic_vectors", {})
+    monkeypatch.setattr(retrieve, "embed_sync", lambda texts, kind="document": meant.append(texts) or embed(texts, kind))
+
+    def note(conn, cur, statement, *a):
+        asked.append(statement)
+    event.listen(engine, "before_cursor_execute", note)
+    try:
+        numbers = []
+        for k in (2, 5):
+            asked.clear()
+            found = retrieve.passages_for(quiet, ["openings that work", "endings that work"], k, per_source=9)
+            numbers.append(len(asked))
+            assert len(found) == k and [f["id"] for f in found] == [f"S{n + 1}" for n in range(k)] and all(f["text"] and f["title"] for f in found)
+    finally:
+        event.remove(engine, "before_cursor_execute", note)
+    assert numbers[0] == numbers[1] and meant == [["openings that work", "endings that work"]]
+    monkeypatch.setattr(retrieve, "embed_sync", lambda *a, **k: 1 / 0)  # the model is away: the remembered phrases still work, new ones are found by their words
+    assert retrieve.passages_for(quiet, ["openings that work"], 2)[0]["match"].startswith("semantic")
+    assert {f["match"] for f in retrieve.passages_for(quiet, ["concrete scenes"], 2)} == {"keyword"}
+    assert "concrete scenes" not in {t for _, t in retrieve._topic_vectors}
+    client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h)
 
 
 @pytest.mark.skipif(not get_settings().is_postgres, reason="PostgreSQL only: run with MARGIN_TEST_DATABASE_URL")
