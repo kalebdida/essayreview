@@ -23,7 +23,7 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **A door to Cloudflare's AI without copying any token** (`deploy/cloudflare-worker.js`) | Built, **not yet run at Cloudflare** | `node --test deploy/cloudflare-worker.test.mjs` (5 passed); a complete review went through it with a stand-in model |
 | **Owner first**: on a public address nobody can sign up without the setup word until the owner has | Done | `tests/test_auth_isolation.py` |
 | **Online before the AI is connected**: everyone reads that reviews aren't switched on yet, in plain words; only the admin pages name the missing setting | Done | `tests/test_hosted.py`; the owner's link, sign-up, welcome steps, desk, library page and a review attempt walked through in a browser |
-| **Every page fits a phone** | Done | All 21 pages measured at 412 and 360 pixels wide, 2026-12-22 |
+| **Every page fits a phone** | Done | Every page measured at 412 pixels wide, a finished report included; at 360 pixels all but sign-up and the welcome steps, 2026-12-22 |
 | **Report opens with the student's own page**, a stroke for each note | Done | Checked by eye on desktop and phone; choosing a stroke opens its note |
 
 **Bugs found and fixed on the way**
