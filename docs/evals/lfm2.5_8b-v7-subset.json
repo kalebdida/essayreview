@@ -1,0 +1,752 @@
+{
+ "summary": {
+  "model": "lfm2.5:8b",
+  "date": "2026-12-22T08:03+00:00",
+  "fixtures": 2,
+  "completed": 2,
+  "overall": 0.822,
+  "by_dimension": {
+   "grounding": 1.0,
+   "specificity": 0.27,
+   "accuracy": 0.72,
+   "strength_recognition": 1.0,
+   "voice_preservation": null,
+   "reflection": 1.0,
+   "structure": 1.0,
+   "grammar": 1.0,
+   "prompt_fit": null,
+   "actionability": 0.585
+  },
+  "quote_accuracy": 1.0,
+  "mean_seconds": 124,
+  "mean_first_note_seconds": 46.1,
+  "label": "v7",
+  "rag": false
+ },
+ "runs": [
+  {
+   "fixture": "generic_ps",
+   "mode": "comprehensive",
+   "first_note_seconds": 65.3,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 5/5; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 1 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.31,
+      "detail": "3/12 critiques anchored to a passage or paragraph; 1/1 recommendations free of stock phrasing; validator dropped 1 generic"
+     },
+     "accuracy": {
+      "score": 0.44,
+      "detail": "expected issues found 1.0/3; readiness nearly_ready (implausible); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 3"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.67,
+      "detail": "2/3 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.802,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 5,
+    "quotes_verified": 5,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 1,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 1,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 1,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "suggestions_normalized": 1,
+    "timings": {
+     "text_stats_ms": 7,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 7578,
+      "user": 2362
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 130916,
+       "load_ms": 10169,
+       "prompt_eval_ms": 33487,
+       "generation_ms": 87180,
+       "prompt_tokens": 2298,
+       "output_tokens": 976
+      }
+     ],
+     "validation_ms": 15
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "The essay centers on personal growth through service, but relies on overused phrases and lacks concrete examples. After revising the two problematic sentences and strengthening the concluding statement, the draft will be strong and authentic. The core message is clear and impactful, with room for improvement in specificity and authenticity.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The draft demonstrates clear personal development and thematic cohesion; with minor revisions to replace vague statements and add specificity, it would be nearly ready for submission."
+     },
+     "strengths": [
+      {
+       "point": "This concluding sentence effectively summarizes the essay's central theme and shows growth, making it a strong closing statement.",
+       "quote": "my time at the hospital was a life-changing experience",
+       "quote_ref": {
+        "start": 1246,
+        "end": 1300,
+        "text": "my time at the hospital was a life-changing experience",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "Sets a general tone but relies on clich\u00e9 'passion' without evidence.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "Chronological hospital experiences are described, but some details lack vividness or relevance.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "General statements about learning from small acts of kindness; could include a specific anecdote for impact.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "Connects experience to future goals, but reflection is brief and could be more detailed.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "Voice is consistent and sincere; however, some phrasing feels formulaic.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "Demonstrates growth and humility without overstating hardship.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "Maintains a reflective tone but could benefit from more unique phrasing to avoid repetition of common expressions.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "Logical progression from introduction to experience to conclusion; however, transitions between paragraphs are somewhat abrupt.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "Effective closing that ties back to the theme of service and future aspirations.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "Basic grammar and punctuation are correct; some sentence structures could be varied for greater impact.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I have always been passionate about helping others.",
+       "observation": "The phrase 'ever since I was young' is overused and vague; it does not add unique value to the essay.",
+       "effect": "It weakens the credibility of the claim by relying on a clich\u00e9 rather than showing, through experience, the student's genuine dedication.",
+       "priority": "critical",
+       "suggestion": "",
+       "question": "Which specific volunteer activity or patient interaction best illustrates your commitment to helping others?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "The phrase 'ever since I was young' is overused and vague; it does not add unique value to the essay. It weakens the credibility of the claim by relying on a clich\u00e9 rather than showing, through experience, the student's genuine dedication.",
+       "quote_ref": {
+        "start": 24,
+        "end": 75,
+        "text": "I have always been passionate about helping others.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "It was a very rewarding experience.",
+       "observation": "This sentence is generic and does not convey any particular impact or learning.",
+       "effect": "It adds little value and fails to engage the reader with concrete detail.",
+       "priority": "critical",
+       "suggestion": "",
+       "question": "What was the most meaningful moment during that rewarding experience?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence is generic and does not convey any particular impact or learning. It adds little value and fails to engage the reader with concrete detail.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 389,
+        "end": 424,
+        "text": "It was a very rewarding experience.",
+        "paragraph": 2
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "critical",
+       "action": "Replace with a concrete action or moment that demonstrates the student's commitment to helping others, rather than stating a general passion.",
+       "rationale": "",
+       "quote": "Ever since I was young, I have always been passionate about helping others.",
+       "source_ids": [],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 0,
+        "end": 75,
+        "text": "Ever since I was young, I have always been passionate about helping others.",
+        "paragraph": 1
+       }
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 2,
+       "rationale": "Sets a general tone but relies on clich\u00e9 'passion' without evidence.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "narrative",
+       "score": 3,
+       "rationale": "Chronological hospital experiences are described, but some details lack vividness or relevance.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "General statements about learning from small acts of kindness; could include a specific anecdote for impact.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "reflection",
+       "score": 3,
+       "rationale": "Connects experience to future goals, but reflection is brief and could be more detailed.",
+       "confidence": "medium",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 4,
+       "rationale": "Voice is consistent and sincere; however, some phrasing feels formulaic.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "Demonstrates growth and humility without overstating hardship.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 2,
+       "rationale": "Maintains a reflective tone but could benefit from more unique phrasing to avoid repetition of common expressions.",
+       "confidence": "medium",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "Logical progression from introduction to experience to conclusion; however, transitions between paragraphs are somewhat abrupt.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 4,
+       "rationale": "Effective closing that ties back to the theme of service and future aspirations.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "technical",
+       "score": 2,
+       "rationale": "Basic grammar and punctuation are correct; some sentence structures could be varied for greater impact.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 5,
+     "quotes_verified": 5,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 1,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 1,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 1,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "suggestions_normalized": 1,
+     "timings": {
+      "text_stats_ms": 7,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 7578,
+       "user": 2362
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 130916,
+        "load_ms": 10169,
+        "prompt_eval_ms": 33487,
+        "generation_ms": 87180,
+        "prompt_tokens": 2298,
+        "output_tokens": 976
+       }
+      ],
+      "validation_ms": 15
+     }
+    }
+   },
+   "prompt_tokens": 2298,
+   "output_tokens": 976,
+   "rag": false,
+   "sources": [],
+   "seconds": 131
+  },
+  {
+   "fixture": "polished_shallow",
+   "mode": "comprehensive",
+   "first_note_seconds": 27.0,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 3/3; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.23,
+      "detail": "2/12 critiques anchored to a passage or paragraph; 1/1 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 2.0/2; readiness nearly_ready (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1/1 expected strengths; 1 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 4"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.5,
+      "detail": "1/2 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.841,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 3,
+    "quotes_verified": 3,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 0,
+    "questions_dropped": 1,
+    "examples_withheld": 1,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "empty_rewrites_dropped": 1,
+    "timings": {
+     "text_stats_ms": 3,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 7578,
+      "user": 2562
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 116814,
+       "load_ms": 2,
+       "prompt_eval_ms": 15911,
+       "generation_ms": 100858,
+       "prompt_tokens": 2365,
+       "output_tokens": 1059
+      }
+     ],
+     "validation_ms": 18
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "The essay powerfully explores personal growth through vivid imagery and reflective narration, but the final sentence's abstract phrasing undermines its impact. A targeted revision of that line, supported by concrete evidence from earlier scenes, would elevate the piece to a more precise and resonant conclusion. The overall structure and voice are strong, requiring only focused adjustments to fully realize its potential.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The draft effectively conveys personal growth and reflection through narrative scenes, but the final sentence's vague phrasing about 'something inside me' could be tightened for greater clarity. With minor revisions, the essay would be polished and impactful."
+     },
+     "strengths": [
+      {
+       "point": "The description of the wind pulling at the jacket and the silence pressing on the ears creates a vivid sensory image that grounds the reader in the moment, contributing to the essay's atmospheric quality.",
+       "quote": "I stood there for a long time. The wind pulled at my jacket and the silence pressed against my ears, vast and humming.",
+       "quote_ref": {
+        "start": 1221,
+        "end": 1339,
+        "text": "I stood there for a long time. The wind pulled at my jacket and the silence pressed against my ears, vast and humming.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "Vague superlative 'crown of shattered rock' lacks concrete image; 'smaller than I had imagined' is vague and does not demonstrate growth or insight. This sentence fails to convey a specific moment that illustrates the narrator's internal transformation, which is central to the essay's reflective purpose.",
+       "quote": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+       "priority": "critical",
+       "subjective": false,
+       "quote_ref": {
+        "start": 877,
+        "end": 1006,
+        "text": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "Sets scene with sensory detail but introduces vague claim about capability without concrete evidence.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "Effective progression of the climb and atmospheric description, though some dialogue and internal thoughts are implied rather than shown.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "Lacks concrete examples to support claims about character development; relies on general statements.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "Strong thematic connection between the journey and personal insight, though the concluding sentence weakens the reflective arc.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "Voice is consistent and personal, with authentic emotional resonance in key moments.",
+       "quote": "",
+       "score": 5,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "The narrator's growth is implied but not fully articulated; some internal states are stated rather than demonstrated.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The tone is contemplative and sincere, matching the reflective nature of a personal statement.",
+       "quote": "",
+       "score": 5,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "Logical progression from physical challenge to emotional realization, though pacing could be tightened for greater impact.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The conclusion attempts a powerful statement but falls short due to vague phrasing; a more specific image would strengthen the final thought.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "Grammar and punctuation are generally correct, with no major errors identified.",
+       "quote": "",
+       "score": 5,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+       "observation": "The phrase 'something I would carry forever' is overly vague and does not show rather than tell this insight. It repeats the sentiment introduced earlier without adding new evidence or nuance.",
+       "effect": "The reader must accept the claim without substantiation, weakening the essay's persuasive impact.",
+       "priority": "critical",
+       "suggestion": "",
+       "question": "You wrote \u201cI realized that the mountain had taught me something I would carry\u2026\u201d. Which single moment shows that best?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "The phrase 'something I would carry forever' is overly vague and does not show rather than tell this insight. It repeats the sentiment introduced earlier without adding new evidence or nuance. The reader must accept the claim without substantiation, weakening the essay's persuasive impact.",
+       "needs_detail": true,
+       "quote_ref": {
+        "start": 1720,
+        "end": 1879,
+        "text": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+        "paragraph": 6
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "critical",
+       "action": "In P5, replace the abstract comparison with a concrete detail from earlier in the narrative, such as the 'empty tank' scene or another moment where the narrator demonstrated capability. For example: This ties the summit's significance to a specific experience and strengthens the essay's reflective arc.",
+       "rationale": "",
+       "quote": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+       "source_ids": [],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 877,
+        "end": 1006,
+        "text": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 3,
+       "rationale": "Sets scene with sensory detail but introduces vague claim about capability without concrete evidence.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "narrative",
+       "score": 4,
+       "rationale": "Effective progression of the climb and atmospheric description, though some dialogue and internal thoughts are implied rather than shown.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "Lacks concrete examples to support claims about character development; relies on general statements.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "reflection",
+       "score": 4,
+       "rationale": "Strong thematic connection between the journey and personal insight, though the concluding sentence weakens the reflective arc.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 5,
+       "rationale": "Voice is consistent and personal, with authentic emotional resonance in key moments.",
+       "confidence": "high",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "The narrator's growth is implied but not fully articulated; some internal states are stated rather than demonstrated.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 5,
+       "rationale": "The tone is contemplative and sincere, matching the reflective nature of a personal statement.",
+       "confidence": "high",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "Logical progression from physical challenge to emotional realization, though pacing could be tightened for greater impact.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "The conclusion attempts a powerful statement but falls short due to vague phrasing; a more specific image would strengthen the final thought.",
+       "confidence": "medium",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "technical",
+       "score": 5,
+       "rationale": "Grammar and punctuation are generally correct, with no major errors identified.",
+       "confidence": "high",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 3,
+     "quotes_verified": 3,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 0,
+     "questions_dropped": 1,
+     "examples_withheld": 1,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "empty_rewrites_dropped": 1,
+     "timings": {
+      "text_stats_ms": 3,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 7578,
+       "user": 2562
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 116814,
+        "load_ms": 2,
+        "prompt_eval_ms": 15911,
+        "generation_ms": 100858,
+        "prompt_tokens": 2365,
+        "output_tokens": 1059
+       }
+      ],
+      "validation_ms": 18
+     }
+    }
+   },
+   "prompt_tokens": 2365,
+   "output_tokens": 1059,
+   "rag": false,
+   "sources": [],
+   "seconds": 117
+  }
+ ]
+}

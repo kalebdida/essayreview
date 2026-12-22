@@ -20,6 +20,8 @@ The book's spine on **Your shelf** fills with colour as it is read. Choose it to
 Kindle files (`.mobi`, `.azw3`), old Word files (`.doc`) and a few others can't be opened; the page says what to save them as. Copy-protected and password-protected files can't be read either.
 
 ## How long it takes
+These times are for a server without a graphics card. With a hosted model ([DEPLOYMENT.md](DEPLOYMENT.md)) reading doesn't have to wait for students, and it stops for the month when it has used 40% of the monthly amount.
+
 A book is searchable within minutes. Reading it to the end is slow on a CPU server: about a minute for every 1,300 words, so **a 300-page book takes roughly 1 to 1.5 hours**, and an accepted essay about a minute. It happens in the background, stops whenever a student is waiting for a review, and continues after a restart.
 
 ## What stops a bad lesson

@@ -3,7 +3,7 @@ services:
   - type: web
     name: margin-ai
     runtime: docker
-    plan: free          # sleeps after 15 minutes without visitors; "0.5c-512mb" ($7 a month) doesn't
+    plan: 0.5c-512mb    # $7 a month. "free" works too, but it sleeps, and all free sites of a workspace share 750 hours a month: see docs/DEPLOYMENT.md
     region: frankfurt   # next to the database
     healthCheckPath: /api/live
     envVars:

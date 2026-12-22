@@ -10,7 +10,7 @@
 - **Editor**: rich text, undo/redo, a live word counter with limit warnings, and autosave (about 1 s after you stop typing).
 - **Save version** names a checkpoint. **History** lists every version. Select two to see a word-level diff, or restore one. Restoring saves your current text first, so it is always reversible.
 - **Stats**: model-free measurements, including sentence length and variation, reading ease, commonly overused phrases, repeated words and openers, and possible mechanics issues. Click an item to find it in the editor.
-- **Review**: choose one of 12 modes and run it. The review analyses a snapshot of the draft taken when you start, so you can keep editing while it runs. On CPU, a review takes from about one minute to several minutes. You can cancel it.
+- **Review**: choose one of 12 modes and run it. The review analyses a snapshot of the draft taken when you start, so you can keep editing while it runs. Notes appear while the review is being written, the first ones within seconds; the whole review takes about two minutes on a server without a graphics card. You can cancel it.
 - **Suggestions**: line-level comments from reviews. Each one shows the original passage, the suggested revision, the reason, the benefit and the trade-off. **Accept**, **Edit** (apply your own wording) or **Reject**. Nothing changes without your click, and a version is saved before every applied change. If you have already changed the passage, the suggestion is marked *stale* and is never forced in.
 - **Export**: `.docx` or plain text.
 

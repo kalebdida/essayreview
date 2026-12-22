@@ -1,0 +1,1605 @@
+{
+ "summary": {
+  "model": "gemma4:e4b-it-qat",
+  "date": "2026-12-22T08:34+00:00",
+  "fixtures": 4,
+  "completed": 4,
+  "overall": 0.862,
+  "by_dimension": {
+   "grounding": 1.0,
+   "specificity": 0.57,
+   "accuracy": 0.938,
+   "strength_recognition": 0.667,
+   "voice_preservation": 1.0,
+   "reflection": 0.667,
+   "structure": 1.0,
+   "grammar": 1.0,
+   "prompt_fit": 1.0,
+   "actionability": 0.938
+  },
+  "quote_accuracy": 1.0,
+  "mean_seconds": 161,
+  "mean_first_note_seconds": 37.0,
+  "label": "v9",
+  "rag": true
+ },
+ "runs": [
+  {
+   "fixture": "strong_ps",
+   "mode": "comprehensive",
+   "first_note_seconds": 33.9,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 8/8; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.36,
+      "detail": "3/9 critiques anchored to a passage or paragraph; 1/2 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 0/0; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 0.67,
+      "detail": "2/3 expected strengths; 3 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": 1.0,
+      "detail": "1 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 0.0,
+      "detail": "strong reflection NOT recognised; score 3"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "3/3 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.781,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 8,
+    "quotes_verified": 8,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 0,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "empty_rewrites_dropped": 1,
+    "praise_moved": 1,
+    "no_action_dropped": 1,
+    "timings": {
+     "text_stats_ms": 22,
+     "retrieval_ms": 2021,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 8377,
+      "user": 6271
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 167664,
+       "load_ms": 1,
+       "prompt_eval_ms": 22213,
+       "generation_ms": 144985,
+       "prompt_tokens": 3347,
+       "output_tokens": 1029
+      }
+     ],
+     "validation_ms": 31
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay is about the transition from imposing personal narratives onto strangers to seeking authentic understanding through inquiry. It excels at using small, concrete objects to illustrate a large internal shift. The most important change is to weave the realization from P4 back into the earlier scenes to make the change feel earned.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay has a strong core narrative and a clear thematic arc. It now needs to deepen the connection between the realization and the initial scenes to make the change feel earned."
+     },
+     "strengths": [
+      {
+       "point": "This opening image is specific and immediately draws the reader into a personal space.",
+       "quote": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting.",
+       "quote_ref": {
+        "start": 0,
+        "end": 137,
+        "text": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "These short, declarative sentences effectively demonstrate the writer's imaginative power.",
+       "quote": "Delphine was a spy. The mitten belonged to a girl who had walked to school alone for the first time.",
+       "quote_ref": {
+        "start": 375,
+        "end": 475,
+        "text": "Delphine was a spy. The mitten belonged to a girl who had walked to school alone for the first time.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This final exchange perfectly encapsulates the essay's central theme through action.",
+       "quote": "I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+       "quote_ref": {
+        "start": 2692,
+        "end": 2808,
+        "text": "I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+        "paragraph": 7
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P4 states the realization but doesn't anchor it to a specific moment from the essay, making the shift feel abstract.",
+       "quote": "What surprised me was how wrong my stories had been.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1128,
+        "end": 1180,
+        "text": "What surprised me was how wrong my stories had been.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "P6 states the lesson but uses a general statement that could apply to many experiences.",
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1932,
+        "end": 2078,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+        "paragraph": 6
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The initial image of the drawer and its contents is highly specific and engaging.",
+       "quote": "",
+       "score": 5,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The essay follows a clear narrative progression from invention to questioning.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay uses concrete details like the red mitten and the lamination machine effectively.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The reflection is present but sometimes states the lesson rather than showing its application.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is thoughtful and earnest, maintaining a consistent, humble tone.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The final interaction provides a satisfying, quiet resolution to the central conflict.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "When Mr. Abara brought in his late wife's tablecloths every Sunday and washed them even though they were clean, I didn't invent a reason.",
+       "observation": "This sentence is functional but could be more active.",
+       "effect": "It describes an action without immediate emotional weight.",
+       "priority": "optional",
+       "suggestion": "When Mr. Abara brought in his late wife's tablecloth every Sunday, I didn't invent a reason for the wash.",
+       "question": "",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence is functional but could be more active. It describes an action without immediate emotional weight.",
+       "quote_ref": {
+        "start": 1513,
+        "end": 1650,
+        "text": "When Mr. Abara brought in his late wife's tablecloths every Sunday and washed them even though they were clean, I didn't invent a reason.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P4, connect the realization to the specific objects or interactions mentioned in P3 to ground the shift from invention to reality.",
+       "rationale": "",
+       "quote": "What surprised me was how wrong my stories had been.",
+       "source_ids": [],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 1128,
+        "end": 1180,
+        "text": "What surprised me was how wrong my stories had been.",
+        "paragraph": 4
+       }
+      },
+      {
+       "priority": "important",
+       "action": "In P6, immediately follow the statement with a more specific example of how this 'trading' manifested in a non-academic setting, like the laundromat, before moving to the history class.",
+       "rationale": "",
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+       "source_ids": [],
+       "confidence": "medium",
+       "quote_ref": {
+        "start": 1932,
+        "end": 2078,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+        "paragraph": 6
+       }
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 5,
+       "rationale": "The initial image of the drawer and its contents is highly specific and engaging.",
+       "confidence": "high",
+       "rubric": "Exceptional for this draft: distinctive and fully realised; revising it risks making it worse."
+      },
+      {
+       "dimension": "structure",
+       "score": 4,
+       "rationale": "The essay follows a clear narrative progression from invention to questioning.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "specificity",
+       "score": 4,
+       "rationale": "The essay uses concrete details like the red mitten and the lamination machine effectively.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "reflection",
+       "score": 3,
+       "rationale": "The reflection is present but sometimes states the lesson rather than showing its application.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 4,
+       "rationale": "The voice is thoughtful and earnest, maintaining a consistent, humble tone.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "ending",
+       "score": 4,
+       "rationale": "The final interaction provides a satisfying, quiet resolution to the central conflict.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "remembered": [
+      "Observant of small details in everyday life",
+      "Uses imaginative storytelling as a starting point"
+     ],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 8,
+     "quotes_verified": 8,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 0,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "empty_rewrites_dropped": 1,
+     "praise_moved": 1,
+     "no_action_dropped": 1,
+     "timings": {
+      "text_stats_ms": 22,
+      "retrieval_ms": 2021,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 8377,
+       "user": 6271
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 167664,
+        "load_ms": 1,
+        "prompt_eval_ms": 22213,
+        "generation_ms": 144985,
+        "prompt_tokens": 3347,
+        "output_tokens": 1029
+       }
+      ],
+      "validation_ms": 31
+     }
+    }
+   },
+   "prompt_tokens": 3347,
+   "output_tokens": 1029,
+   "rag": true,
+   "sources": [
+    {
+     "id": "S1",
+     "title": "College essay review framework (research compiled with ChatGPT)",
+     "section": "The ending"
+    },
+    {
+     "id": "S2",
+     "title": "College essay review framework (research compiled with ChatGPT)",
+     "section": "Structuring a personal statement \u203a Narrative structure"
+    },
+    {
+     "id": "C13"
+    },
+    {
+     "id": "C14"
+    },
+    {
+     "id": "C16"
+    },
+    {
+     "id": "C35"
+    },
+    {
+     "id": "C8"
+    }
+   ],
+   "seconds": 170
+  },
+  {
+   "fixture": "generic_ps",
+   "mode": "comprehensive",
+   "first_note_seconds": 36.7,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 7/7; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.75,
+      "detail": "8/12 critiques anchored to a passage or paragraph; 4/4 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.83,
+      "detail": "expected issues found 1.5/3; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 2"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "6/6 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.948,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 7,
+    "quotes_verified": 7,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 0,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "timings": {
+     "text_stats_ms": 4,
+     "retrieval_ms": 201,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 8377,
+      "user": 5003
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 157640,
+       "load_ms": 2,
+       "prompt_eval_ms": 28588,
+       "generation_ms": 128966,
+       "prompt_tokens": 3088,
+       "output_tokens": 891
+      }
+     ],
+     "validation_ms": 13
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay is about a student's desire to help others, and it does this by describing time spent volunteering at a hospital. The essay's biggest hurdle is that it tells the reader what it learned instead of showing the reader the specific moments that taught it. Focus on replacing abstract statements with vivid action.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay currently relies too heavily on stating lessons learned rather than demonstrating them through specific, unique moments. The opening and closing need significant revision to move beyond clich\u00e9s."
+     },
+     "strengths": [
+      {
+       "point": "This action in P3 provides a concrete moment of connection between you and the patient.",
+       "quote": "I sat with them and listened to their story.",
+       "quote_ref": {
+        "start": 603,
+        "end": 647,
+        "text": "I sat with them and listened to their story.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P1 starts with a broad, clich\u00e9 statement about a passion, which tells the reader what to think instead of showing it.",
+       "quote": "Ever since I was young, I have always been passionate about helping others.",
+       "priority": "critical",
+       "subjective": false,
+       "quote_ref": {
+        "start": 0,
+        "end": 75,
+        "text": "Ever since I was young, I have always been passionate about helping others.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "P3 states a lesson learned from the interaction rather than illustrating the insight through deeper observation.",
+       "quote": "This experience taught me that everyone has a story and that listening is a powerful tool.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 699,
+        "end": 789,
+        "text": "This experience taught me that everyone has a story and that listening is a powerful tool.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "P4 ends with a generic claim about personal qualities that will be useful in college, which is a common essay trope.",
+       "quote": "This taught me the value of hard work and perseverance, which are qualities that I will bring with me to college.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1116,
+        "end": 1229,
+        "text": "This taught me the value of hard work and perseverance, which are qualities that I will bring with me to college.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "P5 relies on summarizing abstract lessons learned rather than providing a final, resonant image or realization.",
+       "quote": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+       "priority": "optional",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1329,
+        "end": 1425,
+        "text": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "P1 starts with a broad, clich\u00e9 statement about a passion.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The essay follows a standard chronological structure, but lacks thematic return.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay uses general descriptions instead of unique details.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "Reflection is stated as a conclusion rather than woven through the narrative.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is earnest but lacks a distinct personal perspective.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "P5 summarizes lessons rather than providing a final, earned image.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I believe that helping people is one of the most important things a person can do in life.",
+       "observation": "This sentence offers a universal opinion on helping.",
+       "effect": "It sounds like a generic essay opening.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "What specific action at the hospital made you feel this belief more strongly than before?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence offers a universal opinion on helping. It sounds like a generic essay opening.",
+       "quote_ref": {
+        "start": 76,
+        "end": 166,
+        "text": "I believe that helping people is one of the most important things a person can do in life.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "It was a very rewarding experience.",
+       "observation": "This is a weak summary of the experience.",
+       "effect": "It tells the reader how you felt instead of showing it.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "Can you describe a specific moment that felt rewarding, using sensory details?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a weak summary of the experience. It tells the reader how you felt instead of showing it.",
+       "quote_ref": {
+        "start": 389,
+        "end": 424,
+        "text": "It was a very rewarding experience.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "critical",
+       "action": "In P1, delete the first two sentences and start directly with the moment of volunteering at the hospital.",
+       "rationale": "",
+       "quote": "Ever since I was young, I have always been passionate about helping others.",
+       "source_ids": [
+        "C17"
+       ],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 0,
+        "end": 75,
+        "text": "Ever since I was young, I have always been passionate about helping others.",
+        "paragraph": 1
+       }
+      },
+      {
+       "priority": "important",
+       "action": "In P3, instead of stating the lesson, describe the specific way the patient's story changed your perception of them or the situation.",
+       "rationale": "",
+       "quote": "This experience taught me that everyone has a story and that listening is a powerful tool.",
+       "source_ids": [
+        "C13"
+       ],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 699,
+        "end": 789,
+        "text": "This experience taught me that everyone has a story and that listening is a powerful tool.",
+        "paragraph": 3
+       }
+      },
+      {
+       "priority": "important",
+       "action": "In P4, instead of listing qualities, describe a specific moment of challenge and how your action in that moment demonstrated perseverance.",
+       "rationale": "",
+       "quote": "This taught me the value of hard work and perseverance, which are qualities that I will bring with me to college.",
+       "source_ids": [
+        "C18"
+       ],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 1116,
+        "end": 1229,
+        "text": "This taught me the value of hard work and perseverance, which are qualities that I will bring with me to college.",
+        "paragraph": 4
+       }
+      },
+      {
+       "priority": "optional",
+       "action": "In P5, replace the list of lessons with a specific image or feeling from the hospital that encapsulates your growth.",
+       "rationale": "",
+       "quote": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+       "source_ids": [
+        "S1"
+       ],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 1329,
+        "end": 1425,
+        "text": "It taught me compassion, responsibility, and the importance of stepping outside my comfort zone.",
+        "paragraph": 5
+       }
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 2,
+       "rationale": "P1 starts with a broad, clich\u00e9 statement about a passion.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The essay follows a standard chronological structure, but lacks thematic return.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The essay uses general descriptions instead of unique details.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "reflection",
+       "score": 2,
+       "rationale": "Reflection is stated as a conclusion rather than woven through the narrative.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "voice",
+       "score": 2,
+       "rationale": "The voice is earnest but lacks a distinct personal perspective.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "P5 summarizes lessons rather than providing a final, earned image.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "remembered": [
+      "Volunteered at a local hospital",
+      "Learned about the power of listening",
+      "Wants to pursue a career in medicine"
+     ],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 7,
+     "quotes_verified": 7,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 0,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "timings": {
+      "text_stats_ms": 4,
+      "retrieval_ms": 201,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 8377,
+       "user": 5003
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 157640,
+        "load_ms": 2,
+        "prompt_eval_ms": 28588,
+        "generation_ms": 128966,
+        "prompt_tokens": 3088,
+        "output_tokens": 891
+       }
+      ],
+      "validation_ms": 13
+     }
+    }
+   },
+   "prompt_tokens": 3088,
+   "output_tokens": 891,
+   "rag": true,
+   "sources": [
+    {
+     "id": "S1",
+     "title": "College essay review framework (research compiled with ChatGPT)",
+     "section": "The ending"
+    },
+    {
+     "id": "S2",
+     "title": "College essay knowledge base (research compiled with Gemini)",
+     "section": "Part 4: Brutal Supplemental Essay Playbooks (By Archetype) \u203a 6. Short Takes & Micro-Prompts (35\u2013150 Words)"
+    },
+    {
+     "id": "C17"
+    },
+    {
+     "id": "C23"
+    },
+    {
+     "id": "C18"
+    },
+    {
+     "id": "C13"
+    },
+    {
+     "id": "C14"
+    }
+   ],
+   "seconds": 158
+  },
+  {
+   "fixture": "polished_shallow",
+   "mode": "comprehensive",
+   "first_note_seconds": 41.1,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 6/6; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.5,
+      "detail": "3/9 critiques anchored to a passage or paragraph; 3/3 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.92,
+      "detail": "expected issues found 1.5/2; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 0.0,
+      "detail": "0/1 expected strengths; 1 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 2"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "3/3 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.802,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 6,
+    "quotes_verified": 6,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 0,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "empty_rewrites_dropped": 2,
+    "no_problem_dropped": 1,
+    "no_action_dropped": 1,
+    "timings": {
+     "text_stats_ms": 3,
+     "retrieval_ms": 218,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 8377,
+      "user": 5525
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 161868,
+       "load_ms": 1,
+       "prompt_eval_ms": 31455,
+       "generation_ms": 130324,
+       "prompt_tokens": 3166,
+       "output_tokens": 893
+      }
+     ],
+     "validation_ms": 20
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay uses beautiful, vivid imagery to describe a challenging hike, making the setting its greatest strength. The essay needs to move the reflection from general statements to specific, earned insights tied to the physical experience of the climb.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay has strong imagery but relies too heavily on stating lessons in the final paragraphs instead of earning them through specific moments."
+     },
+     "strengths": [
+      {
+       "point": "This opening establishes a strong, evocative sense of place and atmosphere.",
+       "quote": "Dawn came slowly that morning, first as a rumor along the ridge and then all at once, gilding the needles and setting the creek ablaze with borrowed light.",
+       "quote_ref": {
+        "start": 92,
+        "end": 247,
+        "text": "Dawn came slowly that morning, first as a rumor along the ridge and then all at once, gilding the needles and setting the creek ablaze with borrowed light.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P6 relies on a broad, generalized realization rather than grounding the insight in the specific sensory details of the climb or the view.",
+       "quote": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+       "priority": "critical",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1720,
+        "end": 1879,
+        "text": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+        "paragraph": 6
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "P5 presents a clich\u00e9 insight that summarizes the experience rather than showing the internal change.",
+       "quote": "The struggles of the climb dissolved into the clarity of the view, and I understood that the hardest paths often lead to the most beautiful places.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1382,
+        "end": 1529,
+        "text": "The struggles of the climb dissolved into the clarity of the view, and I understood that the hardest paths often lead to the most beautiful places.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "P4 describes the summit physically but fails to connect this small, tangible reality to the internal state of the narrator.",
+       "quote": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 877,
+        "end": 1006,
+        "text": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening uses strong sensory details to establish a vivid setting.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The essay follows a clear narrative arc from start to finish.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay relies on general descriptions rather than unique observations.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The reflection is stated in the conclusion rather than shown throughout.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is consistent and descriptive throughout the piece.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending summarizes the experience rather than providing a resonant final image.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "critical",
+       "action": "In P6, replace the generalized statement with a specific connection between the physical sensation of the climb (e.g., the 'bit into my heels' or the 'resin scent') and the internal shift in perspective.",
+       "rationale": "",
+       "quote": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+       "source_ids": [
+        "C2"
+       ],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 1720,
+        "end": 1879,
+        "text": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+        "paragraph": 6
+       }
+      },
+      {
+       "priority": "important",
+       "action": "In P5, describe a specific internal shift\u2014a moment where the physical strain of the climb suddenly felt different when juxtaposed with the view\u2014instead of stating the general lesson about hard paths.",
+       "rationale": "",
+       "quote": "The struggles of the climb dissolved into the clarity of the view, and I understood that the hardest paths often lead to the most beautiful places.",
+       "source_ids": [
+        "C16"
+       ],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 1382,
+        "end": 1529,
+        "text": "The struggles of the climb dissolved into the clarity of the view, and I understood that the hardest paths often lead to the most beautiful places.",
+        "paragraph": 5
+       }
+      },
+      {
+       "priority": "important",
+       "action": "In P4, link the physical smallness of the summit to a feeling or thought about the effort it took to reach it, rather than just describing the view below.",
+       "rationale": "",
+       "quote": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+       "source_ids": [
+        "C13"
+       ],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 877,
+        "end": 1006,
+        "text": "The summit, when we reached it, was smaller than I had imagined, a crown of shattered rock barely wide enough for the four of us.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 4,
+       "rationale": "The opening uses strong sensory details to establish a vivid setting.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The essay follows a clear narrative arc from start to finish.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The essay relies on general descriptions rather than unique observations.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "reflection",
+       "score": 2,
+       "rationale": "The reflection is stated in the conclusion rather than shown throughout.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "voice",
+       "score": 3,
+       "rationale": "The voice is consistent and descriptive throughout the piece.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "The ending summarizes the experience rather than providing a resonant final image.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "remembered": [
+      "Climbs mountains to see the world",
+      "Not afraid of silence"
+     ],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 6,
+     "quotes_verified": 6,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 0,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "empty_rewrites_dropped": 2,
+     "no_problem_dropped": 1,
+     "no_action_dropped": 1,
+     "timings": {
+      "text_stats_ms": 3,
+      "retrieval_ms": 218,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 8377,
+       "user": 5525
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 161868,
+        "load_ms": 1,
+        "prompt_eval_ms": 31455,
+        "generation_ms": 130324,
+        "prompt_tokens": 3166,
+        "output_tokens": 893
+       }
+      ],
+      "validation_ms": 20
+     }
+    }
+   },
+   "prompt_tokens": 3166,
+   "output_tokens": 893,
+   "rag": true,
+   "sources": [
+    {
+     "id": "S1",
+     "title": "College essay review framework (research compiled with ChatGPT)",
+     "section": "The ending"
+    },
+    {
+     "id": "S2",
+     "title": "College essay review framework (research compiled with ChatGPT)",
+     "section": "Structuring a personal statement \u203a Narrative structure"
+    },
+    {
+     "id": "C23"
+    },
+    {
+     "id": "C13"
+    },
+    {
+     "id": "C14"
+    },
+    {
+     "id": "C16"
+    },
+    {
+     "id": "C2"
+    }
+   ],
+   "seconds": 162
+  },
+  {
+   "fixture": "supp_partial",
+   "mode": "prompt_compliance",
+   "first_note_seconds": 36.3,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 7/7; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 0 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.67,
+      "detail": "4/7 critiques anchored to a passage or paragraph; 2/2 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 1.0/1; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1/1 expected strengths; 2 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": null,
+      "detail": "moderate reflection; not a dimension of prompt_compliance mode"
+     },
+     "structure": {
+      "score": null,
+      "detail": "structure not assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": 1.0,
+      "detail": "Why are you interested in studying engineering at Hollis? \u2192 partly; Describe one specific academic resource or opportunity at Ho \u2192 no; Explain how it connects to your past experience. \u2192 no"
+     },
+     "actionability": {
+      "score": 0.75,
+      "detail": "3/4 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.917,
+    "extra": {
+     "needs_verification": [
+      "Any specific academic resource or opportunity at Hollis University."
+     ]
+    }
+   },
+   "validation": {
+    "quotes_checked": 7,
+    "quotes_verified": 7,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 0,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "empty_rewrites_dropped": 1,
+    "timings": {
+     "text_stats_ms": 2,
+     "retrieval_ms": 232,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 8462,
+      "user": 4354
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 152400,
+       "load_ms": 1,
+       "prompt_eval_ms": 28009,
+       "generation_ms": 124317,
+       "prompt_tokens": 2872,
+       "output_tokens": 874
+      }
+     ],
+     "validation_ms": 16
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay demonstrates a genuine interest in engineering through specific examples of technical problem-solving and mentorship. However, it fails to answer the core of the prompt by not naming a specific academic resource or opportunity at Hollis University. The most important change is to integrate a specific Hollis detail into P4.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay has strong personal anecdotes but completely misses the prompt's requirement to connect these experiences to a specific resource at Hollis."
+     },
+     "strengths": [
+      {
+       "point": "This sentence provides a concrete, technical example of problem-solving.",
+       "quote": "I spent three weeks testing encoder readings before discovering that one wheel had been mounted two millimeters off center.",
+       "quote_ref": {
+        "start": 375,
+        "end": 498,
+        "text": "I spent three weeks testing encoder readings before discovering that one wheel had been mounted two millimeters off center.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This shows the student's capacity for mentorship and community building.",
+       "quote": "Seeing them build their first part on their own was one of the proudest moments of my high school career.",
+       "quote_ref": {
+        "start": 695,
+        "end": 800,
+        "text": "Seeing them build their first part on their own was one of the proudest moments of my high school career.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "P4 fails to name a specific academic resource or opportunity at Hollis University, which is a core requirement of the prompt.",
+       "quote": "Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+       "priority": "critical",
+       "subjective": false,
+       "quote_ref": {
+        "start": 896,
+        "end": 988,
+        "text": "Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "P4 states a general desire to solve problems but does not connect this desire to a specific academic resource at Hollis.",
+       "quote": "I want to study engineering because I want to solve real problems that affect people's lives.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 802,
+        "end": 895,
+        "text": "I want to study engineering because I want to solve real problems that affect people's lives.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "prompt_fulfillment",
+       "assessment": "The essay fails to name any specific resource at Hollis, missing a key prompt requirement.",
+       "quote": "",
+       "score": 1,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "institutional_fit",
+       "assessment": "The essay is generic and does not mention any specific aspects of Hollis University.",
+       "quote": "",
+       "score": 1,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay uses specific technical examples but lacks specificity regarding the target institution.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "medium"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "That curiosity has followed me ever since.",
+       "observation": "This sentence is a filler that repeats the idea of the toaster.",
+       "effect": "It adds length without advancing the narrative or argument.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "Can you combine this idea into the next sentence?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence is a filler that repeats the idea of the toaster. It adds length without advancing the narrative or argument.",
+       "quote_ref": {
+        "start": 182,
+        "end": 224,
+        "text": "That curiosity has followed me ever since.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "Fixing it taught me that engineering is mostly patience and careful measurement.",
+       "observation": "This is a general conclusion about engineering.",
+       "effect": "It states a lesson rather than showing its significance.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "You wrote \u201cFixing it taught me that engineering is mostly patience and careful measurement\u201d. Which single moment shows that best?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a general conclusion about engineering. It states a lesson rather than showing its significance.",
+       "needs_detail": true,
+       "quote_ref": {
+        "start": 499,
+        "end": 579,
+        "text": "Fixing it taught me that engineering is mostly patience and careful measurement.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "critical",
+       "action": "In P4, replace the general statement about Hollis being 'perfect' with a specific mention of one academic resource or opportunity at Hollis and explain how it connects to the experience described in P2 or P3.",
+       "rationale": "",
+       "quote": "Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+       "source_ids": [
+        "C6",
+        "S2"
+       ],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 896,
+        "end": 988,
+        "text": "Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+        "paragraph": 4
+       }
+      },
+      {
+       "priority": "important",
+       "action": "In P4, rewrite the sentence to directly name one specific academic resource or opportunity at Hollis and explain how it relates to the problem-solving mindset shown in P2 or P3.",
+       "rationale": "",
+       "quote": "I want to study engineering because I want to solve real problems that affect people's lives.",
+       "source_ids": [
+        "C6",
+        "S2"
+       ],
+       "confidence": "high",
+       "quote_ref": {
+        "start": 802,
+        "end": 895,
+        "text": "I want to study engineering because I want to solve real problems that affect people's lives.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "prompt_fulfillment",
+       "score": 1,
+       "rationale": "The essay fails to name any specific resource at Hollis, missing a key prompt requirement.",
+       "confidence": "high",
+       "rubric": "Missing or working against the essay: the criterion is largely absent or actively undermines the draft."
+      },
+      {
+       "dimension": "institutional_fit",
+       "score": 1,
+       "rationale": "The essay is generic and does not mention any specific aspects of Hollis University.",
+       "confidence": "high",
+       "rubric": "Missing or working against the essay: the criterion is largely absent or actively undermines the draft."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The essay uses specific technical examples but lacks specificity regarding the target institution.",
+       "confidence": "medium",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      }
+     ],
+     "prompt_analysis": {
+      "central_question": "Why are you interested in studying engineering at Hollis? Describe one specific academic resource or opportunity at Hollis you would use, and explain how it connects to your past experience.",
+      "requirements": [
+       {
+        "requirement": "Why are you interested in studying engineering at Hollis?",
+        "addressed": "partly",
+        "evidence_quote": "Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+        "quote_ref": {
+         "start": 896,
+         "end": 988,
+         "text": "Hollis would be the perfect place for me to continue growing as an engineer and as a person.",
+         "paragraph": 4
+        }
+       },
+       {
+        "requirement": "Describe one specific academic resource or opportunity at Hollis you would use",
+        "addressed": "no",
+        "evidence_quote": "",
+        "quote_ref": null
+       },
+       {
+        "requirement": "Explain how it connects to your past experience.",
+        "addressed": "no",
+        "evidence_quote": "",
+        "quote_ref": null
+       }
+      ],
+      "incomplete_answer_would_miss": "The essay fails to name any specific resource at Hollis, leaving the 'Why Hollis' component entirely unaddressed."
+     },
+     "needs_verification": [
+      "Any specific academic resource or opportunity at Hollis University."
+     ],
+     "remembered": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 7,
+     "quotes_verified": 7,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 0,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "empty_rewrites_dropped": 1,
+     "timings": {
+      "text_stats_ms": 2,
+      "retrieval_ms": 232,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 8462,
+       "user": 4354
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 152400,
+        "load_ms": 1,
+        "prompt_eval_ms": 28009,
+        "generation_ms": 124317,
+        "prompt_tokens": 2872,
+        "output_tokens": 874
+       }
+      ],
+      "validation_ms": 16
+     }
+    }
+   },
+   "prompt_tokens": 2872,
+   "output_tokens": 874,
+   "rag": true,
+   "sources": [
+    {
+     "id": "S1",
+     "title": "College essay review framework (research compiled with ChatGPT)",
+     "section": "Supplemental essays \u203a WHY THIS COLLEGE? \u203a What a strong response should accomplish"
+    },
+    {
+     "id": "S2",
+     "title": "College essay review framework (research compiled with ChatGPT)",
+     "section": "Supplemental essays \u203a WHY THIS COLLEGE? \u203a The fit equation"
+    },
+    {
+     "id": "C26"
+    },
+    {
+     "id": "C6"
+    },
+    {
+     "id": "C25"
+    },
+    {
+     "id": "C7"
+    },
+    {
+     "id": "C31"
+    }
+   ],
+   "seconds": 153
+  }
+ ]
+}

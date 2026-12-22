@@ -14,7 +14,7 @@ Here everything runs on your machine: a FastAPI backend, a Next.js frontend, and
 | curl | Any | `curl --version` | Your package manager (used for health checks) |
 | tesseract | Optional | `tesseract --version` | `sudo apt install tesseract-ocr` or `brew install tesseract`. Needed to read scanned pages and photos. |
 
-Hardware: 16 GB RAM is recommended. A GPU is not needed. On a 4-core laptop CPU, a full review takes several minutes (see [PERFORMANCE.md](PERFORMANCE.md)).
+Hardware: 16 GB RAM is recommended. A GPU is not needed. On 4 CPU cores, a full review takes about two minutes (see [PERFORMANCE.md](PERFORMANCE.md)).
 
 ## 2. Download the models (once)
 

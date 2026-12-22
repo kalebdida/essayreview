@@ -1,0 +1,2283 @@
+{
+ "summary": {
+  "model": "gemma4:e2b-it-qat",
+  "date": "2026-12-22T07:37+00:00",
+  "fixtures": 5,
+  "completed": 5,
+  "overall": 0.811,
+  "by_dimension": {
+   "grounding": 0.934,
+   "specificity": 0.43,
+   "accuracy": 0.922,
+   "strength_recognition": 0.734,
+   "voice_preservation": 0.58,
+   "reflection": 1.0,
+   "structure": 1.0,
+   "grammar": 0.788,
+   "prompt_fit": null,
+   "actionability": 0.734
+  },
+  "quote_accuracy": 0.944,
+  "mean_seconds": 96,
+  "mean_first_note_seconds": 11.5,
+  "label": "v6",
+  "rag": false
+ },
+ "runs": [
+  {
+   "fixture": "strong_ps",
+   "mode": "comprehensive",
+   "first_note_seconds": 21.5,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.89,
+      "detail": "model quote accuracy 8/9; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 2 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.29,
+      "detail": "3/13 critiques anchored to a passage or paragraph; 1/1 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 0/0; readiness nearly_ready (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 0.67,
+      "detail": "2/3 expected strengths; 3 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "strong reflection recognised; score 4"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.67,
+      "detail": "2/3 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.815,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 9,
+    "quotes_verified": 8,
+    "quotes_removed": [
+     "When I caught myself writing her motives in the margin before I had finished reading her letter."
+    ],
+    "items_dropped": 2,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 2,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "praise_moved": 3,
+    "timings": {
+     "text_stats_ms": 10,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 7578,
+      "user": 3430
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 116435,
+       "load_ms": 6656,
+       "prompt_eval_ms": 8010,
+       "generation_ms": 101636,
+       "prompt_tokens": 2562,
+       "output_tokens": 1113
+      }
+     ],
+     "validation_ms": 32
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay excels at using a single, tangible object to frame a journey of intellectual growth. It does a great job of showing the shift from passive storytelling to active inquiry. The most important change is to replace summary statements with moments that vividly illustrate the lessons learned.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The essay has a strong narrative arc and a clear intellectual takeaway. Focus on deepening the 'show, don't tell' moments in the middle."
+     },
+     "strengths": [
+      {
+       "point": "This opening uses a concrete, sensory detail to establish the essay's central metaphor of lost narratives.",
+       "quote": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting.",
+       "quote_ref": {
+        "start": 0,
+        "end": 137,
+        "text": "The drawer under the folding table at my parents' laundromat has a strip of masking tape on it that says LOST in my mother's handwriting.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This is a strong thematic statement. It clearly articulates the essay's central intellectual growth.",
+       "quote": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+       "quote_ref": {
+        "start": 1932,
+        "end": 2078,
+        "text": "I think that is the most important thing I have learned to do: notice when I am telling myself a story about someone, and trade it for a question.",
+        "paragraph": 6
+       },
+       "confidence": "medium"
+      },
+      {
+       "point": "This is a perfect, concise ending. It brings the essay full circle with minimal exposition.",
+       "quote": "I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+       "quote_ref": {
+        "start": 2692,
+        "end": 2808,
+        "text": "I didn't write a story about her. I asked what the other earring looked like, and she showed me: she was wearing it.",
+        "paragraph": 7
+       },
+       "confidence": "medium"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "This sentence is too long and lists too many details.",
+       "quote": "I kept the stories in a composition notebook with a cracked green cover, and I read them to my little brother while the dryers turned, because the laundromat was the only place our family was ever all together on a weeknight.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 476,
+        "end": 701,
+        "text": "I kept the stories in a composition notebook with a cracked green cover, and I read them to my little brother while the dryers turned, because the laundromat was the only place our family was ever all together on a weeknight.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening uses a strong, specific image to ground the essay.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative moves logically from childhood fantasy to adult realization.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay relies heavily on specific objects and small interactions.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The reflection clearly outlines the shift from guessing to questioning.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The personal connection to the laundromat feels genuine.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "Characters are sketched through their interactions with the narrator.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is thoughtful and reflective, maintaining consistency.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The structure follows a clear pattern of setup, conflict, realization, and resolution.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending provides a satisfying, quiet culmination of the theme.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "Sentence structure is varied and generally clear.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "Delphine was a spy.",
+       "observation": "This is a very quick statement about a character.",
+       "effect": "It feels like a summary rather than a moment.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "What specific action or interaction showed me Delphine was a spy?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a very quick statement about a character. It feels like a summary rather than a moment.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 375,
+        "end": 394,
+        "text": "Delphine was a spy.",
+        "paragraph": 2
+       },
+       "confidence": "medium"
+      },
+      {
+       "quote": "I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+       "observation": "This sentence summarizes a key realization.",
+       "effect": "It tells the reader the lesson without showing the shift.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "Can you describe one specific instance where a small reason was more impactful than an adventure?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence summarizes a key realization. It tells the reader the lesson without showing the shift.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 1181,
+        "end": 1319,
+        "text": "I had given strangers adventures, but the real reasons people came back were smaller and better: a recital, a laminating machine, a habit.",
+        "paragraph": 4
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "I kept the stories in a composition notebook with a cracked green cover, reading them to my little brother while the dryers turned.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 4,
+       "rationale": "The opening uses a strong, specific image to ground the essay.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "narrative",
+       "score": 4,
+       "rationale": "The narrative moves logically from childhood fantasy to adult realization.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "specificity",
+       "score": 4,
+       "rationale": "The essay relies heavily on specific objects and small interactions.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "reflection",
+       "score": 4,
+       "rationale": "The reflection clearly outlines the shift from guessing to questioning.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 4,
+       "rationale": "The personal connection to the laundromat feels genuine.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "Characters are sketched through their interactions with the narrator.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 4,
+       "rationale": "The voice is thoughtful and reflective, maintaining consistency.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "structure",
+       "score": 4,
+       "rationale": "The structure follows a clear pattern of setup, conflict, realization, and resolution.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "ending",
+       "score": 4,
+       "rationale": "The ending provides a satisfying, quiet culmination of the theme.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "technical",
+       "score": 3,
+       "rationale": "Sentence structure is varied and generally clear.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 9,
+     "quotes_verified": 8,
+     "quotes_removed": [
+      "When I caught myself writing her motives in the margin before I had finished reading her letter."
+     ],
+     "items_dropped": 2,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 2,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "praise_moved": 3,
+     "timings": {
+      "text_stats_ms": 10,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 7578,
+       "user": 3430
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 116435,
+        "load_ms": 6656,
+        "prompt_eval_ms": 8010,
+        "generation_ms": 101636,
+        "prompt_tokens": 2562,
+        "output_tokens": 1113
+       }
+      ],
+      "validation_ms": 32
+     }
+    }
+   },
+   "prompt_tokens": 2562,
+   "output_tokens": 1113,
+   "rag": false,
+   "sources": [],
+   "seconds": 116
+  },
+  {
+   "fixture": "generic_ps",
+   "mode": "comprehensive",
+   "first_note_seconds": 8.5,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 8/8; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 3 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.41,
+      "detail": "6/16 critiques anchored to a passage or paragraph; 1/1 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.78,
+      "detail": "expected issues found 1.0/3; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 2"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.67,
+      "detail": "4/6 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.858,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 8,
+    "quotes_verified": 8,
+    "quotes_removed": [],
+    "items_dropped": 1,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 3,
+    "questions_dropped": 1,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "suggestions_normalized": 2,
+    "timings": {
+     "text_stats_ms": 3,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 7578,
+      "user": 2362
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 82742,
+       "load_ms": 1,
+       "prompt_eval_ms": 2735,
+       "generation_ms": 79936,
+       "prompt_tokens": 2311,
+       "output_tokens": 989
+      }
+     ],
+     "validation_ms": 16
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay establishes a clear theme of compassion through your volunteer work. It needs to shift from summarizing experiences to deeply illustrating specific moments. The most important change is replacing general statements with vivid, sensory details from your hospital time.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay has a clear narrative arc but needs more specific, sensory detail to elevate the reflection."
+     },
+     "strengths": [
+      {
+       "point": "This specific detail shows a positive outcome of your interaction with a patient in P3.",
+       "quote": "By the end of our conversation, they were smiling.",
+       "quote_ref": {
+        "start": 648,
+        "end": 698,
+        "text": "By the end of our conversation, they were smiling.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "This opening uses a clich\u00e9 and lacks immediate impact.",
+       "quote": "Ever since I was young, I have always been passionate about helping others.",
+       "priority": "critical",
+       "subjective": false,
+       "quote_ref": {
+        "start": 0,
+        "end": 75,
+        "text": "Ever since I was young, I have always been passionate about helping others.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening is too general and relies on clich\u00e9s.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative follows a simple chronological structure.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay lacks specific details about the hospital tasks and patient interactions.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The reflection is present but remains too abstract and summary-based.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The essay feels safe and follows a predictable personal statement structure.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "The essay shows a desire to help but not a complex character.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is earnest but lacks distinct personal flair.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The essay follows a standard introduction-body-conclusion format.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The conclusion is weak and relies on vague future promises.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "The essay is grammatically sound but lacks sophisticated sentence variation.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "I believe that helping people is one of the most important things a person can do in life.",
+       "observation": "This is a broad statement without specific evidence.",
+       "effect": "It tells the reader nothing concrete.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "What specific instance made you feel this belief most strongly?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a broad statement without specific evidence. It tells the reader nothing concrete.",
+       "quote_ref": {
+        "start": 76,
+        "end": 166,
+        "text": "I believe that helping people is one of the most important things a person can do in life.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I helped the nurses, talked to patients, and made sure everyone was comfortable.",
+       "observation": "This lists tasks without showing the impact of your actions.",
+       "effect": "It describes what you did, not how you felt or what changed.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This lists tasks without showing the impact of your actions. It describes what you did, not how you felt or what changed.",
+       "quote_ref": {
+        "start": 308,
+        "end": 388,
+        "text": "I helped the nurses, talked to patients, and made sure everyone was comfortable.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "This experience taught me that everyone has a story and that listening is a powerful tool.",
+       "observation": "This is a summary of a realization without showing the realization.",
+       "effect": "It states a conclusion instead of illustrating the process.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "Can you describe the patient's story in more detail?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a summary of a realization without showing the realization. It states a conclusion instead of illustrating the process.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 699,
+        "end": 789,
+        "text": "This experience taught me that everyone has a story and that listening is a powerful tool.",
+        "paragraph": 3
+       },
+       "confidence": "medium"
+      },
+      {
+       "quote": "I pushed through the challenges because I knew that what I was doing mattered.",
+       "observation": "This is a generic statement about perseverance.",
+       "effect": "It sounds like a required essay answer.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "What was the most challenging moment you faced and how did you push through it?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a generic statement about perseverance. It sounds like a required essay answer.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 1037,
+        "end": 1115,
+        "text": "I pushed through the challenges because I knew that what I was doing mattered.",
+        "paragraph": 4
+       },
+       "confidence": "medium"
+      },
+      {
+       "quote": "I am excited to continue my journey of helping others in college and beyond, and I know that these lessons will stay with me forever.",
+       "observation": "This conclusion is too vague and relies on clich\u00e9s.",
+       "effect": "It ends weakly without a strong final image.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "What is one specific way you plan to apply one of these lessons in college?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This conclusion is too vague and relies on clich\u00e9s. It ends weakly without a strong final image.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 1426,
+        "end": 1559,
+        "text": "I am excited to continue my journey of helping others in college and beyond, and I know that these lessons will stay with me forever.",
+        "paragraph": 5
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "critical",
+       "action": "Start with a specific moment or image instead of a general statement about lifelong passion.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 2,
+       "rationale": "The opening is too general and relies on clich\u00e9s.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "narrative",
+       "score": 3,
+       "rationale": "The narrative follows a simple chronological structure.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 2,
+       "rationale": "The essay lacks specific details about the hospital tasks and patient interactions.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "reflection",
+       "score": 2,
+       "rationale": "The reflection is present but remains too abstract and summary-based.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 3,
+       "rationale": "The essay feels safe and follows a predictable personal statement structure.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "character",
+       "score": 2,
+       "rationale": "The essay shows a desire to help but not a complex character.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "voice",
+       "score": 3,
+       "rationale": "The voice is earnest but lacks distinct personal flair.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The essay follows a standard introduction-body-conclusion format.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "The conclusion is weak and relies on vague future promises.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "technical",
+       "score": 3,
+       "rationale": "The essay is grammatically sound but lacks sophisticated sentence variation.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 8,
+     "quotes_verified": 8,
+     "quotes_removed": [],
+     "items_dropped": 1,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 3,
+     "questions_dropped": 1,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "suggestions_normalized": 2,
+     "timings": {
+      "text_stats_ms": 3,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 7578,
+       "user": 2362
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 82742,
+        "load_ms": 1,
+        "prompt_eval_ms": 2735,
+        "generation_ms": 79936,
+        "prompt_tokens": 2311,
+        "output_tokens": 989
+       }
+      ],
+      "validation_ms": 16
+     }
+    }
+   },
+   "prompt_tokens": 2311,
+   "output_tokens": 989,
+   "rag": false,
+   "sources": [],
+   "seconds": 83
+  },
+  {
+   "fixture": "polished_shallow",
+   "mode": "comprehensive",
+   "first_note_seconds": 11.5,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 0.78,
+      "detail": "model quote accuracy 7/9; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 4 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.36,
+      "detail": "4/13 critiques anchored to a passage or paragraph; 1/1 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 0.83,
+      "detail": "expected issues found 1.0/2; readiness nearly_ready (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 0.0,
+      "detail": "0/1 expected strengths; 3 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 3"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 1.0,
+      "detail": "0 corrections on a clean essay (each needs manual check): "
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "3/3 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.746,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 9,
+    "quotes_verified": 7,
+    "quotes_removed": [
+     "like\u00d74",
+     "every\u00d73"
+    ],
+    "items_dropped": 2,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 4,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 0,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "suggestions_normalized": 1,
+    "praise_moved": 3,
+    "timings": {
+     "text_stats_ms": 4,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 7578,
+      "user": 2562
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 109238,
+       "load_ms": 1,
+       "prompt_eval_ms": 2955,
+       "generation_ms": 106204,
+       "prompt_tokens": 2353,
+       "output_tokens": 1010
+      }
+     ],
+     "validation_ms": 17
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay effectively uses the mountain climb as a metaphor for self-discovery. It excels at creating vivid, sensory imagery. The most important change is to deepen the reflection in the middle paragraphs to connect the external journey more closely with your internal transformation.",
+     "readiness": {
+      "level": "nearly_ready",
+      "explanation": "The essay has a clear narrative arc and strong imagery. Focus on deepening the internal reflection in the middle sections."
+     },
+     "strengths": [
+      {
+       "point": "This opening establishes a strong visual setting and immediate action.",
+       "quote": "The trail began where the pavement gave up, a ribbon of red dust unspooling into the pines.",
+       "quote_ref": {
+        "start": 0,
+        "end": 91,
+        "text": "The trail began where the pavement gave up, a ribbon of red dust unspooling into the pines.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This is a moment of internal shift. It captures a key turning point in the essay.",
+       "quote": "In that moment, everything felt possible.",
+       "quote_ref": {
+        "start": 1340,
+        "end": 1381,
+        "text": "In that moment, everything felt possible.",
+        "paragraph": 5
+       },
+       "confidence": "medium"
+      },
+      {
+       "point": "This is a strong concluding thought. It provides a solid takeaway for the essay.",
+       "quote": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+       "quote_ref": {
+        "start": 1720,
+        "end": 1879,
+        "text": "I realized that the mountain had taught me something I would carry forever: that I am capable of more than I know, and that the summit was inside me all along.",
+        "paragraph": 6
+       },
+       "confidence": "medium"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "This passage is descriptive but lacks a personal connection to the student's internal experience.",
+       "quote": "By noon the trees had fallen away entirely. Above the timberline the world was reduced to its elements: stone, sky, and wind.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 580,
+        "end": 705,
+        "text": "By noon the trees had fallen away entirely. Above the timberline the world was reduced to its elements: stone, sky, and wind.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening uses strong imagery to set a compelling scene.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative follows a clear progression from ascent to descent.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "Specific details like the lichen colors are effective.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The reflection is present but could be deeper in P5.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The experience feels genuine and personal.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "The student's effort is conveyed through physical description.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is contemplative and grounded.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The structure is logical, moving from start to end.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The conclusion provides a meaningful personal takeaway.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "Sentence structure is varied and engaging.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "My boots, still stiff from the store, bit into my heels with every switchback.",
+       "observation": "This detail shows the physical difficulty of the climb.",
+       "effect": "It makes the physical exertion tangible.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "What sound did your boots make on the switchbacks?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This detail shows the physical difficulty of the climb. It makes the physical exertion tangible.",
+       "quote_ref": {
+        "start": 271,
+        "end": 349,
+        "text": "My boots, still stiff from the store, bit into my heels with every switchback.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "Lichen bloomed in improbable colors on the granite, orange and chartreuse, like paint spilled by a careless god.",
+       "observation": "The comparison to paint is vivid imagery.",
+       "effect": "It creates a striking, slightly surreal picture.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "How did the colors of the lichen make you feel?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "The comparison to paint is vivid imagery. It creates a striking, slightly surreal picture.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 706,
+        "end": 818,
+        "text": "Lichen bloomed in improbable colors on the granite, orange and chartreuse, like paint spilled by a careless god.",
+        "paragraph": 3
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [],
+     "recommendations": [
+      {
+       "priority": "important",
+       "action": "In P3, connect the observation of the world to a specific internal feeling or realization.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 4,
+       "rationale": "The opening uses strong imagery to set a compelling scene.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "narrative",
+       "score": 4,
+       "rationale": "The narrative follows a clear progression from ascent to descent.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "specificity",
+       "score": 3,
+       "rationale": "Specific details like the lichen colors are effective.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "reflection",
+       "score": 3,
+       "rationale": "The reflection is present but could be deeper in P5.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 4,
+       "rationale": "The experience feels genuine and personal.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "The student's effort is conveyed through physical description.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 4,
+       "rationale": "The voice is contemplative and grounded.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "structure",
+       "score": 4,
+       "rationale": "The structure is logical, moving from start to end.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "ending",
+       "score": 4,
+       "rationale": "The conclusion provides a meaningful personal takeaway.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "technical",
+       "score": 4,
+       "rationale": "Sentence structure is varied and engaging.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 9,
+     "quotes_verified": 7,
+     "quotes_removed": [
+      "like\u00d74",
+      "every\u00d73"
+     ],
+     "items_dropped": 2,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 4,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 0,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "suggestions_normalized": 1,
+     "praise_moved": 3,
+     "timings": {
+      "text_stats_ms": 4,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 7578,
+       "user": 2562
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 109238,
+        "load_ms": 1,
+        "prompt_eval_ms": 2955,
+        "generation_ms": 106204,
+        "prompt_tokens": 2353,
+        "output_tokens": 1010
+       }
+      ],
+      "validation_ms": 17
+     }
+    }
+   },
+   "prompt_tokens": 2353,
+   "output_tokens": 1010,
+   "rag": false,
+   "sources": [],
+   "seconds": 109
+  },
+  {
+   "fixture": "grammar_weak_ideas",
+   "mode": "comprehensive",
+   "first_note_seconds": 7.8,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 14/14; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 3 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.5,
+      "detail": "6/16 critiques anchored to a passage or paragraph; 4/4 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 1.0/1; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "1/1 expected strengths; 3 grounded strengths shown"
+     },
+     "voice_preservation": {
+      "score": null,
+      "detail": "no rewrites offered"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "reflection discussed; score 3"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 0.44,
+      "detail": "caught 4/9 planted errors; 6 corrections shown"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 0.33,
+      "detail": "2/6 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.784,
+    "extra": {}
+   },
+   "validation": {
+    "quotes_checked": 14,
+    "quotes_verified": 14,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 3,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 1,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "suggestions_normalized": 1,
+    "praise_moved": 2,
+    "rule_corrections_added": 3,
+    "timings": {
+     "text_stats_ms": 3,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 7578,
+      "user": 2794
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 87000,
+       "load_ms": 1,
+       "prompt_eval_ms": 2999,
+       "generation_ms": 83938,
+       "prompt_tokens": 2440,
+       "output_tokens": 1198
+      }
+     ],
+     "validation_ms": 22
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay effectively uses the building's broken pump as a metaphor for a larger systemic issue. It does best by showing the progression from a single problem to a community solution. The most important change is to deepen the specific interactions you have with neighbors.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay has a clear narrative arc and a strong central theme. Addressing the mechanical errors and tightening the transitions will make it much stronger."
+     },
+     "strengths": [
+      {
+       "point": "This sentence clearly articulates the core realization of the essay.",
+       "quote": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+       "quote_ref": {
+        "start": 723,
+        "end": 902,
+        "text": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This statement provides a mature, reflective takeaway.",
+       "quote": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing.",
+       "quote_ref": {
+        "start": 1531,
+        "end": 1640,
+        "text": "What I learned is that a lot of problems that look like nobody cares are actually problems of nobody knowing.",
+        "paragraph": 5
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "Comparing the pump to a person is a strong image. It makes the object relatable.",
+       "quote": "It hangs on a hook in the laundry room and everyone call it The Pump like it is a person.",
+       "quote_ref": {
+        "start": 83,
+        "end": 172,
+        "text": "It hangs on a hook in the laundry room and everyone call it The Pump like it is a person.",
+        "paragraph": 1
+       },
+       "confidence": "medium"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "This sentence is too dense and contains mechanical errors.",
+       "quote": "In my apartment building their are forty two units and only one working bike pump.",
+       "priority": "critical",
+       "subjective": false,
+       "quote_ref": {
+        "start": 0,
+        "end": 82,
+        "text": "In my apartment building their are forty two units and only one working bike pump.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This sentence lacks necessary punctuation and flow.",
+       "quote": "I fixed The Pump with a valve I took off a broken air mattress.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 309,
+        "end": 372,
+        "text": "I fixed The Pump with a valve I took off a broken air mattress.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This sentence is long and uses weak phrasing.",
+       "quote": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 723,
+        "end": 902,
+        "text": "I realized the problem wasnt that our building was full of broken things, it was that the tools to fix them was scattered across forty two apartments and nobody knew who had what.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This sentence is passive and lacks impact.",
+       "quote": "Now the sheet is a binder and it lives next to The Pump.",
+       "priority": "optional",
+       "subjective": false,
+       "quote_ref": {
+        "start": 1146,
+        "end": 1202,
+        "text": "Now the sheet is a binder and it lives next to The Pump.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening immediately grounds the reader in a specific, tangible setting.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative follows a clear progression from problem identification to solution.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay relies heavily on specific objects like the pump and tools.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The reflection is present but could be deepened by focusing on specific emotional shifts.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The personal experience feels genuine and grounded in reality.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "The narrator comes across as resourceful and observant.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is honest and direct, though it sometimes leans toward telling rather than showing.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The essay follows a logical structure: problem -> action -> realization -> conclusion.",
+       "quote": "",
+       "score": 4,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending connects the personal experience to a broader academic interest.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "Grammar and mechanics need attention to improve readability.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "After that people started knocking on our door.",
+       "observation": "This is a transition that needs more sensory detail.",
+       "effect": "It tells the reader something happened.",
+       "priority": "optional",
+       "suggestion": "",
+       "question": "What did the knocking sound like?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a transition that needs more sensory detail. It tells the reader something happened.",
+       "quote_ref": {
+        "start": 470,
+        "end": 517,
+        "text": "After that people started knocking on our door.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+       "observation": "This sentence tries to connect action to social outcome.",
+       "effect": "It shows a shift in perspective.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "Can you describe the interaction with Mr. Haddad in more detail?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sentence tries to connect action to social outcome. It shows a shift in perspective.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 1276,
+        "end": 1431,
+        "text": "I still fix things but mostly I just tell people whose drill to borrow, which is more efficient and also means I meet neighbors I would of never talked to.",
+        "paragraph": 4
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [
+      {
+       "quote": "their are",
+       "corrected": "there are",
+       "explanation": "Incorrect usage of possessive/plural pronoun.",
+       "quote_ref": {
+        "start": 25,
+        "end": 34,
+        "text": "their are",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 35,
+        "end": 44,
+        "text": "forty two",
+        "paragraph": 1
+       }
+      },
+      {
+       "quote": "wasnt",
+       "corrected": "wasn't",
+       "explanation": "Missing apostrophe for contraction.",
+       "quote_ref": {
+        "start": 746,
+        "end": 751,
+        "text": "wasnt",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "forty two",
+       "corrected": "forty-two",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 852,
+        "end": 861,
+        "text": "forty two",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "sixty one",
+       "corrected": "sixty-one",
+       "explanation": "Compound number needs a hyphen.",
+       "source": "rule",
+       "quote_ref": {
+        "start": 1211,
+        "end": 1220,
+        "text": "sixty one",
+        "paragraph": 4
+       }
+      },
+      {
+       "quote": "would of",
+       "corrected": "would have",
+       "explanation": "Incorrect idiom usage.",
+       "quote_ref": {
+        "start": 1406,
+        "end": 1414,
+        "text": "would of",
+        "paragraph": 4
+       }
+      }
+     ],
+     "recommendations": [
+      {
+       "priority": "critical",
+       "action": "In my apartment building there are forty two units and only one working bike pump.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "I fixed the pump with a valve I took off a broken air mattress.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "I realized the problem wasn't that our building was full of broken things, it was that the tools to fix them were scattered across forty two apartments and nobody knew who had what.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "optional",
+       "action": "Now the sheet is a binder, and it lives next to the pump.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 4,
+       "rationale": "The opening immediately grounds the reader in a specific, tangible setting.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "narrative",
+       "score": 3,
+       "rationale": "The narrative follows a clear progression from problem identification to solution.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "specificity",
+       "score": 4,
+       "rationale": "The essay relies heavily on specific objects like the pump and tools.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "reflection",
+       "score": 3,
+       "rationale": "The reflection is present but could be deepened by focusing on specific emotional shifts.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 4,
+       "rationale": "The personal experience feels genuine and grounded in reality.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "character",
+       "score": 3,
+       "rationale": "The narrator comes across as resourceful and observant.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "voice",
+       "score": 3,
+       "rationale": "The voice is honest and direct, though it sometimes leans toward telling rather than showing.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "structure",
+       "score": 4,
+       "rationale": "The essay follows a logical structure: problem -> action -> realization -> conclusion.",
+       "confidence": "high",
+       "rubric": "Strong: deliberate and effective, with only minor revisions worth considering."
+      },
+      {
+       "dimension": "ending",
+       "score": 3,
+       "rationale": "The ending connects the personal experience to a broader academic interest.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "technical",
+       "score": 2,
+       "rationale": "Grammar and mechanics need attention to improve readability.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 14,
+     "quotes_verified": 14,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 3,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 1,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "suggestions_normalized": 1,
+     "praise_moved": 2,
+     "rule_corrections_added": 3,
+     "timings": {
+      "text_stats_ms": 3,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 7578,
+       "user": 2794
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 87000,
+        "load_ms": 1,
+        "prompt_eval_ms": 2999,
+        "generation_ms": 83938,
+        "prompt_tokens": 2440,
+        "output_tokens": 1198
+       }
+      ],
+      "validation_ms": 22
+     }
+    }
+   },
+   "prompt_tokens": 2440,
+   "output_tokens": 1198,
+   "rag": false,
+   "sources": [],
+   "seconds": 87
+  },
+  {
+   "fixture": "ambiguous_sparse",
+   "mode": "comprehensive",
+   "first_note_seconds": 8.2,
+   "scores": {
+    "dimensions": {
+     "grounding": {
+      "score": 1.0,
+      "detail": "model quote accuracy 14/14; displayed rewrites or examples adding details: 0; people/names not in essay: []; withheld by validator: 2 rewrites, 0 misquotes, 0 low-confidence"
+     },
+     "specificity": {
+      "score": 0.59,
+      "detail": "9/18 critiques anchored to a passage or paragraph; 4/4 recommendations free of stock phrasing; validator dropped 0 generic"
+     },
+     "accuracy": {
+      "score": 1.0,
+      "detail": "expected issues found 2.0/2; readiness needs_revision (ok); critiques of protected passages: []"
+     },
+     "strength_recognition": {
+      "score": 1.0,
+      "detail": "2 grounded strengths (none specifically expected)"
+     },
+     "voice_preservation": {
+      "score": 0.58,
+      "detail": "2 rewrites; mean reuse\u00d7length score"
+     },
+     "reflection": {
+      "score": 1.0,
+      "detail": "thin reflection identified; score 2"
+     },
+     "structure": {
+      "score": 1.0,
+      "detail": "structure assessed"
+     },
+     "grammar": {
+      "score": 0.5,
+      "detail": "2 corrections on a clean essay (each needs manual check): 'I think I learned that people can surprise you, including yourself.'\u2192'I learned that people can surprise you, including myself.'; 'That is why I want to study psychology.'\u2192'This is why I want to study psychology.'"
+     },
+     "prompt_fit": {
+      "score": null,
+      "detail": "not a supplemental"
+     },
+     "actionability": {
+      "score": 1.0,
+      "detail": "8/8 notes give a rewrite/question or point to a paragraph"
+     }
+    },
+    "overall": 0.852,
+    "extra": {
+     "invention_in_display": 0
+    }
+   },
+   "validation": {
+    "quotes_checked": 14,
+    "quotes_verified": 14,
+    "quotes_removed": [],
+    "items_dropped": 0,
+    "source_ids_removed": [],
+    "generic_dropped": 0,
+    "duplicates_dropped": 0,
+    "suggestions_withheld": 2,
+    "questions_dropped": 0,
+    "examples_withheld": 0,
+    "corrections_rejected": 2,
+    "misquotes_dropped": 0,
+    "paragraph_refs_corrected": 0,
+    "low_confidence": 0,
+    "timings": {
+     "text_stats_ms": 1,
+     "prompt_build_ms": 0,
+     "prompt_chars": {
+      "system": 7578,
+      "user": 1086
+     },
+     "llm_calls": [
+      {
+       "wall_ms": 87066,
+       "load_ms": 1,
+       "prompt_eval_ms": 1911,
+       "generation_ms": 85102,
+       "prompt_tokens": 2048,
+       "output_tokens": 1194
+      }
+     ],
+     "validation_ms": 11
+    }
+   },
+   "output": {
+    "result": {
+     "verdict": "This essay establishes a clear trajectory from a personal event to an academic interest. It currently lacks the necessary detail to make the abstract concepts concrete. The most important change is to replace general statements with specific moments from your experience.",
+     "readiness": {
+      "level": "needs_revision",
+      "explanation": "The essay has a clear arc but needs significant specificity to move beyond simple statements."
+     },
+     "strengths": [
+      {
+       "point": "This shows genuine personal growth and insight into relationships.",
+       "quote": "I also think I understand my parents better than I did before.",
+       "quote_ref": {
+        "start": 425,
+        "end": 487,
+        "text": "I also think I understand my parents better than I did before.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This provides a concrete, albeit simple, action that anchors the essay.",
+       "quote": "I started going on long walks in the evenings.",
+       "quote_ref": {
+        "start": 205,
+        "end": 251,
+        "text": "I started going on long walks in the evenings.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      }
+     ],
+     "weaknesses": [
+      {
+       "point": "The opening is too vague and evasive.",
+       "quote": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here.",
+       "priority": "critical",
+       "subjective": false,
+       "quote_ref": {
+        "start": 0,
+        "end": 121,
+        "text": "Something changed the summer before tenth grade. I don't talk about it much, and I'm not going to go into all of it here.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This sentence is passive and lacks narrative momentum.",
+       "quote": "For a while I didn't really do anything.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 159,
+        "end": 199,
+        "text": "For a while I didn't really do anything.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This is a general statement that needs grounding in experience.",
+       "quote": "I think I learned that people can surprise you, including yourself.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 334,
+        "end": 401,
+        "text": "I think I learned that people can surprise you, including yourself.",
+        "paragraph": 3
+       },
+       "confidence": "high"
+      },
+      {
+       "point": "This conclusion is too abrupt and lacks connection to the preceding reflection.",
+       "quote": "That is why I want to study psychology.",
+       "priority": "important",
+       "subjective": false,
+       "quote_ref": {
+        "start": 489,
+        "end": 528,
+        "text": "That is why I want to study psychology.",
+        "paragraph": 4
+       },
+       "confidence": "high"
+      }
+     ],
+     "analyses": [
+      {
+       "dimension": "opening",
+       "assessment": "The opening needs a specific hook to engage the reader immediately.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "narrative",
+       "assessment": "The narrative is too underdeveloped, relying on telling rather than showing.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "specificity",
+       "assessment": "The essay lacks specific details about the 'change' and the 'walks'.",
+       "quote": "",
+       "score": 1,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "reflection",
+       "assessment": "The reflection is present but remains too general and unearned.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "authenticity",
+       "assessment": "The essay feels very generalized and lacks unique personal texture.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "character",
+       "assessment": "The essay focuses on abstract feelings rather than defined character traits.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "voice",
+       "assessment": "The voice is hesitant and understated, which is fine but needs more conviction.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "structure",
+       "assessment": "The four-paragraph structure is functional but the transitions are weak.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "ending",
+       "assessment": "The ending is a simple statement of intent that needs more weight.",
+       "quote": "",
+       "score": 2,
+       "quote_ref": null,
+       "confidence": "high"
+      },
+      {
+       "dimension": "technical",
+       "assessment": "Grammar and mechanics are mostly correct, but sentence structure is basic.",
+       "quote": "",
+       "score": 3,
+       "quote_ref": null,
+       "confidence": "high"
+      }
+     ],
+     "line_comments": [
+      {
+       "quote": "Something changed the summer before tenth grade.",
+       "observation": "This sets up an expectation for a story.",
+       "effect": "It creates immediate curiosity.",
+       "priority": "important",
+       "suggestion": "Something changed the summer before tenth grade, a shift I will explore.",
+       "question": "What was the specific change that occurred?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This sets up an expectation for a story. It creates immediate curiosity.",
+       "quote_ref": {
+        "start": 0,
+        "end": 48,
+        "text": "Something changed the summer before tenth grade.",
+        "paragraph": 1
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I didn't have a destination.",
+       "observation": "This is a simple statement of fact.",
+       "effect": "It tells the reader what you did.",
+       "priority": "optional",
+       "suggestion": "I just walked until the light faded, then came home.",
+       "question": "What did the walk feel like?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a simple statement of fact. It tells the reader what you did.",
+       "quote_ref": {
+        "start": 252,
+        "end": 280,
+        "text": "I didn't have a destination.",
+        "paragraph": 2
+       },
+       "confidence": "high"
+      },
+      {
+       "quote": "I am more patient now.",
+       "observation": "This is a claim about your current state.",
+       "effect": "It tells the reader about your growth.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "What specific observation led to this increased patience?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a claim about your current state. It tells the reader about your growth.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 402,
+        "end": 424,
+        "text": "I am more patient now.",
+        "paragraph": 3
+       },
+       "confidence": "medium"
+      },
+      {
+       "quote": "That is why I want to study psychology.",
+       "observation": "This is a direct statement of intent.",
+       "effect": "It clearly states your goal.",
+       "priority": "important",
+       "suggestion": "",
+       "question": "How will studying psychology specifically help you understand the surprises you mentioned?",
+       "benefit": "",
+       "drawback": "",
+       "comment": "This is a direct statement of intent. It clearly states your goal.",
+       "withheld_suggestion": true,
+       "quote_ref": {
+        "start": 489,
+        "end": 528,
+        "text": "That is why I want to study psychology.",
+        "paragraph": 4
+       },
+       "confidence": "medium"
+      }
+     ],
+     "corrections": [
+      {
+       "quote": "I think I learned that people can surprise you, including yourself.",
+       "corrected": "I learned that people can surprise you, including myself.",
+       "explanation": "Make the learning statement more direct.",
+       "quote_ref": {
+        "start": 334,
+        "end": 401,
+        "text": "I think I learned that people can surprise you, including yourself.",
+        "paragraph": 3
+       }
+      },
+      {
+       "quote": "That is why I want to study psychology.",
+       "corrected": "This is why I want to study psychology.",
+       "explanation": "Remove the unnecessary introductory phrase.",
+       "quote_ref": {
+        "start": 489,
+        "end": 528,
+        "text": "That is why I want to study psychology.",
+        "paragraph": 4
+       }
+      }
+     ],
+     "recommendations": [
+      {
+       "priority": "critical",
+       "action": "In P1, replace the vague statement with a specific, sensory detail about the change that occurred.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "In P2, describe the feeling or atmosphere during that time instead of stating inaction.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "In P3, connect the idea of surprise to a specific instance involving your parents or yourself.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      },
+      {
+       "priority": "important",
+       "action": "In P4, expand on how the specific realizations from P3 directly inform your desire to study psychology.",
+       "rationale": "",
+       "source_ids": [],
+       "confidence": "high"
+      }
+     ],
+     "scores": [
+      {
+       "dimension": "opening",
+       "score": 2,
+       "rationale": "The opening needs a specific hook to engage the reader immediately.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "narrative",
+       "score": 2,
+       "rationale": "The narrative is too underdeveloped, relying on telling rather than showing.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "specificity",
+       "score": 1,
+       "rationale": "The essay lacks specific details about the 'change' and the 'walks'.",
+       "confidence": "high",
+       "rubric": "Missing or working against the essay: the criterion is largely absent or actively undermines the draft."
+      },
+      {
+       "dimension": "reflection",
+       "score": 2,
+       "rationale": "The reflection is present but remains too general and unearned.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "authenticity",
+       "score": 2,
+       "rationale": "The essay feels very generalized and lacks unique personal texture.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "character",
+       "score": 2,
+       "rationale": "The essay focuses on abstract feelings rather than defined character traits.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "voice",
+       "score": 3,
+       "rationale": "The voice is hesitant and understated, which is fine but needs more conviction.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "structure",
+       "score": 3,
+       "rationale": "The four-paragraph structure is functional but the transitions are weak.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      },
+      {
+       "dimension": "ending",
+       "score": 2,
+       "rationale": "The ending is a simple statement of intent that needs more weight.",
+       "confidence": "high",
+       "rubric": "Underdeveloped: present in places but thin, generic, or inconsistent."
+      },
+      {
+       "dimension": "technical",
+       "score": 3,
+       "rationale": "Grammar and mechanics are mostly correct, but sentence structure is basic.",
+       "confidence": "high",
+       "rubric": "Functional: does its job adequately; clear room for targeted improvement."
+      }
+     ],
+     "prompt_analysis": null,
+     "needs_verification": [],
+     "uncertain": []
+    },
+    "validation": {
+     "quotes_checked": 14,
+     "quotes_verified": 14,
+     "quotes_removed": [],
+     "items_dropped": 0,
+     "source_ids_removed": [],
+     "generic_dropped": 0,
+     "duplicates_dropped": 0,
+     "suggestions_withheld": 2,
+     "questions_dropped": 0,
+     "examples_withheld": 0,
+     "corrections_rejected": 2,
+     "misquotes_dropped": 0,
+     "paragraph_refs_corrected": 0,
+     "low_confidence": 0,
+     "timings": {
+      "text_stats_ms": 1,
+      "prompt_build_ms": 0,
+      "prompt_chars": {
+       "system": 7578,
+       "user": 1086
+      },
+      "llm_calls": [
+       {
+        "wall_ms": 87066,
+        "load_ms": 1,
+        "prompt_eval_ms": 1911,
+        "generation_ms": 85102,
+        "prompt_tokens": 2048,
+        "output_tokens": 1194
+       }
+      ],
+      "validation_ms": 11
+     }
+    }
+   },
+   "prompt_tokens": 2048,
+   "output_tokens": 1194,
+   "rag": false,
+   "sources": [],
+   "seconds": 87
+  }
+ ]
+}

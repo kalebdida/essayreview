@@ -1,25 +1,36 @@
 # Model configuration guide
 
-MARGIN talks only to a **local Ollama runtime** through a provider abstraction (`backend/app/llm`). If Ollama or the model is unavailable, reviews fail with a clear message. **There is no cloud fallback.**
+MARGIN has two ways to run a model (`backend/app/llm`), chosen by `MARGIN_LLM_PROVIDER`:
 
-## Default: `qwen3:4b` (Apache-2.0)
-Chosen for the reference laptop (i7-1255U, 16 GB RAM, Iris Xe, CPU inference):
-- Q4_K_M build is about 2.5 GB on disk and about 3.5 GB RAM in use, leaving room for the app and browser.
-- Reliable JSON under Ollama's schema-constrained decoding; good instruction following; 32K+ context (we use 8K).
-- Permissive Apache-2.0 license (verified on the model card).
+- `ollama` (the default): a model on your own machine or server. Drafts stay there.
+- `hosted`: an open model run by a company with an OpenAI-compatible service (DeepInfra unless you change the address), with a hard monthly stop. Drafts are sent there to be reviewed, and the site says so.
+
+**Neither ever switches to the other.** If the chosen one is unavailable, or the month's amount is used up, reviews stop with a clear message.
+
+## Hosted: `google/gemma-4-26B-A4B-it` (Apache-2.0)
+Settings: `MARGIN_HOSTED_API_KEY`, `MARGIN_AI_MONTHLY_BUDGET_USD` (5), and if you want another service or model `MARGIN_HOSTED_URL`, `MARGIN_HOSTED_NAME`, `MARGIN_HOSTED_MODEL`, `MARGIN_HOSTED_EMBEDDING_MODEL`, `MARGIN_HOSTED_PRICE_IN`, `MARGIN_HOSTED_PRICE_OUT` (US dollars per million tokens). Setup: [DEPLOYMENT.md](DEPLOYMENT.md).
+
+A hosted review reads up to 10 full passages and 12 lessons from the library, against 2 short passages and 5 lessons on a CPU, where reading more would add minutes. Eight reviews run at the same time.
+
+**Not measured yet with the real service:** speed, quality, and how many reviews the monthly amount buys. The code was tested against a stand-in that behaves like it (`tests/test_hosted.py`).
+
+## Local default: `gemma4:e4b-it-qat` (Apache-2.0)
+Chosen on 2026-12-22 after the comparison in [MODEL_COMPARISON.md](MODEL_COMPARISON.md): about three times as fast as the old default (qwen3:4b), at the same quality score. It takes 6.1 GB on disk.
 
 ### Measured performance (test container: 4 vCPU Xeon, no GPU)
 | Model | Task | Time |
 |---|---|---|
+| **gemma4:e4b-it-qat** | Comprehensive review, 8 fictional essays, no library | mean 128 s; first note after 28 s |
+| **gemma4:e4b-it-qat** | The same with the full library, 4 of those essays | mean 161 s; first note after 37 s |
 | qwen3:4b | Comprehensive review, 8 fictional essays of 100–518 words | mean 395 s (232–506 s) |
 | qwen3:4b | Grammar review, 3 essays | 151–466 s |
 | qwen3:1.7b | Comprehensive review, same 8 essays | mean 208 s (133–317 s) |
 | qwen3:1.7b | Grammar review, 3 essays | 135–184 s |
 
-**Expect about 8–9 minutes for a comprehensive review of a full 650-word essay on qwen3:4b.** The i7-1255U reference laptop has not been measured; it should be in the same range or faster. Keep concurrency at 1 on a laptop. Details: [PERFORMANCE.md](PERFORMANCE.md) and [MODEL_COMPARISON.md](MODEL_COMPARISON.md).
+In the real app, where the draft is read ahead while the student is still in the editor, the first problem appeared 6 seconds after pressing Run and the review was complete after 2 minutes (one essay, 45 seconds after opening it). The i7-1255U reference laptop has not been measured. Keep concurrency at 1 on a laptop. Details: [PERFORMANCE.md](PERFORMANCE.md) and [MODEL_COMPARISON.md](MODEL_COMPARISON.md).
 
 ### Tiers
-- **Full** (qwen3:4b): every review mode.
+- **Full** (gemma4:e4b-it-qat, qwen3:4b): every review mode.
 - **Light** (qwen3:1.7b): about twice as fast, but in our evaluation its editorial feedback was generic, it praised weak drafts, and it sometimes contradicted itself. Use it only for grammar and proofreading. When a light model is active, the mode picker warns students before they run an editorial mode.
 
 In every mode, unambiguous mechanical errors (would of, their are, missing apostrophes, compound numbers, alot) are also fixed by fixed rules, independent of the model, and marked "Rule check".
@@ -27,7 +38,9 @@ In every mode, unambiguous mechanical errors (would of, their are, missing apost
 ## Catalog (Admin → Local AI & models)
 | Model | License | Notes |
 |---|---|---|
-| qwen3:4b | Apache-2.0 | Default |
+| gemma4:e4b-it-qat | Apache-2.0 | Default |
+| gemma4:e2b-it-qat | Apache-2.0 | Faster and smaller (the installer picks it for 8 GB servers); its notes are more generic |
+| qwen3:4b | Apache-2.0 | The earlier default; three times slower at the same score |
 | qwen3:1.7b | Apache-2.0 | Light tier: grammar and proofreading only (see [MODEL_COMPARISON.md](MODEL_COMPARISON.md)) |
 | qwen3:8b | Apache-2.0 | Better quality; slow on CPU |
 | gemma3:4b | Gemma Terms of Use | Custom license with use restrictions; review before commercial use |

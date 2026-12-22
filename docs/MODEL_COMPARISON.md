@@ -1,10 +1,28 @@
 # Local model comparison
 
+## December 22: a new default, gemma4:e4b-it-qat
+
+The same machine, essays and scorer as below, with the engine as it was on that day (fewer ratings, at most four problems and four line notes, problems written first).
+
+| | gemma4:e4b-it-qat | gemma4:e4b-it-qat with the library | gemma4:e2b-it-qat | lfm2.5:8b | qwen3:4b (old default, old engine) |
+|---|---|---|---|---|---|
+| Essays | 8 | 4 | 5 | 2 | 8 |
+| Mean time per review | **128 s** | 161 s | 96 s | 124 s | 395 s |
+| First note on screen | 28 s | 37 s | 12 s | 46 s | at the end |
+| Overall score | **0.83** | 0.86 | 0.81 | 0.82 | 0.83 |
+| Quotes copied exactly | 1.00 | 1.00 | 0.94 | 1.00 | |
+
+The essay sets differ, so only the first and last columns compare like with like; the qwen3 figure also used a longer report, so part of the gain is the engine. With the library, the four essays scored 1.00 for grounding and 0.94 for accuracy, but 0.57 for specificity, which is still the weakest point. granite4:7b-a1b-h was tried as well and dropped early.
+
+Files: `evals/gemma4_e4b-v7.json`, `gemma4_e4b-v9-with-library-subset.json`, `gemma4_e2b-v6-subset.json`, `lfm2.5_8b-v7-subset.json`.
+
+## December 21: qwen3, phi4-mini, granite3.3
+
 Recorded 2026-12-21 on the test container (Xeon 2.3 GHz, 4 vCPU, 16.5 GB RAM, no GPU), all through Ollama with Q4_K_M weights, schema-constrained JSON and thinking off. Every model here has a licence that permits this use. Each licence was checked in the licence text bundled with the model, not only on a web page.
 
 | Model | Parameters | Licence | RAM in use (approx.) |
 |---|---|---|---|
-| qwen3:4b (default) | 4.0B | Apache-2.0 | 3.5 GB |
+| qwen3:4b (default at the time) | 4.0B | Apache-2.0 | 3.5 GB |
 | qwen3:1.7b | 1.7B | Apache-2.0 | 2.0 GB |
 | phi4-mini | 3.8B | MIT | 3.5 GB |
 | granite3.3:2b | 2.5B | Apache-2.0 | 2.0 GB |

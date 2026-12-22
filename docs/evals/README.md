@@ -1,5 +1,7 @@
 # Review-quality evaluation results
 
+> The runs of December 22 with the new default model are summarised in [MODEL_COMPARISON.md](../MODEL_COMPARISON.md). This page covers the runs of December 21.
+
 Recorded 2026-12-21 on the test container (Xeon 2.3 GHz, 4 vCPU, no GPU). The essays are fictional and written for this suite (`backend/eval/fixtures/suite.json`). No student essays are used anywhere in evaluation. The essays run from 100 to 518 words, so they are shorter on average than a real 650-word personal statement, and real reviews will take longer than the times here.
 
 ## How to read these numbers
