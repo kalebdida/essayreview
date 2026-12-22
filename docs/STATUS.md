@@ -2,7 +2,7 @@
 
 Last updated 2026-12-22. This file records what has been built, how it was checked, and what is still open. Where something has not been tested, it says so. Numbers come from the stored files in `docs/evals/` and `docs/perf/`, or from the runs described here.
 
-**MARGIN is not online yet.** Everything that could be prepared is: the database project (Supabase) and the website service (Render, paused) exist. It will run on Northflank's free plan. It waits for the owner to sign up there and to type in the database address and password, the DeepInfra key and a setup word ([DEPLOYMENT.md](DEPLOYMENT.md)).
+**MARGIN is not online yet.** Everything that could be prepared is: the database project (Supabase) and the website service (Render, paused) exist. The beta, with three or four testers, will run on Render's free plan. It waits for the owner to type in the database address and password, the DeepInfra key and a setup word ([DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ## Phase 4: fast reviews, the real library, hosted services
 

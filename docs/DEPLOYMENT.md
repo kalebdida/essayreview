@@ -4,13 +4,13 @@ There are two ways. Both run the same code.
 
 | | A. Hosted services | B. Your own server |
 |---|---|---|
-| Website | Northflank, free plan (or Render, $7 a month) | A rented server, 16 GB of memory |
+| Website | Render's free plan for a small beta; Northflank's free plan or Render at $7 a month when it has to be awake all the time | A rented server, 16 GB of memory |
 | Database | Supabase, free plan | On that server |
 | Language model | DeepInfra, paid per use, **hard stop at a monthly amount you set** | On that server, no bill per review |
 | Where a draft goes | To DeepInfra while it is reviewed; stored in Supabase | Stays on the server |
 | A full review | Not measured yet with the real service | About 2 to 3 minutes on 4 CPU cores, one at a time |
 
-## A. Hosted: Northflank + Supabase + DeepInfra
+## A. Hosted: Render or Northflank, with Supabase and DeepInfra
 
 Any host that builds a Dockerfile will do. The values below are typed into the host's own settings and never stored in the code:
 
@@ -44,7 +44,9 @@ No monthly cost, and it [doesn't sleep](https://northflank.com/pricing). A bank 
 If something is wrong with the database address or its password, the service's log says what, in one sentence. Set a [billing alert](https://northflank.com/docs/v1/application/billing/monitor-spending) as well. Northflank says its free plan is for trying things out and [not for production](https://northflank.com/docs/v1/application/billing/pricing-on-northflank), so plan to pay for hosting once many students depend on it.
 
 ### On Render
-`render.yaml` describes the website. The values are typed in on the **Environment** page of the service.
+`render.yaml` describes the website. The values are typed in on the **Environment** page of the service, with `MARGIN_CLIENT_IP_HEADER=cf-connecting-ip`.
+
+The free plan is enough for a beta with a handful of people. MARGIN sleeps after 15 minutes without visitors and takes about a minute to wake; an open page with nothing running doesn't keep it awake, and books that were being read continue at the next visit. **Mind the hours:** all free sites of a workspace share 750 a month (see below). Another site that keeps itself awake has to sleep part of the day: 8 hours a night leaves MARGIN about 8 hours a day.
 
 ### First sign-in
 Open `/register`, enter the setup word, and you are the owner. After that, students can join without it. Books and lessons go in on **Admin → Send files**.
