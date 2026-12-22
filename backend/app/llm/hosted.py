@@ -21,6 +21,11 @@ EMBED_CHARS = 90_000  # per request; Cloudflare takes at most 60,000 tokens at o
 # How to ask for an answer that follows a JSON schema, best first. A service that refuses one way is asked the next way, and that is remembered.
 WAYS = ("stream", "whole", "words")  # schema + streaming, schema without streaming, the schema written into the instructions
 
+NEURON_USD = 0.011 / 1000  # Cloudflare counts in "neurons": 10,000 a day are free, and this is the price of one
+# Sends every request to the same copy of the model, which still remembers the instructions all reviews begin with: a faster start at half the price
+# for that part. It is the same word for everybody and says nothing about the student.
+SAME_COPY = {"x-session-affinity": "margin"}
+
 _allowance_used_on = ""  # the day (UTC) on which the service last said its own allowance is used up
 
 
@@ -61,7 +66,7 @@ class HostedProvider:
     def __init__(self):
         s = get_settings()
         self.base_url = s.hosted_base
-        self.headers = {"Authorization": f"Bearer {s.hosted_api_key}"}
+        self.headers = {"Authorization": f"Bearer {s.hosted_api_key}"} | (SAME_COPY if s.hosted_service == "cloudflare" else {})
         self._listed: tuple[float, list[dict]] = (0.0, [])
         self._way = 0  # index in WAYS: the first one this service hasn't refused
 
@@ -159,8 +164,7 @@ class HostedProvider:
                     self._way = n
                 break
         finally:
-            i, o = a.usage.get("prompt_tokens") or (guess_in if a.sent else 0), a.usage.get("completion_tokens") or (_tokens(len(a.text)) if a.text else 0)
-            cost = max(float(a.usage.get("estimated_cost") or 0), i * p_in + o * p_out)
+            i, o, cost = a.bill(guess_in, p_in, p_out)
             await asyncio.shield(asyncio.to_thread(budget.settle, booked, held, cost, i, o))
         done = time.monotonic()
         raw = {"done_reason": a.why, "cost_usd": cost}
@@ -203,12 +207,23 @@ class _Answer:
     def __init__(self, cancel_event, on_progress, on_text):
         self.cancel_event, self.on_progress, self.on_text = cancel_event, on_progress, on_text
         self.parts, self.usage, self.why = [], {}, None
-        self.sent = self.streamed = False
+        self.sent = self.streamed = self.ended = False
         self.first, self.last_text = None, 0.0
 
     @property
     def text(self) -> str:
         return "".join(self.parts)
+
+    def bill(self, guess_in: int, p_in: float, p_out: float) -> tuple[int, int, float]:
+        """Tokens in, tokens out, dollars."""
+        if not self.sent:
+            return 0, 0, 0.0
+        i, o = self.usage.get("prompt_tokens") or 0, self.usage.get("completion_tokens") or 0
+        if not (self.ended and i):  # cut short: until its last line Cloudflare reports each piece by itself, so what arrived is estimated, on the safe side
+            i, o = max(i, guess_in), max(o, _tokens(len(self.text)) if self.text else 0)
+        elif self.usage.get("neurons"):  # the company's own count, with the discount for instructions it still remembered
+            return i, o, float(self.usage["neurons"]) * NEURON_USD
+        return i, o, max(float(self.usage.get("estimated_cost") or 0), i * p_in + o * p_out)
 
     def _check_cancelled(self):
         if self.cancel_event is not None and self.cancel_event.is_set():
@@ -216,7 +231,7 @@ class _Answer:
 
     async def take_whole(self, answer: dict) -> None:
         answer = answer.get("result") or answer  # Cloudflare's own form wraps it once more
-        self.usage = answer.get("usage") or {}
+        self.usage, self.ended = answer.get("usage") or {}, True
         for ch in (answer.get("choices") or [])[:1]:
             self.why = ch.get("finish_reason")
             self.parts.append(_content(ch.get("message") or {}))
@@ -224,7 +239,10 @@ class _Answer:
 
     async def take_line(self, line: str) -> None:
         self._check_cancelled()
-        if not line.startswith("data:") or line.strip() == "data: [DONE]":
+        if not line.startswith("data:"):
+            return
+        if line.strip() == "data: [DONE]":
+            self.ended = True
             return
         chunk = json.loads(line[5:])
         self.usage = chunk.get("usage") or self.usage

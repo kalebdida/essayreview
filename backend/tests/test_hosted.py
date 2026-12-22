@@ -186,6 +186,53 @@ def test_stopping_a_review_still_counts_what_was_written(hosted):
     assert budget.status()["input_tokens"] > 0
 
 
+@pytest.fixture
+def as_cloudflare_really_answers(cloudflare, monkeypatch):
+    """The form of a real answer, seen on 2026-12-22: every piece counts itself, and only the last line has the total."""
+    plain = Service._send
+
+    def send(self, d):
+        if not d["choices"]:
+            d = {"response": "", "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "prompt_tokens_details": {"cached_tokens": 800}, "neurons": 8.2}}
+        elif d["choices"][0]["delta"].get("content"):
+            d["usage"] = {"prompt_tokens": 0, "completion_tokens": 1, "neurons": 0.0273}
+        plain(self, d)
+    monkeypatch.setattr(Service, "_send", send)
+
+
+def _booked() -> tuple:
+    with engine.connect() as c:
+        return tuple(c.execute(text("SELECT usd, input_tokens, output_tokens, reserved FROM ai_spend WHERE period = :p"), {"p": budget.day()}).first())
+
+
+def test_cloudflares_own_count_is_booked(as_cloudflare_really_answers):
+    """It is lower than the list price when the model still remembered the instructions."""
+    r = ask()
+    assert json.loads(r.text) == json.loads(Service.answer) and (r.prompt_tokens, r.output_tokens) == (1000, 100)
+    assert _booked() == (pytest.approx(8.2 * 0.011 / 1000), 1000, 100, pytest.approx(0, abs=1e-12))
+
+
+def test_a_review_stopped_halfway_is_booked_for_what_was_written(as_cloudflare_really_answers, monkeypatch):
+    """The last count before the stop is "1 word": booking that would let students get past the limit."""
+    monkeypatch.setattr(Service, "answer", "x" * 2000)  # sent in 400 pieces
+    stop = threading.Event()
+
+    async def halfway(n):
+        if n >= 200:
+            stop.set()
+    with pytest.raises(asyncio.CancelledError):
+        ask(cancel_event=stop, on_progress=halfway)
+    usd, i, o, held = _booked()
+    assert o >= 200 and i > 0 and usd >= i * 0.10 / 1e6 + 200 * 0.30 / 1e6 and held == pytest.approx(0, abs=1e-12)
+
+
+def test_reviews_go_to_the_same_copy_of_the_model(cloudflare, monkeypatch):
+    """So that it still remembers the instructions. The word is the same for everybody."""
+    assert HostedProvider().headers["x-session-affinity"] == "margin"
+    monkeypatch.setattr(cloudflare, "hosted_service", "deepinfra")
+    assert set(HostedProvider().headers) == {"Authorization"}
+
+
 def test_embeddings_come_back_in_order(hosted):
     assert [v[0] for v in embed_hosted(["a", "bbb", "cc"])] == [1, 3, 2]
     assert Service.seen[0][2]["model"] == "BAAI/bge-m3"

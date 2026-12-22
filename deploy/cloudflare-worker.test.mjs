@@ -33,11 +33,11 @@ test("a streamed answer comes through piece by piece, with everything MARGIN ask
   assert.equal(r.headers.get("content-type"), "text/event-stream");
   assert.equal(r.headers.get("x-internal"), null);
   assert.match(await r.text(), /DONE/);
-  assert.deepEqual(got, { model: CHAT, inputs: { stream: true, messages: [], max_completion_tokens: 5 }, options: { returnRawResponse: true } });
+  assert.deepEqual(got, { model: CHAT, inputs: { stream: true, messages: [], max_completion_tokens: 5 }, options: { returnRawResponse: true, extraHeaders: { "x-session-affinity": "margin" } } });
 });
 
 test("embeddings are asked for in Cloudflare's own form", async () => {
-  const env = setup(async (model, inputs) => Response.json({ shape: [inputs.text.length, 2], data: inputs.text.map(() => [0, 1]) }));
+  const env = setup(async (model, inputs, options) => { assert.deepEqual(options, { returnRawResponse: true }); return Response.json({ shape: [inputs.text.length, 2], data: inputs.text.map(() => [0, 1]) }); });
   assert.deepEqual((await (await ask(env, "/ai/v1/embeddings", { model: EMBED, input: ["a", "b"] })).json()).data, [[0, 1], [0, 1]]);
 });
 
