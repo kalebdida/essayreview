@@ -13,6 +13,7 @@ from sqlalchemy import select
 from ..analysis.grounding import _names, _numbers, _stem, content_words, copied_run, plain_words
 from ..analysis.modes import DIMENSIONS
 from ..analysis.text_stats import locate_quote
+from ..inputs import plain
 from ..llm.registry import active_model, get_provider
 from ..models import KnowledgeChunk, KnowledgeSource, PrincipleCard
 from ..services.flags import flag_enabled
@@ -146,7 +147,7 @@ async def read_next(db, src: KnowledgeSource, cancel_event=None) -> None:
     res = await get_provider().generate(SYSTEM, f"<passage>\n{passage}\n</passage>", model=active_model(db), json_schema=SCHEMA,
                                         options={"temperature": 0.1, "num_predict": 700}, cancel_event=cancel_event)
     try:
-        proposed = json.loads(res.text).get("cards", [])[:CARDS_PER_PASSAGE]
+        proposed = plain(json.loads(res.text)).get("cards", [])[:CARDS_PER_PASSAGE]
     except (json.JSONDecodeError, AttributeError):
         proposed = []  # one unreadable answer costs one passage, not the whole book
     live_ok = flag_enabled(db, "auto_cards") and src.rights != "private_research" and src.visibility == "shared"

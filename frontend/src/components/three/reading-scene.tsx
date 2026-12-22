@@ -1,8 +1,9 @@
 "use client";
 import { Float } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
+import { FlatPages, Stage } from "./stage";
 
 /**
  * Shown while a review runs: a page of the student's draft floats in space while a highlighter
@@ -52,12 +53,12 @@ function Page({ phase }: { phase: number }) {
 
 export default function ReadingScene() {
   return (
-    <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0, 3.5], fov: 40 }} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}>
+    <Stage instead={<FlatPages />} dpr={[1, 1.5]} camera={{ position: [0, 0, 3.5], fov: 40 }} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}>
       <ambientLight intensity={0.8} />
       <directionalLight position={[2, 3, 4]} intensity={1.5} />
       <Float speed={1.4} rotationIntensity={0.5} floatIntensity={0.5}>
         <group rotation={[-0.12, -0.35, 0.04]}><Page phase={0} /></group>
       </Float>
-    </Canvas>
+    </Stage>
   );
 }

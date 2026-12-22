@@ -1,17 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user, require_admin
+from ..inputs import Input
 from ..models import KnowledgeSource, PrincipleCard, User
 
 router = APIRouter(prefix="/api/principles", tags=["principles"])
 CONFIDENCE = ["established_principle", "expert_opinion", "research_finding", "anecdotal_advice", "stylistic_preference", "contested"]
 
 
-class CardIn(BaseModel):
+class CardIn(Input):
     name: str
     category: str = "general"
     description: str = ""

@@ -39,6 +39,10 @@ class Service(BaseHTTPRequestHandler):
     def do_GET(self):
         if "/models/search" in self.path:  # Cloudflare
             Service.seen.append((self.path, self.headers["Authorization"], None))
+            if Service.script[:1] == ["drop"]:
+                Service.script.pop()
+                self.close_connection = True  # and no answer
+                return
             if Service.script:
                 return self._json({"success": False, "errors": [{"code": 10000, "message": "Authentication error"}]}, Service.script.pop(0))
             both = {"gemma-4-26b-a4b-it": "@cf/google/gemma-4-26b-a4b-it", "bge-m3": "@cf/baai/bge-m3"}
@@ -407,6 +411,14 @@ def test_the_companys_own_daily_allowance_is_explained(cloudflare, says):
     assert "00:00 UTC" in asyncio.run(p.health())["error"]
     ask()  # it answers again: the notice goes
     assert asyncio.run(p.health())["ok"]
+
+
+def test_one_lost_connection_is_not_an_outage(cloudflare):
+    Service.script = ["drop"]
+    assert asyncio.run(HostedProvider().health())["ok"]
+    Service.script = ["drop"] * 4  # gone: said in words anyone understands
+    says = asyncio.run(HostedProvider().health())
+    assert not says["ok"] and says["error"] == "Cloudflare can't be reached right now. Please try again in a minute."
 
 
 def test_a_wrong_key_or_account_is_noticed_before_a_review(client, cloudflare, admin_h, monkeypatch):

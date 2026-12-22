@@ -12,7 +12,7 @@ from .db import SessionLocal
 from .deps import session_of
 from .llm import hosted
 from .routers import admin, auth, content, essays, knowledge, me, principles, projects, reviews, supply, system
-from .services import queue, worker
+from .services import errors, queue, worker
 
 
 @asynccontextmanager
@@ -39,7 +39,7 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.co
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 _hits: dict[str, deque] = defaultdict(deque)
-STRICT = ("/api/auth/login", "/api/auth/register")
+STRICT = ("/api/auth/login", "/api/auth/register", "/api/auth/new-password")
 
 
 @app.middleware("http")
@@ -65,6 +65,12 @@ async def security_mw(request: Request, call_next):
     if path.startswith("/api/") and path not in ("/api/docs", "/api/openapi.json"):
         resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+@app.exception_handler(Exception)
+def unforeseen(request: Request, e: Exception):
+    errors.note(f"{request.method} {getattr(request.scope.get('route'), 'path', '?')}", type(e).__name__, errors.places(e))
+    return JSONResponse({"detail": "Something went wrong on MARGIN's side. Please try again. If it keeps happening, tell the person who runs it."}, status_code=500)
 
 
 for r in (auth, essays, reviews, projects, knowledge, supply, principles, content, me, admin, system):

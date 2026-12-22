@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from ..analysis.grounding import invented_names, invented_referents
 from ..analysis.text_stats import locate_quote
+from ..inputs import plain
 from ..llm.registry import active_model, get_provider
 from ..models import ExampleAnnotation, ExampleEssay, PrincipleCard
 from .extract import Extracted
@@ -127,7 +128,7 @@ async def study_essay(db, e: ExampleEssay, cancel_event=None) -> None:
     res = await get_provider().generate(STUDY_SYSTEM, f"<essay>\n{e.text}\n</essay>", model=active_model(db), json_schema=STUDY_SCHEMA,
                                         options={"temperature": 0.1, "num_predict": 700}, cancel_event=cancel_event)
     try:
-        found = json.loads(res.text).get("found", [])
+        found = plain(json.loads(res.text)).get("found", [])
     except (json.JSONDecodeError, AttributeError):
         found = []
     db.query(ExampleAnnotation).filter(ExampleAnnotation.example_id == e.id, ExampleAnnotation.kind == "technique").delete()

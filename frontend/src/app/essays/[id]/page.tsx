@@ -9,15 +9,21 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
+import { missing } from "@/components/three/missing";
 import { useAuth, useFetch, useLiveReview } from "@/components/auth";
+import { useDraft } from "@/components/draft";
+import { notice } from "@/components/notice";
 import { AppShell } from "@/components/shell";
 import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea } from "@/components/ui";
 import { useAi } from "@/components/ai";
 import { api, CATEGORY_LABELS, cn, countWords, fmtDate } from "@/lib/api";
 
-const ReadingScene = dynamic(() => import("@/components/three/reading-scene"), { ssr: false });
+const ReadingScene = dynamic(() => import("@/components/three/reading-scene").catch(missing), { ssr: false });
 
 type Tab = "review" | "suggestions" | "history" | "details" | "stats";
+/** Saves what is typed; true once it is saved. Whatever works with the text on the server has to wait for that. */
+type Flush = () => Promise<boolean>;
+const NOT_SAVED = "Your last changes aren't saved yet, so this can't be done right now. Please try again in a moment.";
 
 function findRange(editor: Editor, needle: string): { from: number; to: number } | null {
   let text = ""; const map: number[] = [];
@@ -37,21 +43,14 @@ export default function Workspace() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { refresh: refreshUser } = useAuth();
-  const { data: essay, setData: setEssay, error: loadError } = useFetch<any>(`/essays/${id}`);
+  const draft = useDraft(id), flush = draft.flush;
+  const [ready, setReady] = React.useState(draft.text === null); // back on an essay whose last words are still being saved
+  React.useEffect(() => { if (!ready) flush().finally(() => setReady(true)); }, [ready, flush]);
+  const { data: essay, setData: setEssay, error: loadError } = useFetch<any>(ready ? `/essays/${id}` : null);
   const { data: modes } = useFetch<any>("/review-modes");
   const [tab, setTab] = React.useState<Tab>("review");
-  const [saveState, setSaveState] = React.useState<"saved" | "saving" | "dirty" | "error">("saved");
   const [wc, setWc] = React.useState(0);
-  const timer = React.useRef<any>(null);
-  const pending = React.useRef<string | null>(null);
-
-  const flush = React.useCallback(async () => {
-    if (pending.current === null) return;
-    const html = pending.current; pending.current = null;
-    setSaveState("saving");
-    try { const e = await api<any>(`/essays/${id}`, { method: "PATCH", json: { content_html: html, autosave: true } }); setEssay((x: any) => ({ ...x, content_text: e.content_text, word_count: e.word_count })); setSaveState(pending.current ? "dirty" : "saved"); }
-    catch { setSaveState("error"); pending.current = html; }
-  }, [id, setEssay]);
+  React.useEffect(() => { draft.onSaved = (e) => setEssay((x: any) => x && { ...x, content_text: e.content_text, word_count: e.word_count }); return () => { draft.onSaved = () => {}; }; }, [draft, setEssay]);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -59,18 +58,15 @@ export default function Workspace() {
     editorProps: { attributes: { class: "prose-essay ProseMirror", "aria-label": "Essay editor" } },
     onUpdate: ({ editor }) => {
       setWc(countWords(editor.getText({ blockSeparator: "\n\n" })));
-      pending.current = editor.getHTML(); setSaveState("dirty");
-      clearTimeout(timer.current); timer.current = setTimeout(flush, 1200);
+      draft.write(editor.getHTML());
     },
   });
   const loaded = React.useRef(false);
   React.useEffect(() => {
-    if (editor && essay && !loaded.current) { editor.commands.setContent(essay.content_html || "", { emitUpdate: false }); setWc(countWords(editor.getText({ blockSeparator: "\n\n" }))); loaded.current = true; }
-  }, [editor, essay]);
-  React.useEffect(() => {
-    const h = (e: BeforeUnloadEvent) => { if (pending.current !== null) { flush(); e.preventDefault(); } };
-    window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h);
-  }, [flush]);
+    if (!editor || !essay || loaded.current) return;
+    if (draft.text === null) draft.took(essay);
+    editor.commands.setContent(draft.text ?? essay.content_html ?? "", { emitUpdate: false }); setWc(countWords(editor.getText({ blockSeparator: "\n\n" }))); loaded.current = true;
+  }, [editor, essay, draft]);
 
   const locate = (text: string) => {
     if (!editor) return false;
@@ -79,7 +75,18 @@ export default function Workspace() {
     editor.chain().focus().setTextSelection(r).scrollIntoView().run();
     return true;
   };
-  const replaceContent = (html: string) => { editor?.commands.setContent(html, { emitUpdate: false }); setWc(countWords(editor?.getText({ blockSeparator: "\n\n" }) || "")); };
+  /** Show the text as it is on the server now. */
+  const take = React.useCallback((e: { content_html: string; mark: string }) => { draft.took(e); editor?.commands.setContent(e.content_html, { emitUpdate: false }); setWc(countWords(editor?.getText({ blockSeparator: "\n\n" }) || "")); }, [draft, editor]);
+  React.useEffect(() => {
+    // Back on this page: show what was written on another device in the meantime.
+    const look = async () => {
+      if (document.hidden || !loaded.current || !(await flush())) return;
+      const seen = draft.seen, e = await api<any>(`/essays/${id}`, { stay: true });
+      if (e.mark !== seen && draft.seen === seen && draft.text === null) { take(e); setEssay(e); notice("elsewhere", { good: true, text: "This is the newest text, changed on another device or in another window." }); }
+    };
+    const back = () => { look().catch(() => {}); };
+    document.addEventListener("visibilitychange", back); return () => document.removeEventListener("visibilitychange", back);
+  }, [id, draft, flush, take, setEssay]);
 
   if (loadError) return <AppShell><ErrorNote error={loadError} /></AppShell>;
   if (!essay || !modes) return <AppShell><Spinner /></AppShell>;
@@ -95,9 +102,9 @@ export default function Workspace() {
               <h1 className="mt-1 truncate font-display text-3xl tracking-tight">{essay.title}</h1>
             </div>
             <div className="flex items-center gap-2 text-xs text-ink-3">
-              <span aria-live="polite">{saveState === "saving" ? "Saving…" : saveState === "dirty" ? "Unsaved changes" : saveState === "error" ? <span className="text-margin">Save failed — retrying</span> : "All changes saved"}</span>
-              <Button size="sm" variant="outline" onClick={async () => { await flush(); const label = prompt("Name this version (optional)") ?? ""; await api(`/essays/${id}/versions`, { method: "POST", json: { label } }); setTab("history"); }}><Save size={14} /> Save version</Button>
-              <Button size="sm" variant="ghost" asChild><a href={`/api/essays/${id}/export?fmt=docx`}><Download size={14} /> .docx</a></Button>
+              <span aria-live="polite">{draft.state === "saving" ? "Saving…" : draft.state === "waiting" ? "Unsaved changes" : draft.state === "failed" ? <span className="font-semibold text-margin">Not saved yet</span> : "All changes saved"}</span>
+              <Button size="sm" variant="outline" onClick={async () => { if (!(await flush())) return; const label = prompt("Name this version (optional)") ?? ""; await api(`/essays/${id}/versions`, { method: "POST", json: { label } }); setTab("history"); }}><Save size={14} /> Save version</Button>
+              <Button size="sm" variant="ghost" asChild><a href={`/api/essays/${id}/export?fmt=docx`} onClick={async (e) => { if (draft.text === null) return; e.preventDefault(); const { href } = e.currentTarget; if (await flush()) window.location.href = href; }}><Download size={14} /> .docx</a></Button>
             </div>
           </div>
           {essay.prompt && <details className="mb-4 rounded-xl border border-rule bg-card px-4 py-3 text-sm"><summary className="cursor-pointer font-semibold text-ink-2">Prompt</summary><p className="mt-2 font-serif text-base text-ink-2">{essay.prompt}</p></details>}
@@ -131,9 +138,9 @@ export default function Workspace() {
           <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>
           {tab === "review" && <ReviewPanel essayId={id} essay={essay} modes={modes.modes} model={modes.model} beforeRun={flush} onDone={refreshUser} />}
-          {tab === "suggestions" && <SuggestionsPanel essayId={id} locate={locate} beforeAct={flush} onApplied={(html) => { replaceContent(html); }} />}
-          {tab === "history" && <HistoryPanel essayId={id} onRestore={(e) => { replaceContent(e.content_html); setEssay(e); }} beforeRestore={flush} />}
-          {tab === "details" && <DetailsPanel essay={essay} onSaved={setEssay} onDeleted={() => router.push("/essays")} />}
+          {tab === "suggestions" && <SuggestionsPanel essayId={id} locate={locate} beforeAct={flush} onApplied={take} />}
+          {tab === "history" && <HistoryPanel essayId={id} onRestore={(e) => { take(e); setEssay(e); }} beforeRestore={flush} />}
+          {tab === "details" && <DetailsPanel essay={essay} onSaved={setEssay} onDeleted={() => { draft.drop(); router.push("/essays"); }} />}
           {tab === "stats" && <StatsPanel essayId={id} key={essay.content_text?.length} locate={locate} />}
           </motion.div>
           </AnimatePresence>
@@ -153,7 +160,7 @@ function ProgressBar({ text }: { text?: string }) {
     </div>);
 }
 
-function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essayId: string; essay: any; modes: any[]; model?: any; beforeRun: () => Promise<void>; onDone: () => void }) {
+function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essayId: string; essay: any; modes: any[]; model?: any; beforeRun: Flush; onDone: () => void }) {
   const [mode, setMode] = React.useState("comprehensive");
   const [review, setReview] = React.useState<any>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -164,7 +171,8 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
   }, [past, review]);
   useLiveReview(review, setReview, (r) => { reload(); if (r.status === "completed") onDone(); });
   const run = async () => {
-    setError(null); await beforeRun();
+    setError(null);
+    if (!(await beforeRun())) { setError(NOT_SAVED); return; }
     try { setReview(await api(`/essays/${essayId}/reviews`, { method: "POST", json: { mode } })); } catch (e: any) { setError(e.message); }
   };
   // The model reads the draft while the student is still choosing, so the first notes come sooner.
@@ -228,16 +236,17 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
   );
 }
 
-function SuggestionsPanel({ essayId, locate, beforeAct, onApplied }: { essayId: string; locate: (t: string) => boolean; beforeAct: () => Promise<void>; onApplied: (html: string) => void }) {
+function SuggestionsPanel({ essayId, locate, beforeAct, onApplied }: { essayId: string; locate: (t: string) => boolean; beforeAct: Flush; onApplied: (e: { content_html: string; mark: string }) => void }) {
   const { data, reload, loading } = useFetch<any[]>(`/essays/${essayId}/suggestions`);
   const [editing, setEditing] = React.useState<number | null>(null);
   const [draft, setDraft] = React.useState("");
   const [msg, setMsg] = React.useState<string | null>(null);
   const act = async (s: any, action: string, text?: string) => {
-    setMsg(null); await beforeAct();
+    setMsg(null);
+    if (!(await beforeAct())) { setMsg(NOT_SAVED); return; }
     try {
       const r = await api<any>(`/suggestions/${s.id}`, { method: "POST", json: { action, text } });
-      if (r.essay) onApplied(r.essay.content_html);
+      if (r.essay) onApplied(r.essay);
       setEditing(null); reload();
     } catch (e: any) { setMsg(e.message); reload(); }
   };
@@ -271,12 +280,12 @@ function SuggestionsPanel({ essayId, locate, beforeAct, onApplied }: { essayId: 
   );
 }
 
-function HistoryPanel({ essayId, onRestore, beforeRestore }: { essayId: string; onRestore: (e: any) => void; beforeRestore: () => Promise<void> }) {
-  const { data, reload } = useFetch<any[]>(`/essays/${essayId}/versions`);
+function HistoryPanel({ essayId, onRestore, beforeRestore }: { essayId: string; onRestore: (e: any) => void; beforeRestore: Flush }) {
+  const { data, reload, error } = useFetch<any[]>(`/essays/${essayId}/versions`);
   const [sel, setSel] = React.useState<number[]>([]);
   const [diff, setDiff] = React.useState<any>(null);
   React.useEffect(() => { if (sel.length === 2) { const [a, b] = [...sel].sort((x, y) => x - y); api(`/essays/${essayId}/compare?a=${a}&b=${b}`).then(setDiff); } else setDiff(null); }, [sel, essayId]);
-  if (!data) return <Spinner />;
+  if (!data) return <Spinner error={error} />;
   return (
     <div className="space-y-3">
       <p className="text-xs text-ink-3"><History size={12} className="mr-1 inline" />Select two versions to compare. Restoring keeps your current text as a version too.</p>
@@ -284,7 +293,7 @@ function HistoryPanel({ essayId, onRestore, beforeRestore }: { essayId: string; 
         <li key={v.id} className={cn("flex items-center gap-3 rounded-lg border bg-card px-3 py-2 text-sm", sel.includes(v.id) ? "border-ink" : "border-rule")}>
           <input type="checkbox" aria-label={`Select version ${v.id}`} checked={sel.includes(v.id)} onChange={() => setSel(sel.includes(v.id) ? sel.filter((x) => x !== v.id) : [...sel.slice(-1), v.id])} />
           <div className="min-w-0 flex-1"><p className="truncate">{v.label || (v.source === "autosave" ? "Autosave" : "Version")} <span className="text-ink-3">#{v.id}</span></p><p className="text-xs text-ink-3">{new Date(v.created_at).toLocaleString()} · {v.word_count} words · {v.source.replace("_", " ")}</p></div>
-          <button className="text-xs text-margin hover:underline" onClick={async () => { if (!confirm("Restore this version? Your current text will be saved as a version first.")) return; await beforeRestore(); onRestore(await api(`/essays/${essayId}/versions/${v.id}/restore`, { method: "POST" })); reload(); }}>Restore</button>
+          <button className="text-xs text-margin hover:underline" onClick={async () => { if (!confirm("Restore this version? Your current text will be saved as a version first.")) return; if (!(await beforeRestore())) { notice("action", { text: NOT_SAVED }); return; } onRestore(await api(`/essays/${essayId}/versions/${v.id}/restore`, { method: "POST" })); reload(); }}>Restore</button>
         </li>))}</ul>
       {diff && (
         <Card className="p-4">
@@ -331,8 +340,8 @@ function DetailsPanel({ essay, onSaved, onDeleted }: { essay: any; onSaved: (e: 
 }
 
 function StatsPanel({ essayId, locate }: { essayId: string; locate: (t: string) => boolean }) {
-  const { data } = useFetch<any>(`/essays/${essayId}/stats`);
-  if (!data) return <Spinner />;
+  const { data, error } = useFetch<any>(`/essays/${essayId}/stats`);
+  if (!data) return <Spinner error={error} />;
   return (
     <div className="space-y-4 text-sm">
       <Card className="grid grid-cols-3 gap-3 p-4 text-center">

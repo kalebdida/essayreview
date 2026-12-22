@@ -4,6 +4,7 @@ import { ArrowRight, Cpu, Feather, Quote, ShieldCheck } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import * as React from "react";
+import { missing } from "@/components/three/missing";
 import { useAi } from "@/components/ai";
 import { useAuth } from "@/components/auth";
 import { Reveal, Tilt } from "@/components/motion";
@@ -11,7 +12,7 @@ import { InkField, Logo } from "@/components/shell";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/api";
 
-const HeroScene = dynamic(() => import("@/components/hero-scene"), { ssr: false, loading: () => <div className="h-full w-full" /> });
+const HeroScene = dynamic(() => import("@/components/hero-scene").catch(missing), { ssr: false, loading: () => <div className="h-full w-full" /> });
 
 const MODES = ["Comprehensive", "Line-by-line", "Grammar", "Structure", "Narrative", "Authenticity", "Reflection", "Prompt compliance", "Reader simulation", "Final proofread", "Conciseness", "Opening & ending"];
 

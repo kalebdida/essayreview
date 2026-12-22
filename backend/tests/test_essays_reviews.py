@@ -30,10 +30,75 @@ def test_essay_crud_autosave_versions(client, user_h):
     assert any(v["label"] == "Before restore" for v in client.get(f"/api/essays/{e['id']}/versions", headers=user_h).json())
 
 
+def _history(client, h, eid):
+    return [(v["source"], v["label"], client.get(f"/api/essays/{eid}/versions/{v['id']}", headers=h).json()["content_text"]) for v in client.get(f"/api/essays/{eid}/versions", headers=h).json()]
+
+
+def test_deleting_everything_and_starting_over_keeps_the_old_text_in_the_history(client, user_h):
+    eid = client.post("/api/essays", json={}, headers=user_h).json()["id"]
+    short, other = "<p>I like rice, because it is honest.</p>", "<p>" + "Completely other words from somewhere else, pasted over it. " * 5 + "</p>"
+    for html in ("<p>A first line.</p>", ESSAY, "", "<p>N</p>", "<p>Now I</p>", short, short[:-8] + ".</p>", other, ESSAY):
+        client.patch(f"/api/essays/{eid}", json={"content_html": html, "autosave": True}, headers=user_h)
+    then = _history(client, user_h, eid)
+    assert [t[:14] for _, _, t in then] == ["My grandmother", "Completely oth", "I like rice, b", "My grandmother"]
+
+
+def test_the_history_has_a_line_for_every_ten_minutes_of_writing_and_does_not_grow_for_ever(client, user_h):
+    from datetime import timedelta
+
+    from app.db import SessionLocal
+    from app.models import EssayVersion, now
+    from app.routers.essays import SNAPSHOTS_KEPT
+    eid = client.post("/api/essays", json={"content_html": ESSAY}, headers=user_h).json()["id"]
+    for n in range(SNAPSHOTS_KEPT + 5):
+        for half in "ab":  # two saves within the same ten minutes share a line
+            client.patch(f"/api/essays/{eid}", json={"content_html": f"{ESSAY}<p>Edit {n}{half}.</p>", "autosave": True}, headers=user_h)
+        with SessionLocal() as db:
+            for v in db.query(EssayVersion).filter_by(essay_id=eid):
+                v.created_at = now() - timedelta(minutes=11)
+            db.commit()
+    then = _history(client, user_h, eid)
+    assert [s for s, _, _ in then] == ["autosave"] * SNAPSHOTS_KEPT + ["import"]
+    assert then[0][2].endswith("Edit 24b.") and then[1][2].endswith("Edit 23b.") and then[-2][2].endswith("Edit 5b.")
+
+
+def test_a_text_from_another_device_is_never_replaced_unseen(client, user_h):
+    e = client.post("/api/essays", json={"content_html": ESSAY}, headers=user_h).json()
+    url = f"/api/essays/{e['id']}"
+    save = lambda html, seen: client.patch(url, json={"content_html": html, "autosave": True, "seen": seen}, headers=user_h).json()  # noqa: E731
+    phone = save(ESSAY + "<p>Written on the phone.</p>", e["mark"])
+    assert not phone["elsewhere"] and phone["mark"] != e["mark"]
+    laptop = save(ESSAY + "<p>Written on the laptop.</p>", e["mark"])  # still open since before
+    assert laptop["elsewhere"] and laptop["content_text"].endswith("on the laptop.")
+    again = save(ESSAY + "<p>Written on the laptop, too.</p>", laptop["mark"])
+    assert not again["elsewhere"]
+    then = _history(client, user_h, e["id"])
+    assert [(s, t.split(".")[-2].strip()) for s, _, t in then[:2]] == [("autosave", "Written on the laptop, too"), ("manual", "Written on the phone")]
+    assert "another device" in then[1][1]
+    # Emptied on a device that had not seen the newest text either: that text is in the history as well.
+    assert save("", e["mark"])["elsewhere"]
+    assert _history(client, user_h, e["id"])[0][2].endswith("on the laptop, too.")
+    # The same text saved from two devices is no conflict, and a page that says nothing is treated as before.
+    same = save(ESSAY, "0" * 16)
+    assert not save(ESSAY, "0" * 16)["elsewhere"] and client.get(url, headers=user_h).json()["mark"] == same["mark"]
+    assert not client.patch(url, json={"content_html": ESSAY + "<p>More.</p>"}, headers=user_h).json()["elsewhere"]
+
+
 def test_html_is_sanitized(client, user_h):
     e = client.post("/api/essays", json={"content_html": '<p onclick="x()">Hi <script>alert(1)</script><a href="javascript:x">there</a></p>'}, headers=user_h).json()
     assert "script" not in e["content_html"] and "onclick" not in e["content_html"] and "<a" not in e["content_html"]
     assert e["content_text"] == "Hi there"
+
+
+def test_leftovers_of_copying_do_not_keep_a_draft_from_being_saved(client, user_h):
+    from app.knowledge.extract import extract
+    eid = client.post("/api/essays", json={}, headers=user_h).json()["id"]
+    sent = b'{"title": "Ri\\u0000ce", "content_html": "<p>My grand\\u0000mother \\ud83d measures \\ud83c\\udf5a.</p>", "prompt": "Why\\udf5a us?"}'
+    r = client.patch(f"/api/essays/{eid}", content=sent, headers={**user_h, "Content-Type": "application/json"})
+    assert r.status_code == 200, r.text
+    e = client.get(f"/api/essays/{eid}", headers=user_h).json()
+    assert (e["title"], e["content_text"], e["prompt"]) == ("Rice", "My grandmother  measures \U0001f35a.", "Why us?")
+    assert [b.text for b in extract(b"One\x00 line.\n\nAnother.", ".txt").blocks] == ["One line.", "Another."]
 
 
 def test_max_length_enforced(client, user_h):

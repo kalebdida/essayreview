@@ -1,7 +1,8 @@
 "use client";
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
+import { Stage } from "./stage";
 
 /**
  * The finished report as an object: the student's own draft on a sheet of paper. Every line has the length it has in
@@ -61,9 +62,8 @@ function Stroke({ x, y, w, h, color, delay, still, lifted, onOver, onOut, onPick
   );
 }
 
-function Sheet({ text, marks, onPick, still }: { text: string; marks: PageMark[]; onPick: (id: string) => void; still: boolean }) {
-  const g = React.useRef<THREE.Group>(null);
-  const [over, setOver] = React.useState<string | null>(null);
+/** Where the lines of the essay and the strokes of the notes lie on the sheet. */
+function useSheet(text: string, marks: PageMark[]) {
   const { lines, per, step } = React.useMemo(() => layOut(text), [text]);
   const strokes = React.useMemo(() => {
     const out: { key: string; id: string; color: string; x: number; y: number; w: number; order: number }[] = [];
@@ -75,6 +75,27 @@ function Sheet({ text, marks, onPick, still }: { text: string; marks: PageMark[]
     }));
     return out;
   }, [marks, lines, per]);
+  return { lines: lines.map((l) => ({ ...l, w: Math.max(0.03, ((l.end - l.start) / per) * INNER) })), strokes, step };
+}
+
+/** The same sheet without 3D. */
+function FlatSheet({ text, marks, onPick }: { text: string; marks: PageMark[]; onPick: (id: string) => void }) {
+  const { lines, strokes, step } = useSheet(text, marks);
+  const thick = Math.min(0.022, step * 0.28), high = Math.min(0.082, step * 0.86);
+  return (
+    <svg viewBox={`${-W / 2 - 0.12} ${-H / 2 - 0.08} ${W + 0.24} ${H + 0.16}`} className="mx-auto h-full w-auto -rotate-2">
+      <rect x={-W / 2 + 0.05} y={-H / 2 + 0.05} width={W} height={H} fill="#2a3478" transform="rotate(3)" />
+      <rect x={-W / 2} y={-H / 2} width={W} height={H} fill="#f4efe1" /><rect x={-INNER / 2 - 0.094} y={-H / 2} width={0.008} height={H} fill="#ff9cc6" />
+      {lines.map((l, i) => <rect key={i} x={-INNER / 2} y={-l.y - thick / 2} width={l.w} height={thick} fill="#b9b6c9" />)}
+      {strokes.map((k) => <rect key={k.key} x={k.x} y={-k.y - high / 2} width={k.w} height={high} fill={k.color} opacity={0.8} className="drawn cursor-pointer hover:opacity-100" style={{ animationDelay: `${0.35 + k.order * 0.16}s` }} onClick={() => onPick(k.id)} />)}
+    </svg>
+  );
+}
+
+function Sheet({ text, marks, onPick, still }: { text: string; marks: PageMark[]; onPick: (id: string) => void; still: boolean }) {
+  const g = React.useRef<THREE.Group>(null);
+  const [over, setOver] = React.useState<string | null>(null);
+  const { lines, strokes, step } = useSheet(text, marks);
   useFrame((s, dt) => {
     if (!g.current || still) return;
     const k = Math.min(1, dt * 4), t = s.clock.elapsedTime;
@@ -88,10 +109,7 @@ function Sheet({ text, marks, onPick, still }: { text: string; marks: PageMark[]
       <mesh position={[0.1, -0.05, -0.09]} rotation={[0, 0, -0.06]}><boxGeometry args={[W, H, 0.012]} /><meshStandardMaterial color="#2a3478" roughness={0.9} /></mesh>
       <mesh><boxGeometry args={[W, H, 0.014]} /><meshStandardMaterial color="#f4efe1" roughness={0.95} /></mesh>
       <mesh position={[-INNER / 2 - 0.09, 0, 0.009]}><planeGeometry args={[0.008, H]} /><meshBasicMaterial color="#ff9cc6" /></mesh>
-      {lines.map((l, i) => {
-        const w = Math.max(0.03, ((l.end - l.start) / per) * INNER);
-        return <mesh key={i} position={[-INNER / 2 + w / 2, l.y, 0.01]}><planeGeometry args={[w, Math.min(0.022, step * 0.28)]} /><meshBasicMaterial color="#b9b6c9" /></mesh>;
-      })}
+      {lines.map((l, i) => <mesh key={i} position={[-INNER / 2 + l.w / 2, l.y, 0.01]}><planeGeometry args={[l.w, Math.min(0.022, step * 0.28)]} /><meshBasicMaterial color="#b9b6c9" /></mesh>)}
       {strokes.map((k) => (
         <Stroke key={k.key} x={k.x} y={k.y} w={k.w} h={Math.min(0.082, step * 0.86)} color={k.color} delay={0.35 + k.order * 0.16} still={still} lifted={over === k.id}
           onOver={() => setOver(k.id)} onOut={() => setOver(null)} onPick={() => onPick(k.id)} />))}
@@ -104,10 +122,10 @@ export default function MarkedPage({ text, marks, onPick }: { text: string; mark
   React.useEffect(() => { setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   if (still === null) return null;
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 0, 4.3], fov: 38 }} frameloop={still ? "demand" : "always"} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}>
+    <Stage instead={<FlatSheet text={text} marks={marks} onPick={onPick} />} dpr={[1, 2]} camera={{ position: [0, 0, 4.3], fov: 38 }} frameloop={still ? "demand" : "always"} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}>
       <ambientLight intensity={1.5} />
       <directionalLight position={[2, 3, 4]} intensity={1.6} />
       <Sheet text={text} marks={marks} onPick={onPick} still={still} />
-    </Canvas>
+    </Stage>
   );
 }

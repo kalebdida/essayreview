@@ -6,10 +6,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { cn } from "@/lib/api";
+import { missing } from "./three/missing";
 import { useRequireAuth } from "./auth";
 import { Spinner } from "./ui";
 
-export const InkField = dynamic(() => import("./three/ink-field"), { ssr: false });
+export const InkField = dynamic(() => import("./three/ink-field").catch(missing), { ssr: false });
 
 export function Logo({ className }: { className?: string }) {
   return (

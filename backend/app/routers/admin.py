@@ -4,18 +4,19 @@ from datetime import datetime, timedelta, timezone
 
 import psutil
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..deps import require_admin
+from ..deps import forget_session, require_admin
+from ..inputs import Input
 from ..llm.base import LLMUnavailable
 from ..llm.registry import inference_is_local, EMBEDDING_CATALOG, hosted_catalog, MODEL_CATALOG, active_model, get_provider
 from ..models import (Annotation, AppSetting, DatasetItem, ErrorLog, Essay, FeatureFlag, InviteCode, KnowledgeSource, Review, ReviewFeedback,
                       UsageEvent, User)
-from ..services.quota import default_quota, usage
+from ..security import LINK_HOURS, create_password_key
+from ..services.quota import default_quota, log, usage
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -57,7 +58,7 @@ def users(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     return out
 
 
-class UserPatch(BaseModel):
+class UserPatch(Input):
     role: str | None = None
     is_active: bool | None = None
     review_quota: int | None = None
@@ -82,7 +83,21 @@ def patch_user(uid: int, body: UserPatch, admin: User = Depends(require_admin), 
     elif body.review_quota is not None:
         u.review_quota = max(0, body.review_quota)
     db.commit()
+    forget_session(u.id)
     return {"ok": True}
+
+
+@router.post("/users/{uid}/password-link")
+def password_link(uid: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """For someone who forgot their password. MARGIN sends no email, so the administrator passes the link on. The key stands behind a #, which
+    browsers don't send to the server, so it can't end up in a log."""
+    u = db.get(User, uid)
+    if not u:
+        raise HTTPException(404, "User not found")
+    if not u.is_active:
+        raise HTTPException(409, "This account is switched off. Switch it on first.")
+    log(db, admin.id, "password_link", for_user=u.id)
+    return {"path": f"/new-password#{create_password_key(u)}", "hours": LINK_HOURS}
 
 
 # ---- settings: quotas, queue, registration ----
@@ -96,7 +111,7 @@ def get_settings_(admin: User = Depends(require_admin), db: Session = Depends(ge
             "max_upload_mb": s.max_upload_mb, "llm_num_ctx": s.llm_num_ctx, "llm_timeout_seconds": s.llm_timeout_seconds}
 
 
-class SettingsIn(BaseModel):
+class SettingsIn(Input):
     reviews_per_30_days: int | None = None
     concurrency: int | None = None
     require_invite: bool | None = None
@@ -119,7 +134,7 @@ def invites(admin: User = Depends(require_admin), db: Session = Depends(get_db))
     return [{"id": i.id, "code": i.code, "uses_left": i.uses_left, "note": i.note, "created_at": i.created_at} for i in db.scalars(select(InviteCode).order_by(InviteCode.id.desc()))]
 
 
-class InviteIn(BaseModel):
+class InviteIn(Input):
     uses: int = 1
     note: str = ""
 
@@ -155,7 +170,7 @@ async def models(admin: User = Depends(require_admin), db: Session = Depends(get
             "catalog": [{**m, "installed": m["name"] in names} for m in (hosted_catalog() if get_settings().hosted else MODEL_CATALOG)], "embedding_catalog": [{**m, "installed": any(n.startswith(m["name"]) for n in names)} for m in EMBEDDING_CATALOG]}
 
 
-class ModelIn(BaseModel):
+class ModelIn(Input):
     model: str
 
 
@@ -245,7 +260,7 @@ def flags(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     return [{"key": f.key, "enabled": f.enabled, "description": f.description} for f in db.scalars(select(FeatureFlag).order_by(FeatureFlag.key))]
 
 
-class FlagIn(BaseModel):
+class FlagIn(Input):
     enabled: bool
 
 
@@ -260,7 +275,7 @@ def set_flag(key: str, body: FlagIn, admin: User = Depends(require_admin), db: S
 
 
 # ---- Phase B: annotation datasets ----
-class ItemIn(BaseModel):
+class ItemIn(Input):
     text: str
     category: str = ""
     prompt: str = ""
@@ -316,7 +331,7 @@ def get_item(iid: int, admin: User = Depends(require_admin), db: Session = Depen
             "annotations": [{"reviewer_id": a.reviewer_id, "labels": a.labels, "reasoning": a.reasoning} for a in anns], "disagreements": _disagreements(anns)}
 
 
-class AnnotateIn(BaseModel):
+class AnnotateIn(Input):
     labels: dict
     reasoning: str = ""
 

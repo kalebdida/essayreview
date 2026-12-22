@@ -11,11 +11,11 @@ import { api, cn } from "@/lib/api";
 
 export default function Module() {
   const { slug } = useParams<{ slug: string }>();
-  const { data: m, reload } = useFetch<any>(`/academy/${slug}`);
+  const { data: m, reload, error } = useFetch<any>(`/academy/${slug}`);
   const [answers, setAnswers] = React.useState<number[]>([]);
   const [result, setResult] = React.useState<any>(null);
   const [saved, setSaved] = React.useState(false);
-  if (!m) return <AppShell><Spinner /></AppShell>;
+  if (!m) return <AppShell><Spinner error={error} /></AppShell>;
   return (
     <AppShell>
       <Link href="/academy" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Writing Academy</Link>

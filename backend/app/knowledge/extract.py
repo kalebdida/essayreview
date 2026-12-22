@@ -6,6 +6,8 @@ import shutil
 import zipfile
 from dataclasses import dataclass, field
 
+from ..inputs import plain
+
 ALLOWED = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
            ".txt": "text/plain", ".md": "text/markdown", ".markdown": "text/markdown", ".html": "text/html", ".htm": "text/html",
            ".epub": "application/epub+zip", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
@@ -19,6 +21,9 @@ class Block:
     page: int | None = None
     heading: str | None = None  # set when this block IS a heading
     level: int = 0
+
+    def __post_init__(self):
+        self.text, self.heading = plain(self.text), plain(self.heading)
 
 
 @dataclass
@@ -229,7 +234,12 @@ def extract_epub(data: bytes) -> Extracted:
 
 
 def extract(data: bytes, ext: str, use_ocr: bool = False) -> Extracted:
-    ext = ext.lower()
+    ex = _extract(data, ext.lower(), use_ocr)
+    ex.title_hint, ex.author_hint = plain(ex.title_hint), plain(ex.author_hint)
+    return ex
+
+
+def _extract(data: bytes, ext: str, use_ocr: bool) -> Extracted:
     if ext == ".pdf":
         return extract_pdf(data, use_ocr)
     if ext in IMAGES:

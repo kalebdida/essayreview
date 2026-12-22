@@ -21,6 +21,44 @@ GOOD = {"verdict": "A concrete, funny draft whose ending summarises the lesson i
         "recommendations": [{"action": "In P2, show one result from the forty-two pots before stating the rule.", "priority": "important"}]}
 
 
+def test_an_unforeseen_error_is_noted_for_the_owner_without_a_word_of_the_essay(client, admin_h, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    from app.routers import essays
+    h = make_user(client, "crash@example.com")
+    eid = client.post("/api/essays", json={"content_html": ESSAY}, headers=h).json()["id"]
+
+    def broken(text, limit):
+        raise RuntimeError(text)
+    monkeypatch.setattr(essays, "analyze", broken)
+    r = TestClient(app, raise_server_exceptions=False).get(f"/api/essays/{eid}/stats", headers=h)
+    assert r.status_code == 500 and "tell the person who runs it" in r.json()["detail"]
+    noted = client.get("/api/admin/errors", headers=admin_h).json()[0]
+    assert (noted["where"], noted["message"]) == ("GET /api/essays/{essay_id}/stats", "RuntimeError")
+    assert "essay_stats" in noted["detail"] and "grandmother" not in json.dumps(noted)
+
+
+def test_a_failed_save_does_not_put_the_essay_into_the_server_log(client):
+    import pytest
+    from sqlalchemy.exc import SQLAlchemyError
+    with SessionLocal() as db, pytest.raises(SQLAlchemyError) as failed:
+        db.add(EssayVersion(essay_id=987654321, content_text="My grandmother measures rice"))
+        db.commit()
+    assert "essay_versions" in str(failed.value) and "grandmother" not in str(failed.value)
+
+
+def test_a_page_that_breaks_is_noted_without_saying_whose_it_was(client, admin_h):
+    h = make_user(client, "page@example.com")
+    said = {"page": "/essays/N", "kind": "TypeError", "at": "at draw (https://margin.example/_next/static/chunks/a1.js:1:200)"}
+    assert client.post("/api/page-error", json=said).status_code == 401
+    assert client.post("/api/page-error", json=said, headers=h).json() == {"ok": True}
+    noted = client.get("/api/admin/errors", headers=admin_h).json()[0]
+    assert (noted["where"], noted["message"], noted["detail"]) == ("page /essays/N", "TypeError", said["at"]) and "example.com" not in json.dumps(noted)
+    for wrong in ({"page": "/essays/My grandmother"}, {"kind": "My grandmother measures"}, {"at": "x" * 1501}):
+        assert client.post("/api/page-error", json=said | wrong, headers=h).status_code == 422
+
+
 def fake(monkeypatch):
     from app.llm import registry
 

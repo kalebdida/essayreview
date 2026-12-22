@@ -1,8 +1,9 @@
 "use client";
 import { Float } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
+import { FlatPages, Stage } from "./three/stage";
 
 /** Layered manuscript pages drifting in space; highlighter strokes hint at revision. */
 function Page({ position, rotation, scale = 1, seed = 0, marked = false }: { position: [number, number, number]; rotation: [number, number, number]; scale?: number; seed?: number; marked?: boolean }) {
@@ -28,8 +29,8 @@ function Page({ position, rotation, scale = 1, seed = 0, marked = false }: { pos
           </mesh>
         ))}
         {marked && (
-          <mesh position={[0.47, 0.25, 0.007]} rotation={[0, 0, 0.4]}>
-            <torusGeometry args={[0.05, 0.007, 8, 32]} />
+          <mesh position={[0.48, 0.25, 0.007]} rotation={[0, 0, 0.05]}>
+            <planeGeometry args={[0.014, 0.3]} />
             <meshBasicMaterial color="#ff6fae" />
           </mesh>
         )}
@@ -54,7 +55,7 @@ export default function HeroScene() {
   const [reduced, setReduced] = React.useState(false);
   React.useEffect(() => { setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   return (
-    <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, 0, 5], fov: 38 }} frameloop={reduced ? "demand" : "always"} gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}>
+    <Stage instead={<FlatPages many />} shadows dpr={[1, 1.75]} camera={{ position: [0, 0, 5], fov: 38 }} frameloop={reduced ? "demand" : "always"} gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}>
       <ambientLight intensity={0.9} color="#c9d2ff" />
       <directionalLight position={[3, 4, 5]} intensity={1.8} castShadow shadow-mapSize={[1024, 1024]} />
       <pointLight position={[-4, -2, 3]} intensity={14} color="#ff6fae" />
@@ -65,6 +66,6 @@ export default function HeroScene() {
       <Page position={[1.1, -1.05, -0.8]} rotation={[-0.2, -0.3, -0.18]} scale={0.8} seed={4} />
       <Page position={[-1.05, -1.0, -0.4]} rotation={[0.1, 0.3, 0.2]} scale={0.7} seed={5} marked />
       <Rig reduced={reduced} />
-    </Canvas>
+    </Stage>
   );
 }

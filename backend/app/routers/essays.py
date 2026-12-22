@@ -1,7 +1,10 @@
 import difflib
+import hashlib
+from collections import Counter
+from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,13 +12,15 @@ from ..analysis.text_stats import analyze, html_to_text, word_count
 from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user
-from ..models import Essay, EssayVersion, Review, Suggestion, User
+from ..inputs import Input
+from ..models import Essay, EssayVersion, Review, Suggestion, User, now
 
 router = APIRouter(prefix="/api/essays", tags=["essays"])
 CATEGORIES = ["personal_statement", "why_college", "why_major", "community", "diversity", "intellectual", "activity", "short_answer", "scholarship", "other"]
+SNAPSHOT_MINUTES, SNAPSHOTS_KEPT = 10, 20  # how long autosaves go into the same line of the history, and how many such lines an essay keeps
 
 
-class EssayIn(BaseModel):
+class EssayIn(Input):
     title: str = Field(default="Untitled essay", max_length=255)
     essay_type: str = Field(default="personal_statement", pattern="^(personal_statement|supplemental)$")
     category: str = "personal_statement"
@@ -31,7 +36,7 @@ class EssayIn(BaseModel):
     status: str = "drafting"
 
 
-class EssayPatch(BaseModel):
+class EssayPatch(Input):
     title: str | None = None
     category: str | None = None
     essay_type: str | None = None
@@ -46,6 +51,7 @@ class EssayPatch(BaseModel):
     deadline: str | None = None
     status: str | None = None
     autosave: bool = False
+    seen: str | None = None  # the mark of the text the page had last, see text_mark
 
 
 def own_essay(db, user, essay_id) -> Essay:
@@ -55,11 +61,16 @@ def own_essay(db, user, essay_id) -> Essay:
     return e
 
 
+def text_mark(e: Essay) -> str:
+    """A name for the text as it is now. A page that saves says which text it had, so nothing written elsewhere is replaced unseen."""
+    return hashlib.sha256(e.content_html.encode()).hexdigest()[:16]
+
+
 def essay_out(e: Essay, full=True) -> dict:
     d = {k: getattr(e, k) for k in ["id", "title", "essay_type", "category", "institution", "word_limit", "intended_major", "project_id", "deadline", "status", "created_at", "updated_at"]}
     d["word_count"] = word_count(e.content_text)
     if full:
-        d.update({k: getattr(e, k) for k in ["prompt", "context", "research_notes", "content_html", "content_text"]})
+        d.update({k: getattr(e, k) for k in ["prompt", "context", "research_notes", "content_html", "content_text"]}, mark=text_mark(e))
     else:
         d["excerpt"] = e.content_text[:180]
     return d
@@ -139,10 +150,41 @@ def get_essay(essay_id: int, user: User = Depends(get_current_user), db: Session
     return essay_out(own_essay(db, user, essay_id))
 
 
+def _grew_from(old: str, new: str) -> bool:
+    """Is this the same text, written further? Not if much of it was deleted or replaced."""
+    before = Counter(old.split())
+    return before.total() < 6 or (before & Counter(new.split())).total() >= 0.7 * before.total()
+
+
+def _in_history(db, e: Essay, html: str, text: str, autosave: bool, elsewhere: bool) -> None:
+    """Put a new text into the history. Autosaves of a few minutes share a line, unless much was deleted or pasted over: then the line
+    before stays as it was, so that can be undone. A text from another device that this page never saw stays too."""
+    last = db.scalar(select(EssayVersion).where(EssayVersion.essay_id == e.id).order_by(EssayVersion.id.desc()).limit(1))
+    if elsewhere:
+        if not last or last.content_text != e.content_text:
+            last = EssayVersion(essay_id=e.id, content_html=e.content_html, content_text=e.content_text, word_count=word_count(e.content_text))
+            db.add(last)
+        last.source, last.label = "manual", last.label or "Written on another device or in another window"
+        db.flush()
+    if not text:
+        return
+    since = last and last.created_at and (last.created_at if last.created_at.tzinfo else last.created_at.replace(tzinfo=timezone.utc))
+    if (autosave and last and last.source == "autosave" and now() - since < timedelta(minutes=SNAPSHOT_MINUTES)
+            and _grew_from(last.content_text, text)):
+        last.content_html, last.content_text, last.word_count = html, text, word_count(text)
+        return
+    db.add(EssayVersion(essay_id=e.id, content_html=html, content_text=text, word_count=word_count(text), source="autosave" if autosave else "manual"))
+    db.flush()
+    for old in db.scalars(select(EssayVersion).where(EssayVersion.essay_id == e.id, EssayVersion.source == "autosave")
+                          .order_by(EssayVersion.id.desc()).offset(SNAPSHOTS_KEPT)).all():
+        db.delete(old)
+
+
 @router.patch("/{essay_id}")
 def update_essay(essay_id: int, body: EssayPatch, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     e = own_essay(db, user, essay_id)
-    data = body.model_dump(exclude_unset=True, exclude={"autosave"})
+    data = body.model_dump(exclude_unset=True, exclude={"autosave", "seen"})
+    elsewhere = False
     if "category" in data and data["category"] not in CATEGORIES:
         raise HTTPException(422, "Unknown category")
     if data.get("project_id"):
@@ -153,15 +195,11 @@ def update_essay(essay_id: int, body: EssayPatch, user: User = Depends(get_curre
         text = html_to_text(html)
         _check_length(text)
         changed = text != e.content_text
+        elsewhere = bool(changed and e.content_text and body.seen and body.seen != text_mark(e))
+        if changed and (text or elsewhere):
+            _in_history(db, e, html, text, body.autosave, elsewhere)
         e.content_html, e.content_text = html, text
         if changed and text:
-            last = db.scalar(select(EssayVersion).where(EssayVersion.essay_id == e.id).order_by(EssayVersion.id.desc()).limit(1))
-            # Autosaves coalesce into one rolling snapshot; manual saves always create a version.
-            if body.autosave and last and last.source == "autosave":
-                last.content_html, last.content_text, last.word_count = html, text, word_count(text)
-            else:
-                db.add(EssayVersion(essay_id=e.id, content_html=html, content_text=text, word_count=word_count(text),
-                                    source="autosave" if body.autosave else "manual"))
             # Mark suggestions whose passage no longer exists as stale (never silently re-apply).
             for s in db.scalars(select(Suggestion).where(Suggestion.essay_id == e.id, Suggestion.status == "pending")):
                 if s.original not in text:
@@ -169,7 +207,7 @@ def update_essay(essay_id: int, body: EssayPatch, user: User = Depends(get_curre
     for k, v in data.items():
         setattr(e, k, v)
     db.commit()
-    return essay_out(e)
+    return essay_out(e) | {"elsewhere": elsewhere}
 
 
 @router.delete("/{essay_id}")
@@ -185,7 +223,7 @@ def essay_stats(essay_id: int, user: User = Depends(get_current_user), db: Sessi
     return analyze(e.content_text, e.word_limit)
 
 
-class VersionIn(BaseModel):
+class VersionIn(Input):
     label: str = Field(default="", max_length=200)
 
 

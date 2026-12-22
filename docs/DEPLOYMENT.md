@@ -92,6 +92,11 @@ Make a long random token, set `MARGIN_LIBRARY_TOKEN_SHA256` to its SHA-256, and 
 ### First sign-in
 Open `/register`, enter the setup word, and you are the owner. After that, students can join without it. Books and lessons go in on **Admin → Send files**.
 
+### When someone forgets their password
+MARGIN sends no email. On **Admin → Users & quotas**, press **Make a link** beside their name and send them the link in a private message. It works once, within 24 hours. Every device that was signed in with the old password is signed out.
+
+If you are locked out yourself and nobody else is an administrator, set `MARGIN_BOOTSTRAP_ADMIN_EMAIL` to an address that has no account yet and `MARGIN_BOOTSTRAP_ADMIN_PASSWORD` to a password (on your own server: `MARGIN_ADMIN_EMAIL` and `MARGIN_ADMIN_PASSWORD` in `.env`), and let the site restart. Sign in with those two, make a link for your own account, delete the helper account on its Settings page, and remove both settings.
+
 **What the code takes care of**
 - **The stops.** `MARGIN_AI_MONTHLY_BUDGET_USD` (5 by default), and with Cloudflare also its daily allowance. The highest possible price of a call is booked in the database *before* the call is made, and corrected afterwards. When an amount is used up, nothing more is sent: students are told when reviews start again (at 00:00 UTC, or on the 1st), and everything else keeps working. Reading books pauses when 40% of either amount is used, so a big book can't use up the students' reviews. From 22:30 UTC it may go on until 85% of Cloudflare's daily allowance is used, because what is left at 00:00 UTC is lost. Admin → Overview shows what has been used. As a second lock at DeepInfra, use prepaid credit at DeepInfra with automatic top-up off, and set a [monthly limit on the key](https://docs.deepinfra.com/api-reference/billing/set-key-limit).
 - **The database.** On Supabase the tables are kept in a schema called `margin`, which Supabase's public web API can't read. Tables are created and updated when the site starts.

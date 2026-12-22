@@ -11,9 +11,9 @@ import { CATEGORY_LABELS, cn } from "@/lib/api";
 
 export default function Example() {
   const { id } = useParams<{ id: string }>();
-  const { data: e } = useFetch<any>(`/examples/${id}`);
+  const { data: e, error } = useFetch<any>(`/examples/${id}`);
   const [active, setActive] = React.useState<number | null>(null);
-  if (!e) return <AppShell><Spinner /></AppShell>;
+  if (!e) return <AppShell><Spinner error={error} /></AppShell>;
   return (
     <AppShell>
       <Link href="/library" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Library</Link>

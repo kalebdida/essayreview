@@ -4,15 +4,15 @@ import { AppShell } from "@/components/shell";
 import { Card, Empty, PageHeader, Spinner } from "@/components/ui";
 
 export default function Quality() {
-  const { data } = useFetch<any>("/admin/quality");
+  const { data, error } = useFetch<any>("/admin/quality");
   const { data: usage } = useFetch<any>("/admin/usage");
-  if (!data) return <AppShell admin><Spinner /></AppShell>;
+  if (!data) return <AppShell admin><Spinner error={error} /></AppShell>;
   return (
     <AppShell admin>
       <PageHeader eyebrow="Administration" title="Review quality">Fluent output isn&rsquo;t proof of good reviewing. Track grounding accuracy, failures, latency, student ratings and offline evaluation runs.</PageHeader>
       <h2 className="mb-3 font-display text-2xl">By model (last 300 reviews)</h2>
       {data.by_model.length === 0 ? <Empty title="No reviews yet" /> : (
-        <div className="overflow-x-auto rounded-2xl border border-rule bg-card"><table className="w-full text-sm">
+        <div className="wide-table"><table className="w-full text-sm">
           <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">Model</th><th>Completed</th><th>Failed</th><th>Median time</th><th>Quote accuracy</th><th>Fabricated items dropped</th></tr></thead>
           <tbody>{data.by_model.map((m: any) => <tr key={m.model} className="border-t border-rule"><td className="px-4 py-3 font-mono">{m.model}</td><td>{m.completed}</td><td>{m.failed}</td><td>{m.median_seconds ?? "—"}s</td><td>{m.quote_accuracy != null ? `${Math.round(m.quote_accuracy * 100)}%` : "—"}</td><td>{m.fabricated_items_dropped}</td></tr>)}</tbody></table></div>)}
       <div className="mt-8 grid gap-6 lg:grid-cols-2">

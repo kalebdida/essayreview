@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { missing } from "@/components/three/missing";
 import { useFetch, useLiveReview } from "@/components/auth";
 import { Diff } from "@/components/diff";
 import { AnimatedNumber, FillBar } from "@/components/motion";
@@ -13,8 +14,8 @@ import { AppShell } from "@/components/shell";
 import { Badge, Button, ErrorNote, PriorityBadge, Spinner, Textarea } from "@/components/ui";
 import { api, cn, READINESS } from "@/lib/api";
 
-const MarkedPage = dynamic(() => import("@/components/three/marked-page"), { ssr: false });
-const ReadingScene = dynamic(() => import("@/components/three/reading-scene"), { ssr: false });
+const MarkedPage = dynamic(() => import("@/components/three/marked-page").catch(missing), { ssr: false });
+const ReadingScene = dynamic(() => import("@/components/three/reading-scene").catch(missing), { ssr: false });
 
 type Kind = "strength" | "issue" | "line" | "fix";
 type Ref = { start: number; end: number; text: string; paragraph?: number | null };
@@ -476,7 +477,7 @@ export default function ReviewReport() {
         <header className="relative mb-10 grid items-center gap-6 overflow-hidden rounded-[2rem] border border-rule/70 bg-card/60 p-6 md:p-10 lg:grid-cols-[1fr_340px]">
           <div className="relative z-10">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm font-medium text-ink-3">{r.mode_label}</span>
+              <h1 className="text-sm font-medium tracking-normal text-ink-3">{r.mode_label}</h1>
               <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", delay: 0.3 }} className={cn("rounded-full px-3 py-1 text-sm font-bold", rd.tone)}>{rd.label}</motion.span>
             </div>
             <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}

@@ -1,25 +1,26 @@
 """Profile, settings, writing profile, dashboard, data export and account deletion."""
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, inspect, select
 from sqlalchemy.orm import Session
 
 from ..analysis.text_stats import word_count
 from ..config import get_settings
 from ..db import get_db
-from ..deps import get_current_user
+from ..deps import forget_session, get_current_user
+from ..inputs import Input
 from ..llm.registry import active_model, get_provider
-from ..models import (AcademyModule, AcademyProgress, Essay, EssayVersion, Project, Review, ReviewFeedback, SavedResource, Suggestion, User,
+from ..models import (AcademyModule, AcademyProgress, Essay, EssayVersion, Project, Review, ReviewFeedback, SavedResource, Suggestion, UsageEvent, User,
                       WritingProfile)
 from ..security import verify_password
 from ..services.profile import update_profile
 from ..services.quota import usage
 from .auth import user_out
+from .reviews import review_out
 
 router = APIRouter(prefix="/api/me", tags=["me"])
 
 
-class SettingsIn(BaseModel):
+class SettingsIn(Input):
     name: str | None = None
     onboarded: bool | None = None
     profile_consent: bool | None = None
@@ -82,26 +83,28 @@ def delete_writing_profile(user: User = Depends(get_current_user), db: Session =
     return {"ok": True}
 
 
+def _row(x, *leave_out: str) -> dict:
+    return {c.key: getattr(x, c.key) for c in inspect(x).mapper.column_attrs if c.key not in leave_out}
+
+
 @router.get("/export")
 def export_all(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Full JSON export of everything stored about this user."""
-    essays = list(db.scalars(select(Essay).where(Essay.user_id == user.id)))
-    out = {"user": user_out(user), "projects": [], "essays": [], "writing_profile": None}
-    for p in db.scalars(select(Project).where(Project.user_id == user.id)):
-        out["projects"].append({"id": p.id, "name": p.name, "cycle": p.cycle, "notes": p.notes, "map_result": p.map_result})
-    for e in essays:
-        out["essays"].append({
-            "id": e.id, "title": e.title, "essay_type": e.essay_type, "category": e.category, "institution": e.institution, "prompt": e.prompt, "word_limit": e.word_limit,
-            "context": e.context, "research_notes": e.research_notes, "content_text": e.content_text, "content_html": e.content_html, "project_id": e.project_id,
-            "versions": [{"id": v.id, "label": v.label, "source": v.source, "content_text": v.content_text, "created_at": str(v.created_at)} for v in db.scalars(select(EssayVersion).where(EssayVersion.essay_id == e.id))],
-            "reviews": [{"id": r.id, "mode": r.mode, "status": r.status, "model": r.model, "result": r.result, "created_at": str(r.created_at)} for r in db.scalars(select(Review).where(Review.essay_id == e.id))],
-        })
-    p = db.scalar(select(WritingProfile).where(WritingProfile.user_id == user.id))
-    out["writing_profile"] = p.data if p else None
-    return out
+    """Everything stored about this user. Left out are only the hash of the password, and passages from books that a review may use but not show."""
+    def rows(model, column, value, *leave_out):
+        return [_row(x, *leave_out) for x in db.scalars(select(model).where(column == value).order_by(model.id))]
+
+    def reviews(e: Essay):
+        return [{k: v for k, v in review_out(db, r).items() if k not in ("reviewed_text", "glance", "queue_position")}
+                for r in db.scalars(select(Review).where(Review.essay_id == e.id).order_by(Review.id))]
+    profile = db.scalar(select(WritingProfile).where(WritingProfile.user_id == user.id))
+    return {"user": _row(user, "password_hash"), "writing_profile": profile.data if profile else None,
+            "essays": [_row(e) | {"versions": rows(EssayVersion, EssayVersion.essay_id, e.id), "reviews": reviews(e)}
+                       for e in db.scalars(select(Essay).where(Essay.user_id == user.id).order_by(Essay.id))],
+            **{name: rows(m, m.user_id, user.id, "user_id") for name, m in (("projects", Project), ("ratings", ReviewFeedback), ("saved", SavedResource),
+                                                                           ("academy", AcademyProgress), ("activity", UsageEvent))}}
 
 
-class DeleteIn(BaseModel):
+class DeleteIn(Input):
     password: str
 
 
@@ -112,6 +115,8 @@ def delete_account(body: DeleteIn, user: User = Depends(get_current_user), db: S
     if user.role == "admin" and db.scalar(select(func.count(User.id)).where(User.role == "admin", User.is_active.is_(True))) <= 1:
         raise HTTPException(409, "You are the only administrator. Promote another admin before deleting this account.")
     db.query(ReviewFeedback).filter(ReviewFeedback.user_id == user.id).delete()
+    uid = user.id
     db.delete(user)  # cascades essays, versions, reviews, suggestions, projects, progress, profile
     db.commit()
+    forget_session(uid)
     return {"ok": True}

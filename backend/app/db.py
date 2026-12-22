@@ -7,7 +7,8 @@ settings = get_settings()
 connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
 # Hosted databases allow few connections (Supabase's free pooler: 15), so stay under that.
 pool = {"pool_size": 5, "max_overflow": 7} if settings.is_postgres else {}
-engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True, **pool)
+# hide_parameters: the text of a failed save must not end up in the server's log.
+engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True, hide_parameters=True, **pool)
 
 if settings.database_url.startswith("sqlite"):
     @event.listens_for(engine, "connect")

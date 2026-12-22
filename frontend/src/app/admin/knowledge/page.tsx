@@ -60,7 +60,7 @@ export default function Knowledge() {
         </form>
       </Card>
       {!data ? <Spinner /> : !data.length ? <Empty title="No sources yet">Your first upload will appear here with live processing status.</Empty> : (
-        <div className="overflow-x-auto rounded-2xl border border-rule bg-card"><table className="w-full text-sm">
+        <div className="wide-table"><table className="w-full text-sm">
           <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">Source</th><th>Rights</th><th>Status</th><th>Pages</th><th>Chunks</th></tr></thead>
           <tbody>{data.map((s) => (
             <tr key={s.id} className="border-t border-rule align-top">

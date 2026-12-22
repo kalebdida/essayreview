@@ -25,6 +25,10 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **Owner first**: on a public address nobody can sign up without the setup word until the owner has | Done | `tests/test_auth_isolation.py` |
 | **Reading with what the day left over**: from 22:30 UTC reading may use up to 85% of Cloudflare's daily allowance instead of 40%, because the rest is lost at 00:00 UTC. A timer in Supabase opens the site for it | Rule tested; the first real night is still to come | `test_what_nobody_used_of_the_day_goes_to_reading` |
 | **A score never praises what the main advice wants changed** | Done | Seen once in 33 stored reviews, none caught by mistake; `test_a_score_does_not_praise_what_the_advice_wants_changed` |
+| **A forgotten password**, without email: the owner makes a link under Admin → Users & quotas. It works once, within 24 hours; a new password signs out every other device | Done | `tests/test_auth_isolation.py`; walked through in a browser with the owner on a computer and on a phone, 2026-12-22 |
+| **No word of an essay gets lost.** Saving repeats by itself without a connection, after being signed out, or when the server is away. An essay open on two devices never overwrites itself unseen. History has a line for every ten minutes and whenever much is deleted or pasted over | Done | `tests/test_essays_reviews.py`, on both databases; Playwright; twelve situations walked through in a browser with a phone and a computer, 2026-12-22 |
+| **Devices without 3D graphics**: the scenes are drawn flat, the essay's own page with its strokes included | Done | `e2e/without-3d.spec.ts`; every main page opened with 3D switched off, 2026-12-22 |
+| **Nothing fails silently**: buttons, lists and pages say what went wrong, and offer to try again. Unforeseen errors and broken pages are listed for the owner, without any essay text | Done | `tests/test_privacy.py`; lost connection, server away, wrong address and a broken page tried in a browser, 2026-12-22 |
 | **Online before the AI is connected**: everyone reads that reviews aren't switched on yet, in plain words; only the admin pages name the missing setting | Done | `tests/test_hosted.py`; the owner's link, sign-up, welcome steps, desk, library page and a review attempt walked through in a browser |
 | **Every page fits a phone** | Done | Every page measured at 412 pixels wide, a finished report included; at 360 pixels all but sign-up and the welcome steps, 2026-12-22 |
 | **Report opens with the student's own page**, a stroke for each note | Done | Checked by eye on desktop and phone; choosing a stroke opens its note |
@@ -33,10 +37,22 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 - Eight people signing in at once ran a 512 MB server out of memory and stopped it. Each password check took 64 MB; now 19 MB, two at a time.
 - Checking the notes of one review took 0.34 s of processor time, which is over 3 s on a tenth of a processor. Now 0.13 s.
 - The container couldn't start without a signing key even when it was meant to make one.
-
 - Reading ahead of time the essay of a student who had not asked for a review yet is switched off for hosted models: nothing is sent before the button is pressed.
 - The hosted model now and then writes nothing but blanks, or stays silent for 20 seconds. Both are noticed and asked again.
 - Two parts of one review contradicted each other (one asked for a longer explanation where the other cut it). Only the revision plan gives advice now.
+- "Export everything" left out ratings, the decisions on suggestions, saved items, Academy progress and some essay details, although the privacy page promises everything. A test now fails if a new table is forgotten.
+- One lost connection to the AI service was shown as "reviews are unavailable". It is asked once more before saying so.
+- **On a device without 3D graphics no page opened at all**, not even the sign-in page.
+- **A failed save said "retrying" but didn't retry**, and an older text could take the place of a newer one that was still waiting. A suggestion applied at that moment would have replaced the unsaved words.
+- History kept a single autosave that was overwritten for ever, so "delete everything and start over" removed the old text from History, too.
+- The same essay open on two devices: the one that saved last silently replaced what the other had written.
+- Without a connection "Your essays" said "Nothing here yet", and other pages led to the sign-in page. Many buttons did nothing.
+- One invisible character, as comes along when copying from a PDF, kept a draft from being saved on PostgreSQL.
+- A database error during a save would have put the essay's text into the server's log.
+- The address after signing in (`?next=`) could lead to another website.
+- The website could open a few seconds before the API when a sleeping site woke up.
+- On phones, pages with a wide table had a dark patch behind the heading, and the columns were squeezed together.
+- A test that only ran with a local embedding model still expected an old rule for books with a blank page. It now runs everywhere.
 - "The nurses" counted as an invented person in an essay about "a nurse", and "no professor" in one about a college. Such notes were lost.
 
 **Not tested in this phase**
@@ -159,8 +175,8 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **251 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **252 passed, 1 skipped** | Run in parallel with the other |
+| Backend, fast, SQLite | **265 passed, 1 skipped** | The skipped test needs PostgreSQL |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **266 passed** | Run in parallel with the other |
 | Live site: three full reviews at the same moment, twice | **8.6, 11.3, 11.7 s** and **9.1, 9.6, 12.0 s** | Fictional essays; all six read by eye |
 | Live site: a student's review in a real browser at phone size, from sign-in and pasting the draft to the finished report | pass | First note after 1.1 s (a rule found it), report after 8.6 s, no page errors, 2026-12-22. All test accounts were deleted through the app afterwards, and nothing of theirs was left in the database |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
@@ -205,6 +221,6 @@ Never tested: Safari, and the reference i7-1255U laptop.
 ## Not started
 
 - Payments (out of scope for the free beta).
-- Email delivery and a forgot-password flow.
+- Email delivery. (A forgotten password is replaced through a link the owner makes.)
 - A durable multi-process job queue.
 - Training any model. Annotation export tooling exists; nothing has been trained, and student essays are never used.

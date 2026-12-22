@@ -1,5 +1,7 @@
 import io
+import re
 import time
+import zlib
 
 import pytest
 
@@ -60,8 +62,27 @@ def _docx_bytes():
     return buf.getvalue()
 
 
-@pytest.mark.skipif(not ollama_ready("nomic-embed-text:latest"), reason="needs local embedding model")
-def test_ingest_all_formats_and_search(client, admin_h):
+def _by_words(texts, kind="document"):
+    """Stands in for an embedding model: texts with the same words lie close together."""
+    out = []
+    for t in texts:
+        v = [0.01] * 768
+        for w in re.findall(r"[a-z]{4,}", t.lower()):
+            v[zlib.crc32(w[:5].encode()) % 768] += 1
+        out.append(v)
+    return out
+
+
+@pytest.fixture(params=["real", "stand-in"])
+def embeddings(request, monkeypatch):
+    if request.param == "real" and not ollama_ready("nomic-embed-text:latest"):
+        pytest.skip("needs local embedding model")
+    if request.param == "stand-in":
+        for module in ("ingest", "retrieve"):
+            monkeypatch.setattr(f"app.knowledge.{module}.embed_sync", _by_words)
+
+
+def test_ingest_all_formats_and_search(client, admin_h, embeddings):
     files = [("guide.md", MD), ("book.pdf", _pdf_bytes()), ("tips.docx", _docx_bytes()),
              ("page.html", b"<html><head><title>T</title><script>evil()</script></head><body><nav>menu</nav><article><h1>Voice</h1><p>Write like yourself.</p></article></body></html>"),
              ("note.txt", b"Plain text guidance about transitions between paragraphs.")]
@@ -75,7 +96,7 @@ def test_ingest_all_formats_and_search(client, admin_h):
         assert s["status"] in ("ready", "partial"), (name, s["error"])
         assert s["chunk_count"] >= 1
     pdf = client.get(f"/api/knowledge/sources/{ids['book.pdf']}", headers=admin_h).json()
-    assert pdf["page_count"] == 4 and pdf["status"] == "partial" and any("no extractable text" in w for w in pdf["warnings"])
+    assert pdf["page_count"] == 4 and pdf["status"] == "ready" and any(w.startswith("1 of 4 pages have no text on them (pages 4)") for w in pdf["warnings"])
     assert [o["title"] for o in pdf["outline"]][:3] == ["Chapter 1", "Chapter 2", "Chapter 3"]
     chunks = client.get(f"/api/knowledge/sources/{ids['book.pdf']}/chunks", headers=admin_h).json()["chunks"]
     assert all(c["page_start"] for c in chunks) and chunks[0]["section"].startswith("Chapter")
@@ -96,7 +117,8 @@ def test_ingest_all_formats_and_search(client, admin_h):
     # reprocess + delete
     assert client.post(f"/api/knowledge/sources/{ids['note.txt']}/reprocess", headers=admin_h).status_code == 200
     _wait(client, ids["note.txt"], admin_h)
-    assert client.delete(f"/api/knowledge/sources/{ids['note.txt']}", headers=admin_h).status_code == 200
+    for sid in ids.values():
+        assert client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h).status_code == 200
 
 
 def test_upload_validation(client, admin_h):

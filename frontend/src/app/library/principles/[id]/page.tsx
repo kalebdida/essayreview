@@ -10,9 +10,9 @@ import { api } from "@/lib/api";
 
 export default function Principle() {
   const { id } = useParams<{ id: string }>();
-  const { data: c } = useFetch<any>(`/principles/${id}`);
+  const { data: c, error } = useFetch<any>(`/principles/${id}`);
   const [saved, setSaved] = React.useState(false);
-  if (!c) return <AppShell><Spinner /></AppShell>;
+  if (!c) return <AppShell><Spinner error={error} /></AppShell>;
   return (
     <AppShell>
       <Link href="/library" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Library</Link>

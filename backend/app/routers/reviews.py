@@ -3,7 +3,7 @@ import html as htmllib
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,11 +12,12 @@ from ..analysis.signals import glance
 from ..analysis.text_stats import html_to_text, word_count
 from ..db import get_db
 from ..deps import get_current_user, signed_in
+from ..inputs import Input
 from ..llm.registry import active_model
 from ..models import Essay, EssayVersion, Review, ReviewFeedback, Suggestion, User
 from ..services import queue
 from ..services.quota import log, usage
-from .essays import own_essay
+from .essays import own_essay, text_mark
 
 router = APIRouter(prefix="/api", tags=["reviews"])
 
@@ -29,7 +30,7 @@ def modes(db: Session = Depends(get_db)):
             "model": model_info(active_model(db))}
 
 
-class ReviewIn(BaseModel):
+class ReviewIn(Input):
     mode: str = Field(default="comprehensive")
 
 
@@ -54,7 +55,7 @@ def suggestion_out(s: Suggestion) -> dict:
     return {k: getattr(s, k) for k in ["id", "review_id", "original", "suggested", "reason", "benefit", "drawback", "kind", "priority", "start", "end", "status", "final_text"]}
 
 
-class WarmIn(BaseModel):
+class WarmIn(Input):
     essay_id: int
     mode: str
 
@@ -138,7 +139,7 @@ async def cancel_review(rid: int, user: User = Depends(get_current_user), db: Se
     return {"ok": True}
 
 
-class FeedbackIn(BaseModel):
+class FeedbackIn(Input):
     rating: int = Field(ge=1, le=5)
     comment: str = Field(default="", max_length=2000)
 
@@ -151,7 +152,7 @@ def feedback(rid: int, body: FeedbackIn, user: User = Depends(get_current_user),
     return {"ok": True}
 
 
-class SuggestionAction(BaseModel):
+class SuggestionAction(Input):
     action: str = Field(pattern="^(accept|reject|edit|reset)$")
     text: str | None = None
 
@@ -185,7 +186,7 @@ def act_on_suggestion(sid: int, body: SuggestionAction, user: User = Depends(get
     s.status = "accepted" if body.action == "accept" else "edited"
     s.final_text = new
     db.commit()
-    return {"suggestion": suggestion_out(s), "essay": {"content_html": e.content_html, "word_count": word_count(e.content_text)}}
+    return {"suggestion": suggestion_out(s), "essay": {"content_html": e.content_html, "word_count": word_count(e.content_text), "mark": text_mark(e)}}
 
 
 @router.get("/essays/{essay_id}/suggestions")

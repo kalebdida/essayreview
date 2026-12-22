@@ -6,12 +6,12 @@ import { Badge, Button, Card, ErrorNote, PageHeader, Spinner } from "@/component
 import { api } from "@/lib/api";
 
 export default function Models() {
-  const { data, reload } = useFetch<any>("/admin/models");
+  const { data, reload, error } = useFetch<any>("/admin/models");
   const [msg, setMsg] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const run = async (key: string, fn: () => Promise<any>) => { setBusy(key); setErr(null); setMsg(null); try { const r = await fn(); if (r) setMsg(typeof r === "string" ? r : JSON.stringify(r)); reload(); } catch (e: any) { setErr(e.message); } setBusy(null); };
-  if (!data) return <AppShell admin><Spinner /></AppShell>;
+  if (!data) return <AppShell admin><Spinner error={error} /></AppShell>;
   return (
     <AppShell admin>
       <PageHeader eyebrow="Administration" title="AI model">{data.hosted ? `Reviews are written by an open-weight model on ${data.health.label}'s servers, with a hard limit. If it is down or the limit is reached, reviews stop with a clear message.` : "MARGIN uses open-weight models on this machine through Ollama. If the runtime is down, reviews stop with a clear message. They never move to a paid service by themselves."}</PageHeader>
@@ -24,12 +24,12 @@ export default function Models() {
       </Card>
       <ErrorNote error={err} />{msg && <p className="mb-4 rounded-lg bg-sage-soft px-3 py-2 text-sm text-sage">{msg}</p>}
       <h2 className="mb-3 font-display text-2xl">Model catalog</h2>
-      <div className="overflow-x-auto rounded-2xl border border-rule bg-card"><table className="w-full text-sm">
+      <div className="wide-table"><table className="w-full text-sm">
         <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">Model</th><th>License</th>{!data.hosted && <th>RAM</th>}<th>Notes</th><th /></tr></thead>
         <tbody>{data.catalog.map((m: any) => (
           <tr key={m.name} className="border-t border-rule align-top">
             <td className="px-4 py-3 font-mono">{m.name}{m.name === data.active_model && <Badge tone="ink" className="ml-2">active</Badge>}</td>
-            <td className="py-3">{m.license}</td>{!data.hosted && <td className="py-3">~{m.approx_ram_gb} GB</td>}<td className="max-w-sm py-3 text-ink-2">{m.notes}</td>
+            <td className="py-3">{m.license}</td>{!data.hosted && <td className="py-3">~{m.approx_ram_gb} GB</td>}<td className="min-w-56 max-w-sm py-3 text-ink-2">{m.notes}</td>
             <td className="py-3 pr-4 text-right">{m.installed ? (m.name !== data.active_model && <Button size="sm" onClick={() => run(m.name, () => api("/admin/models/active", { method: "PUT", json: { model: m.name } }))}>Use</Button>) : data.hosted ? <span className="text-ink-3">Not offered</span> :
               <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run(m.name, () => api("/admin/models/pull", { method: "POST", json: { model: m.name } }))}>{busy === m.name ? <><Spinner /> Downloading…</> : "Download"}</Button>}</td>
           </tr>))}</tbody></table></div>

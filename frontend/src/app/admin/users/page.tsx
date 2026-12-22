@@ -1,26 +1,41 @@
 "use client";
+import { Check, Copy } from "lucide-react";
+import { motion } from "framer-motion";
+import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Input, PageHeader, Select, Spinner } from "@/components/ui";
+import { Badge, Button, Card, Input, PageHeader, Select, Spinner } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
 
 export default function Users() {
   const { data, reload } = useFetch<any[]>("/admin/users");
   const patch = async (id: number, body: any) => { try { await api(`/admin/users/${id}`, { method: "PATCH", json: body }); } catch (e: any) { alert(e.message); } reload(); };
+  const [link, setLink] = React.useState<{ who: string; url: string; hours: number; copied?: boolean } | null>(null);
+  const newPassword = async (u: any) => {
+    try { const r = await api<any>(`/admin/users/${u.id}/password-link`, { method: "POST" }); setLink({ who: u.name || u.email, url: window.location.origin + r.path, hours: r.hours }); window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e: any) { alert(e.message); }
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(link!.url); setLink({ ...link!, copied: true }); } catch { (document.getElementById("password-link") as HTMLInputElement | null)?.select(); } };
   return (
     <AppShell admin>
       <PageHeader eyebrow="Administration" title="Users & quotas">Per-user quota overrides the global default. Leave blank to use the default.</PageHeader>
+      {link && <motion.div key={link.url} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><Card className="mb-6 space-y-3 p-5">
+        <h2 className="font-display text-xl font-bold">New password for {link.who}</h2>
+        <p className="text-sm leading-relaxed text-ink-2">Send them this link in a private message. It works once, within {link.hours} hours, and whoever opens it gets into this account. Until then the old password keeps working.</p>
+        <div className="flex flex-wrap gap-2"><Input id="password-link" readOnly value={link.url} onFocus={(e) => e.target.select()} aria-label="Link for choosing a new password" className="min-w-0 flex-1" />
+          <Button onClick={copy}>{link.copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy link</>}</Button></div>
+      </Card></motion.div>}
       {!data ? <Spinner /> : (
-        <div className="overflow-x-auto rounded-2xl border border-rule bg-card"><table className="w-full text-sm">
-          <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-3">User</th><th>Role</th><th>Essays</th><th>Reviews (30d)</th><th>Quota override</th><th>Active</th><th>Joined</th></tr></thead>
+        <div className="wide-table"><table className="w-full text-sm">
+          <thead className="text-left text-xs text-ink-3"><tr><th>User</th><th>Role</th><th>Essays</th><th>Reviews (30d)</th><th>Quota override</th><th>Active</th><th>Joined</th><th>Forgot password?</th></tr></thead>
           <tbody>{data.map((u) => (
             <tr key={u.id} className="border-t border-rule">
-              <td className="px-4 py-3"><p className="font-medium">{u.name || "—"}</p><p className="text-xs text-ink-3">{u.email}</p></td>
-              <td><Select className="h-8 w-28" value={u.role} onChange={(e) => patch(u.id, { role: e.target.value })}><option>student</option><option>admin</option></Select></td>
+              <td className="py-3"><p className="font-medium">{u.name || "—"}</p><p className="text-xs text-ink-3">{u.email}</p></td>
+              <td><Select className="min-w-28" value={u.role} onChange={(e) => patch(u.id, { role: e.target.value })}><option>student</option><option>admin</option></Select></td>
               <td>{u.essays}</td><td>{u.usage.used}/{u.usage.limit}</td>
-              <td><Input className="h-8 w-20" type="number" defaultValue={u.review_quota ?? ""} placeholder="default" onBlur={(e) => patch(u.id, e.target.value === "" ? { clear_quota: true } : { review_quota: Number(e.target.value) })} /></td>
+              <td><Input className="min-w-24" type="number" defaultValue={u.review_quota ?? ""} placeholder="default" onBlur={(e) => patch(u.id, e.target.value === "" ? { clear_quota: true } : { review_quota: Number(e.target.value) })} /></td>
               <td><button onClick={() => patch(u.id, { is_active: !u.is_active })}><Badge tone={u.is_active ? "green" : "red"}>{u.is_active ? "active" : "disabled"}</Badge></button></td>
-              <td className="text-xs text-ink-3">{fmtDate(u.created_at)}</td>
+              <td className="whitespace-nowrap text-xs text-ink-3">{fmtDate(u.created_at)}</td>
+              <td><Button size="sm" className="whitespace-nowrap" variant="outline" disabled={!u.is_active} onClick={() => newPassword(u)}>Make a link</Button></td>
             </tr>))}</tbody></table></div>)}
     </AppShell>
   );

@@ -22,5 +22,8 @@ fi
 # The private ranges are Docker's own network: without them every visitor would seem to come from the web server's address and share one request limit.
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log \
   --forwarded-allow-ips "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" &
+api=$!
+# The website opens when the API is ready. Whoever wakes a sleeping site then waits for all of it, instead of meeting half of it.
+until (exec 3<>/dev/tcp/127.0.0.1/8000) 2>/dev/null || ! kill -0 "$api" 2>/dev/null; do sleep 0.3; done
 (cd /app/web && HOSTNAME=0.0.0.0 exec node server.js) &
 wait -n

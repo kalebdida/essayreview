@@ -3,15 +3,16 @@ import secrets
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..deps import COOKIE_NAME, get_current_user
+from ..deps import COOKIE_NAME, forget_session, get_current_user
+from ..inputs import Input
 from ..models import AppSetting, InviteCode, User
-from ..security import create_token, hash_password, verify_password
+from ..security import create_token, decode_token, hash_password, password_mark, verify_password
 from ..services.flags import flag_enabled
 from ..services.quota import log, usage
 
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-class RegisterIn(BaseModel):
+class RegisterIn(Input):
     email: str
     password: str = Field(min_length=10, max_length=200)
     name: str = Field(default="", max_length=120)
@@ -27,7 +28,7 @@ class RegisterIn(BaseModel):
     setup_code: str | None = None
 
 
-class LoginIn(BaseModel):
+class LoginIn(Input):
     email: str
     password: str
 
@@ -40,9 +41,23 @@ def user_out(u: User, db=None) -> dict:
     return d
 
 
-def _set_cookie(resp: Response, token: str):
-    s = get_settings()
+def _sign_in(resp: Response, u: User) -> str:
+    s, token = get_settings(), create_token(u)
     resp.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax", secure=s.env == "production", max_age=s.access_token_minutes * 60, path="/")
+    return token
+
+
+def _strong_enough(password: str):
+    if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+        raise HTTPException(422, "Password must be at least 10 characters and include letters and numbers.")
+
+
+def _set_password(db: Session, u: User, password: str):
+    """Everyone who is signed in with the old password has to sign in again."""
+    _strong_enough(password)
+    u.password_hash = hash_password(password)
+    db.commit()
+    forget_session(u.id)
 
 
 def invites_required(db) -> bool:
@@ -72,8 +87,7 @@ def register(body: RegisterIn, resp: Response, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
     if not EMAIL.match(email):
         raise HTTPException(422, "Enter a valid email address.")
-    if not re.search(r"[A-Za-z]", body.password) or not re.search(r"\d", body.password):
-        raise HTTPException(422, "Password must be at least 10 characters and include letters and numbers.")
+    _strong_enough(body.password)
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(409, "An account with this email already exists.")
     if invites_required(db) and not owner:
@@ -86,8 +100,7 @@ def register(body: RegisterIn, resp: Response, db: Session = Depends(get_db)):
     db.add(u)
     db.commit()
     log(db, u.id, "register")
-    _set_cookie(resp, create_token(u.id, u.role))
-    return {"user": user_out(u, db), "token": create_token(u.id, u.role)}
+    return {"user": user_out(u, db), "token": _sign_in(resp, u)}
 
 
 @router.post("/login")
@@ -99,9 +112,7 @@ def login(body: LoginIn, resp: Response, db: Session = Depends(get_db)):
         raise HTTPException(403, "This account has been deactivated.")
     u.last_login_at = datetime.now(timezone.utc)
     db.commit()
-    tok = create_token(u.id, u.role)
-    _set_cookie(resp, tok)
-    return {"user": user_out(u, db), "token": tok}
+    return {"user": user_out(u, db), "token": _sign_in(resp, u)}
 
 
 @router.post("/logout")
@@ -115,15 +126,31 @@ def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return user_out(user, db)
 
 
-class PasswordIn(BaseModel):
+class PasswordIn(Input):
     current_password: str
-    new_password: str = Field(min_length=10)
+    new_password: str = Field(min_length=10, max_length=200)
 
 
 @router.post("/password")
-def change_password(body: PasswordIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def change_password(body: PasswordIn, resp: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not verify_password(body.current_password, user.password_hash):
         raise HTTPException(400, "Current password is incorrect.")
-    user.password_hash = hash_password(body.new_password)
-    db.commit()
-    return {"ok": True}
+    _set_password(db, user, body.new_password)
+    return {"ok": True, "token": _sign_in(resp, user)}  # this device stays signed in
+
+
+class NewPasswordIn(Input):
+    key: str
+    new_password: str = Field(min_length=10, max_length=200)
+
+
+@router.post("/new-password")
+def new_password(body: NewPasswordIn, resp: Response, db: Session = Depends(get_db)):
+    """For someone who forgot their password and has a link from an administrator (POST /admin/users/{id}/password-link)."""
+    said = decode_token(body.key, "new-password")
+    u = db.get(User, int(said["sub"])) if said else None
+    if not u or not u.is_active or said["pw"] != password_mark(u):
+        raise HTTPException(410, "This link was used already or is too old. Ask for a new one.")
+    _set_password(db, u, body.new_password)
+    log(db, u.id, "new_password")
+    return {"user": user_out(u, db), "token": _sign_in(resp, u)}

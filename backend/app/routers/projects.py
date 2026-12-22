@@ -4,19 +4,20 @@ from collections import Counter
 from itertools import combinations
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..analysis.text_stats import STOPWORDS, WORD_RE, sentences, word_count
 from ..db import get_db
 from ..deps import get_current_user
+from ..inputs import Input
 from ..models import Essay, Project, User
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
 
-class ProjectIn(BaseModel):
+class ProjectIn(Input):
     name: str = Field(min_length=1, max_length=200)
     cycle: str = Field(default="", max_length=50)
     notes: str = Field(default="", max_length=5000)

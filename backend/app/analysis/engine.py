@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 from pydantic import ValidationError
 
+from ..inputs import plain
 from ..llm.base import LLMUnavailable
 from ..llm.registry import get_provider
 from .grounding import _stem, content_words, copied_run, plain_words
@@ -63,12 +64,12 @@ def _call_timing(res) -> dict:
 def _extract_json(raw: str) -> dict:
     raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.S).strip()
     try:
-        return json.loads(raw)
+        return plain(json.loads(raw))
     except json.JSONDecodeError:
         m = re.search(r"\{.*\}", raw, re.S)
         if not m:
             raise ReviewError("The model did not return JSON.")
-        return json.loads(m.group())
+        return plain(json.loads(m.group()))
 
 
 BLANK = {"verdict": "", "readiness": {"level": "needs_revision", "explanation": ""}}

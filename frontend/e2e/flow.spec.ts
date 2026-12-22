@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 import * as path from "path";
 import * as fs from "fs";
 
@@ -139,5 +139,78 @@ test.describe.serial("MARGIN end-to-end", () => {
     await expect(page.getByRole("heading", { name: "Openings" })).toBeVisible();
     await page.getByRole("button", { name: "Mark complete" }).click();
     await expect(page.getByRole("button", { name: /Completed/ })).toBeVisible();
+  });
+
+  test("no word is lost: without a connection, on two devices, and after deleting everything", async ({ page, browser }) => {
+    const open = async (p: any) => {
+      await p.goto("/login");
+      await p.getByLabel("Email").fill(student.email);
+      await p.getByLabel("Password").fill(student.password);
+      await p.getByRole("button", { name: "Sign in" }).click();
+      await p.waitForURL("**/dashboard");
+    };
+    const write = async (p: any, words: string) => { await p.locator(".ProseMirror").click(); await p.keyboard.press("Control+End"); await p.keyboard.type(words); };
+    const saved = async () => (await (await page.request.get(`/api/essays/${id}`)).json()).content_text as string;
+    const phone = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage();
+    await open(page);
+    await open(phone);
+    const id = await page.evaluate(async () => (await (await fetch("/api/essays", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "Rice", content_html: "<p>My grandmother measures rice.</p>" }) })).json()).id);
+    for (const p of [page, phone]) { await p.goto(`/essays/${id}`); await expect(p.locator(".ProseMirror")).toContainText("measures rice"); }
+
+    await phone.context().setOffline(true);
+    await write(phone, " Written on the bus.");
+    await expect(phone.getByText(/No connection\. Your last changes are still here/)).toBeVisible();
+    await phone.context().setOffline(false);
+    await expect(phone.getByText("All changes saved")).toBeVisible();
+    await expect.poll(saved).toBe("My grandmother measures rice. Written on the bus.");
+
+    await write(page, " Written at the desk."); // still showing the text from before
+    await expect(page.getByText(/also changed on another device/)).toBeVisible();
+    await expect.poll(saved).toBe("My grandmother measures rice. Written at the desk.");
+    await page.getByRole("tab", { name: "History" }).click();
+    await expect(page.getByText("Written on another device or in another window")).toBeVisible();
+
+    await phone.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // the phone is picked up again
+    await expect(phone.locator(".ProseMirror")).toContainText("Written at the desk.");
+
+    await page.locator(".ProseMirror").click();
+    await page.keyboard.press("Control+A");
+    await page.keyboard.press("Delete");
+    await expect.poll(saved).toBe("");
+    await write(page, "Something else entirely.");
+    await expect.poll(saved).toBe("Something else entirely.");
+    const texts = await page.evaluate(async (id) => Promise.all((await (await fetch(`/api/essays/${id}/versions`)).json()).map(async (v: any) => (await (await fetch(`/api/essays/${id}/versions/${v.id}`)).json()).content_text)), id);
+    for (const t of ["Written on the bus.", "Written at the desk."]) expect(texts.some((x: string) => x.endsWith(t))).toBe(true);
+  });
+
+  test("a forgotten password: the owner makes a link, it works once, and other devices are signed out", async ({ page, browser }) => {
+    const signIn = async (p: any, u: { email: string; password: string }) => {
+      await p.goto("/login");
+      await p.getByLabel("Email").fill(u.email);
+      await p.getByLabel("Password").fill(u.password);
+      await p.getByRole("button", { name: "Sign in" }).click();
+    };
+    const laptop = await (await browser.newContext()).newPage();
+    const phone = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage();
+    await signIn(laptop, student);
+    await laptop.waitForURL("**/dashboard");
+    await signIn(page, admin);
+    await page.waitForURL("**/dashboard");
+    await page.goto("/admin/users");
+    await page.getByRole("row", { name: new RegExp(student.email) }).getByRole("button", { name: "Make a link" }).click();
+    const link = await page.getByLabel("Link for choosing a new password").inputValue();
+    await phone.goto(link);
+    await expect(phone.getByLabel("Email")).toHaveValue(student.email);
+    await phone.getByLabel("New password").fill("remembered9876");
+    await phone.getByRole("button", { name: "Save and sign in" }).click();
+    await phone.waitForURL("**/dashboard");
+    await laptop.goto("/essays");
+    await laptop.waitForURL(/\/login/);
+    await signIn(laptop, student); // the old password
+    await expect(laptop.getByText("Incorrect email or password.")).toBeVisible();
+    await laptop.goto(link);
+    await laptop.getByLabel("New password").fill("once-more-5678");
+    await laptop.getByRole("button", { name: "Save and sign in" }).click();
+    await expect(laptop.getByText(/used already or is too old/)).toBeVisible();
   });
 });

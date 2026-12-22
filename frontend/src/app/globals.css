@@ -66,9 +66,16 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
   -webkit-box-decoration-break: clone; box-decoration-break: clone; color: var(--color-paper); padding: 0 .15em; }
 .hl-under { background-image: linear-gradient(var(--hl, var(--color-hi)), var(--hl, var(--color-hi))); background-repeat: no-repeat;
   background-size: 100% .32em; background-position: 0 92%; animation: swipe-under 1s .2s cubic-bezier(.65,0,.35,1) both; }
+@keyframes draw { from { transform: scaleX(0); } }
+.drawn { transform-box: fill-box; transform-origin: left; animation: draw .5s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes swipe-under { from { background-size: 0% .32em; } to { background-size: 100% .32em; } }
 
 .glass { background: linear-gradient(160deg, rgb(29 37 88 / .72), rgb(21 28 69 / .62)); backdrop-filter: blur(14px) saturate(1.2); }
+/* A table that may be wider than the screen. Its background lets 1% through on purpose: behind a solid one that scrolls,
+   Chrome stops painting a piece of the moving ink, and in the wrong place. */
+.wide-table { overflow-x: auto; border: 1px solid var(--color-rule); border-radius: 1rem; background: color-mix(in srgb, var(--color-card) 99%, transparent); }
+.wide-table :is(th, td) { padding-inline: 1rem; }
+.wide-table th { padding-block: .75rem; white-space: nowrap; }
 .lift { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .25s; }
 .lift:hover { transform: translateY(-3px); border-color: rgb(255 225 77 / .45); }
 .skeleton { background: linear-gradient(90deg, var(--color-card) 0%, var(--color-paper-2) 50%, var(--color-card) 100%); background-size: 200% 100%; animation: var(--animate-shimmer); }
@@ -108,7 +115,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
 @layer base {

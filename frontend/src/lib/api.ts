@@ -3,22 +3,23 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
-export async function api<T = any>(path: string, opts: RequestInit & { json?: unknown } = {}): Promise<T> {
-  const { json, headers, ...rest } = opts;
+/** `stay`: someone who is signed out stays on the page, because it holds something that isn't saved. */
+export async function api<T = any>(path: string, opts: RequestInit & { json?: unknown; stay?: boolean } = {}): Promise<T> {
+  const { json, headers, stay, ...rest } = opts;
   const res = await fetch(`/api${path}`, {
     credentials: "same-origin",
     headers: { ...(json !== undefined ? { "Content-Type": "application/json" } : {}), ...(headers || {}) },
     body: json !== undefined ? JSON.stringify(json) : (rest.body as BodyInit | undefined),
     ...rest,
-  });
+  }).catch(() => { throw new ApiError(0, "No connection. Check your internet and try again."); });
   if (!res.ok) {
-    let msg = res.statusText;
+    let msg = res.status < 500 ? "That didn't work. Please try again." : "MARGIN isn't answering right now. Please try again in a minute.";
     try {
       const d = await res.json();
       msg = typeof d.detail === "string" ? d.detail : Array.isArray(d.detail) ? d.detail.map((x: any) => x.msg).join("; ") : msg;
       try { const inner = JSON.parse(msg); if (inner.message) msg = inner.message; } catch {}
     } catch {}
-    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
+    if (res.status === 401 && !stay && typeof window !== "undefined" && !path.startsWith("/auth/")) {
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
     }
     throw new ApiError(res.status, msg);

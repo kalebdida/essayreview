@@ -5,7 +5,6 @@ and anything that needs the language model steps aside while a student's review 
 import asyncio
 import logging
 import threading
-import traceback
 
 from sqlalchemy import select
 
@@ -14,7 +13,8 @@ from ..db import SessionLocal
 from ..llm.base import LLMUnavailable
 from ..llm.budget import BudgetReached, background
 from ..llm.registry import get_provider
-from ..models import ErrorLog, ExampleEssay, KnowledgeSource, Review
+from ..models import ExampleEssay, KnowledgeSource, Review
+from . import errors
 
 log = logging.getLogger("margin.worker")
 IDLE_SECONDS = 5
@@ -82,9 +82,8 @@ def _model_step(db, row, fn, status_col, note_col, where) -> bool:
         if fresh is not None:
             setattr(fresh, status_col, "failed")
             setattr(fresh, note_col, f"Stopped by an error ({type(e).__name__}). Use Try again.")
-        # Type and location only: a message could quote the essay being studied.
-        db.add(ErrorLog(where=where, message=type(e).__name__, detail="".join(traceback.format_tb(e.__traceback__))[-4000:]))
         db.commit()
+        errors.note(where, type(e).__name__, errors.places(e))
         return True
 
 

@@ -64,7 +64,9 @@ export function Badge({ className, tone = "neutral", ...p }: React.HTMLAttribute
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", tones[tone], className)} {...p} />;
 }
 
-export function Spinner({ className }: { className?: string }) {
+/** Loading, or why it can't be loaded. */
+export function Spinner({ className, error }: { className?: string; error?: string | null }) {
+  if (error) return <ErrorNote error={error} />;
   return (
     <span className={cn("inline-flex items-end gap-[3px]", className)} role="status" aria-label="Loading">
       {[0, 1, 2].map((i) => <span key={i} className="h-3 w-[3px] animate-bounce rounded-full bg-hi" style={{ animationDelay: `${i * 120}ms` }} />)}

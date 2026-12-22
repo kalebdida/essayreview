@@ -88,7 +88,7 @@ If a review was running when the server stopped, it is marked "interrupted" on t
 | `MARGIN_REVIEW_CONCURRENCY` | `1` | Reviews processed at once. Keep this at 1 on a laptop: two at once roughly halve the speed of each. |
 | `MARGIN_MAX_ESSAY_WORDS` | `2500` | Longest essay accepted |
 | `MARGIN_REQUIRE_INVITE_CODE` | `false` | Require an invite code to register |
-| `MARGIN_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | unset | Create an admin on first start |
+| `MARGIN_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | unset | Creates an administrator at the start if no account has this address. Also the way back in for an owner who is locked out ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 | `MARGIN_ACCESS_TOKEN_MINUTES` | `10080` (7 days) | How long a login lasts |
 | `MARGIN_MAX_UPLOAD_MB` | `100` | Largest file accepted. The website and Caddy stop at 110 MB, so raise those too if you go higher. |
 | `MARGIN_RATE_LIMIT_PER_MINUTE` | `120` | API requests per IP address per minute (login and register are fixed at 10) |

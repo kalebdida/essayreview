@@ -34,6 +34,7 @@ export default function Privacy() {
 
       <H>Your account</H>
       <p>MARGIN keeps your name, email address, a one-way hash of your password, your preferences, and counts of the reviews you run. It uses one sign-in cookie. There are no ads, no trackers and no analytics from other companies. Error logs record what went wrong, with essay text removed.</p>
+      <p>If you forget your password, the person who runs this site can make you a link for choosing a new one. It works once, within 24 hours. Whoever opens it gets into your account, so it is meant for you alone. After it is used your old password no longer works, so you would notice if someone else had used it.</p>
       <p>The writing profile exists only if you turn it on in settings, is built only from your own reviews, and is deleted when you turn it off.</p>
 
       <H>Example essays</H>

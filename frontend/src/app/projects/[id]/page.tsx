@@ -11,11 +11,11 @@ import { api, CATEGORY_LABELS } from "@/lib/api";
 export default function Project() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data: p, reload } = useFetch<any>(`/projects/${id}`);
+  const { data: p, reload, error } = useFetch<any>(`/projects/${id}`);
   const { data: all } = useFetch<any[]>("/essays");
   const [err, setErr] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
-  if (!p) return <AppShell><Spinner /></AppShell>;
+  if (!p) return <AppShell><Spinner error={error} /></AppShell>;
   const unassigned = (all || []).filter((e) => !e.project_id);
   const byInst: Record<string, any[]> = {};
   p.essays.forEach((e: any) => { (byInst[e.institution || "General / personal statement"] ||= []).push(e); });
@@ -30,12 +30,12 @@ export default function Project() {
       {p.essays.length === 0 ? <Empty title="No essays in this project">Add a new essay, or attach an existing one below.</Empty> : (
         <div className="space-y-6">{Object.entries(byInst).map(([inst, es]) => (
           <div key={inst}><h2 className="mb-2 font-display text-xl">{inst}</h2>
-            <div className="overflow-x-auto rounded-2xl border border-rule bg-card"><table className="w-full text-sm">
-              <thead className="text-left text-xs text-ink-3"><tr><th className="px-4 py-2">Essay</th><th>Category</th><th>Words</th><th>Deadline</th><th>Status</th></tr></thead>
+            <div className="wide-table"><table className="w-full text-sm">
+              <thead className="text-left text-xs text-ink-3"><tr><th>Essay</th><th className="max-sm:hidden">Category</th><th>Words</th><th>Deadline</th><th className="max-sm:hidden">Status</th></tr></thead>
               <tbody>{es.map((e) => (
-                <tr key={e.id} className="border-t border-rule"><td className="px-4 py-3"><Link className="font-serif text-base hover:underline" href={`/essays/${e.id}`}>{e.title}</Link>{e.prompt && <p className="line-clamp-1 max-w-md text-xs text-ink-3">{e.prompt}</p>}</td>
-                  <td>{CATEGORY_LABELS[e.category]}</td><td className={e.word_limit && e.word_count > e.word_limit ? "text-margin" : ""}>{e.word_count}{e.word_limit ? `/${e.word_limit}` : ""}</td><td>{e.deadline || "—"}</td>
-                  <td><Badge tone={e.status === "submitted" ? "ink" : e.status === "final" ? "green" : "neutral"}>{e.status.replace("_", " ")}</Badge></td></tr>))}</tbody></table></div>
+                <tr key={e.id} className="border-t border-rule"><td className="px-4 py-3"><Link className="font-serif text-base hover:underline" href={`/essays/${e.id}`}>{e.title}</Link><p className="text-xs text-ink-3 sm:hidden">{e.status.replace("_", " ")}</p>{e.prompt && <p className="line-clamp-1 max-w-md text-xs text-ink-3">{e.prompt}</p>}</td>
+                  <td className="max-sm:hidden">{CATEGORY_LABELS[e.category]}</td><td className={e.word_limit && e.word_count > e.word_limit ? "text-margin" : ""}>{e.word_count}{e.word_limit ? `/${e.word_limit}` : ""}</td><td className="whitespace-nowrap">{e.deadline || "—"}</td>
+                  <td className="max-sm:hidden"><Badge tone={e.status === "submitted" ? "ink" : e.status === "final" ? "green" : "neutral"}>{e.status.replace("_", " ")}</Badge></td></tr>))}</tbody></table></div>
           </div>))}</div>)}
       {unassigned.length > 0 && (
         <details className="mt-6 text-sm"><summary className="cursor-pointer text-ink-2">Attach an existing essay ({unassigned.length})</summary>

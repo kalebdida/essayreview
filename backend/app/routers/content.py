@@ -1,12 +1,12 @@
 """Example library, Writing Academy, saved resources."""
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..analysis.text_stats import locate_quote
 from ..db import get_db
 from ..deps import get_current_user, require_admin
+from ..inputs import Input
 from ..knowledge.study import refresh_technique_cards
 from ..models import AcademyModule, AcademyProgress, ExampleAnnotation, ExampleEssay, SavedResource, User
 from ..services.flags import flag_enabled
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api", tags=["content"])
 
 
 # ---------- Examples ----------
-class ExampleIn(BaseModel):
+class ExampleIn(Input):
     title: str
     text: str
     category: str = "personal_statement"
@@ -103,7 +103,7 @@ def delete_example(eid: int, admin: User = Depends(require_admin), db: Session =
     return {"ok": True}
 
 
-class AnnotationIn(BaseModel):
+class AnnotationIn(Input):
     quote: str
     note: str = ""
     kind: str = "effective"
@@ -164,7 +164,7 @@ def academy_module(slug: str, user: User = Depends(get_current_user), db: Sessio
     return out
 
 
-class QuizIn(BaseModel):
+class QuizIn(Input):
     answers: list[int]
 
 
@@ -202,7 +202,7 @@ def complete(slug: str, done: bool = True, user: User = Depends(get_current_user
     return {"ok": True}
 
 
-class ModuleIn(BaseModel):
+class ModuleIn(Input):
     slug: str
     track: str
     title: str
@@ -252,7 +252,7 @@ def delete_module(slug: str, admin: User = Depends(require_admin), db: Session =
 
 
 # ---------- Saved resources ----------
-class SaveIn(BaseModel):
+class SaveIn(Input):
     kind: str
     ref_id: int
 

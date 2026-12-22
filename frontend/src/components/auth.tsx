@@ -1,7 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import { saveDrafts } from "./draft";
+import { couldNotLoad, Notices } from "./notice";
 
 export type User = { id: number; email: string; name: string; role: string; onboarded: boolean; profile_consent: boolean; preferences: Record<string, string>; usage: { used: number; limit: number; remaining: number } };
 type Ctx = { user: User | null; loading: boolean; refresh: () => Promise<void>; logout: () => Promise<void> };
@@ -13,14 +15,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = React.useCallback(async () => {
     // The static preview build has no backend: skip the session check entirely.
     if (process.env.NEXT_PUBLIC_PREVIEW === "1") { setLoading(false); return; }
-    try { setUser(await api<User>("/auth/me")); } catch { setUser(null); } finally { setLoading(false); }
+    try { setUser(await api<User>("/auth/me")); setLoading(false); couldNotLoad(refresh, null); }
+    catch (e) { if (lost(e)) couldNotLoad(refresh, (e as Error).message); else { setUser(null); setLoading(false); } } // no connection doesn't mean signed out
   }, []);
   React.useEffect(() => { refresh(); }, [refresh]);
   React.useEffect(() => { // installable app + offline page; the worker caches no private data (see public/sw.js)
     if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_PREVIEW !== "1" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
-  const logout = async () => { await api("/auth/logout", { method: "POST" }); setUser(null); window.location.href = "/"; };
-  return <AuthCtx.Provider value={{ user, loading, refresh, logout }}>{children}</AuthCtx.Provider>;
+  const logout = async () => {
+    if (!(await saveDrafts()) && !confirm("Your last changes couldn't be saved. Sign out anyway?")) return;
+    await api("/auth/logout", { method: "POST" }); setUser(null); window.location.href = "/";
+  };
+  return <AuthCtx.Provider value={{ user, loading, refresh, logout }}>{children}<Notices /></AuthCtx.Provider>;
 }
 
 export const useAuth = () => React.useContext(AuthCtx);
@@ -37,17 +43,23 @@ export function useRequireAuth(opts: { admin?: boolean } = {}) {
   return ctx;
 }
 
+/** Nobody answered, so asking again may help. */
+const lost = (e: unknown) => e instanceof ApiError && (!e.status || e.status >= 500);
+
+/** `loading` stays true while something couldn't be loaded for the first time: "nothing here" would be wrong. `error` is a refusal, such as "not found". */
 export function useFetch<T>(path: string | null, deps: unknown[] = []) {
   const [data, setData] = React.useState<T | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const has = React.useRef(false);
   const load = React.useCallback(async () => {
     if (!path) return;
     setLoading(true);
-    try { setData(await api<T>(path)); setError(null); } catch (e: any) { setError(e.message); } finally { setLoading(false); }
+    try { setData(await api<T>(path)); has.current = true; setError(null); setLoading(false); couldNotLoad(load, null); }
+    catch (e: any) { if (lost(e)) { couldNotLoad(load, e.message); if (has.current) setLoading(false); } else { setError(e.message); setLoading(false); couldNotLoad(load, null); } }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, ...deps]);
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => { load(); return () => couldNotLoad(load, null); }, [load]);
   return { data, error, loading, reload: load, setData };
 }
 

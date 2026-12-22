@@ -2,13 +2,13 @@ from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user, require_admin
+from ..inputs import Input
 from ..knowledge.extract import ALLOWED, ocr_available
 from ..knowledge.metadata import filename_title
 from ..knowledge.retrieve import search
@@ -62,7 +62,7 @@ async def upload_source(file: UploadFile = File(...), title: str = Form(""), aut
     return source_out(add_source(db, name, data, ext, admin.id, use_ocr=use_ocr, **fields))
 
 
-class UrlIn(BaseModel):
+class UrlIn(Input):
     url: str
     title: str = ""
     author: str = ""
@@ -133,7 +133,7 @@ def get_chunks(sid: int, offset: int = 0, limit: int = 50, admin: User = Depends
                                         "tokens": c.token_estimate} for c in rows]}
 
 
-class SourcePatch(BaseModel):
+class SourcePatch(Input):
     title: str | None = None
     author: str | None = None
     publication: str | None = None

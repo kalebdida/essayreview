@@ -6,12 +6,12 @@ import { Button, Card, Field, Input, PageHeader, Spinner } from "@/components/ui
 import { api } from "@/lib/api";
 
 export default function AdminSettings() {
-  const { data: s, setData } = useFetch<any>("/admin/settings");
+  const { data: s, setData, error } = useFetch<any>("/admin/settings");
   const { data: flags, reload: rf } = useFetch<any[]>("/admin/flags");
   const { data: invites, reload: ri } = useFetch<any[]>("/admin/invites");
   const [msg, setMsg] = React.useState<string | null>(null);
   const [uses, setUses] = React.useState(5);
-  if (!s) return <AppShell admin><Spinner /></AppShell>;
+  if (!s) return <AppShell admin><Spinner error={error} /></AppShell>;
   return (
     <AppShell admin>
       <PageHeader eyebrow="Administration" title="Settings & flags" />

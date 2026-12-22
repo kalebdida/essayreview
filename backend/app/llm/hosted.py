@@ -116,19 +116,23 @@ class HostedProvider:
         self._listed: tuple[float, list[dict]] = (0.0, [])
         self._way = 0  # index in WAYS: the first one this service hasn't refused
 
+    async def _ask_models(self) -> list[dict]:
+        s = get_settings()
+        async with httpx.AsyncClient(timeout=10, headers=self.headers, verify=_certificates()) as c:
+            if s.hosted_service == "cloudflare":  # its OpenAI-compatible address has no list of models
+                found = await asyncio.gather(*(c.get(f"{self.base_url.removesuffix('/v1')}/models/search", params={"search": m.rpartition("/")[2], "per_page": 50})
+                                               for m in (s.hosted_model, s.hosted_embedding_model)))
+                return [{"id": m["name"]} for r in found for m in r.raise_for_status().json()["result"]]
+            r = await c.get(f"{self.base_url}/models")
+            return r.raise_for_status().json()["data"]
+
     async def _models(self) -> list[dict]:
         at, rows = self._listed
         if not rows or time.monotonic() - at > 600:
-            s = get_settings()
-            async with httpx.AsyncClient(timeout=10, headers=self.headers, verify=_certificates()) as c:
-                if s.hosted_service == "cloudflare":  # its OpenAI-compatible address has no list of models
-                    found = await asyncio.gather(*(c.get(f"{self.base_url.removesuffix('/v1')}/models/search", params={"search": m.rpartition("/")[2], "per_page": 50})
-                                                   for m in (s.hosted_model, s.hosted_embedding_model)))
-                    rows = [{"id": m["name"]} for r in found for m in r.raise_for_status().json()["result"]]
-                else:
-                    r = await c.get(f"{self.base_url}/models")
-                    r.raise_for_status()
-                    rows = r.json()["data"]
+            try:
+                rows = await self._ask_models()
+            except (httpx.NetworkError, httpx.RemoteProtocolError):  # one lost connection isn't an outage
+                rows = await self._ask_models()
             self._listed = (time.monotonic(), rows)
         return rows
 
@@ -157,7 +161,8 @@ class HostedProvider:
             what = "key or the account ID" if s.hosted_service == "cloudflare" else "key"
             return out | {"error": f"{s.hosted_name} refused MARGIN's {what} (error {code}). The administrator needs to check it."}
         except Exception as e:  # noqa: BLE001
-            return out | {"error": f"{s.hosted_name} can't be reached right now ({type(e).__name__})."}
+            log.warning("%s can't be reached (%s)", s.hosted_name, type(e).__name__)
+            return out | {"error": f"{s.hosted_name} can't be reached right now. Please try again in a minute."}
         today = out["budget"]["today"]
         if out["budget"]["used_up"]:
             return out | {"models": models, "error": budget.paused_message()}

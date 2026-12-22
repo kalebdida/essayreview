@@ -11,18 +11,26 @@ export default function Settings() {
   const { data: profile, reload } = useFetch<any>("/me/writing-profile");
   const [name, setName] = React.useState(user?.name || "");
   const [prefs, setPrefs] = React.useState<Record<string, string>>(user?.preferences || {});
-  const [msg, setMsg] = React.useState<string | null>(null);
+  const [said, setSaid] = React.useState<{ at: string; text: string; bad?: boolean } | null>(null);
   const [pw, setPw] = React.useState({ current_password: "", new_password: "" });
   const [del, setDel] = React.useState("");
-  const [err, setErr] = React.useState<string | null>(null);
   React.useEffect(() => { if (user) { setName(user.name); setPrefs(user.preferences || {}); } }, [user]);
   if (!user) return <AppShell><span /></AppShell>;
-  const save = async () => { await api("/me", { method: "PATCH", json: { name, preferences: prefs } }); await refresh(); setMsg("Saved."); };
-  const consent = async (v: boolean) => { await api("/me", { method: "PATCH", json: { profile_consent: v } }); await refresh(); reload(); };
-  const exportData = async () => {
+  // Whatever a button does, how it went is said next to that button.
+  const attempt = (at: string, text: string, what: () => Promise<unknown>) => async (e?: React.FormEvent) => {
+    e?.preventDefault(); setSaid(null);
+    try { await what(); setSaid({ at, text }); } catch (x: any) { setSaid({ at, text: x.message, bad: true }); }
+  };
+  const note = (at: string) => said?.at !== at || !said.text ? null : said.bad ? <ErrorNote error={said.text} /> : <p role="status" className="animate-rise text-sm font-medium text-sage">{said.text}</p>;
+  const save = attempt("you", "Saved.", async () => { await api("/me", { method: "PATCH", json: { name, preferences: prefs } }); await refresh(); });
+  const consent = (v: boolean) => attempt("profile", "", async () => { await api("/me", { method: "PATCH", json: { profile_consent: v } }); await refresh(); reload(); })();
+  const forget = attempt("profile", "Deleted.", async () => { await api("/me/writing-profile", { method: "DELETE" }); await refresh(); reload(); });
+  const changePassword = attempt("password", "Password changed. Your other devices are signed out.", async () => { await api("/auth/password", { method: "POST", json: pw }); setPw({ current_password: "", new_password: "" }); });
+  const exportData = attempt("data", "Saved to your downloads as margin-ai-export.json.", async () => {
     const data = await api("/me/export"); const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "margin-ai-export.json"; a.click();
-  };
+  });
+  const leave = (e: React.FormEvent) => { e.preventDefault(); if (confirm("Delete your account permanently?")) attempt("leave", "", async () => { await api("/me/delete-account", { method: "POST", json: { password: del } }); window.location.href = "/"; })(); };
   const p = profile?.data;
   return (
     <AppShell>
@@ -36,8 +44,8 @@ export default function Settings() {
             <Field label="Tone"><Select value={prefs.tone || "balanced"} onChange={(e) => setPrefs({ ...prefs, tone: e.target.value })}><option value="gentle">Gentle</option><option value="balanced">Balanced</option><option value="direct">Direct</option></Select></Field>
             <Field label="Editing intensity"><Select value={prefs.editing_intensity || "moderate"} onChange={(e) => setPrefs({ ...prefs, editing_intensity: e.target.value })}><option value="light">Light</option><option value="moderate">Moderate</option><option value="thorough">Thorough</option></Select></Field>
           </div>
-          {msg && <p className="text-sm text-sage">{msg}</p>}
-          <Button onClick={save}>Save</Button>
+          <Button onClick={() => save()}>Save</Button>
+          {note("you")}
           <p className="text-xs text-ink-3">Usage: {user.usage.used} of {user.usage.limit} reviews in the last 30 days (free beta).</p>
         </Card>
         <Card className="space-y-4 p-6">
@@ -53,24 +61,27 @@ export default function Settings() {
               {p.dimensions_often_flagged?.length > 0 && <p><span className="font-semibold">Often flagged:</span> {p.dimensions_often_flagged.map((x: any) => x.dimension).join(", ")}</p>}
               <p className="text-xs text-ink-3">{p.note}</p>
             </div>)}
-          {user.profile_consent && <Button variant="danger" size="sm" onClick={async () => { await api("/me/writing-profile", { method: "DELETE" }); await refresh(); reload(); }}>Delete profile & withdraw consent</Button>}
+          {user.profile_consent && <Button variant="danger" size="sm" onClick={() => forget()}>Delete profile & withdraw consent</Button>}
+          {note("profile")}
         </Card>
-        <Card className="space-y-4 p-6">
+        <Card className="p-6"><form onSubmit={changePassword} className="space-y-4">
           <h2 className="font-display text-xl">Password</h2>
-          <Field label="Current password"><Input type="password" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} /></Field>
-          <Field label="New password"><Input type="password" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} /></Field>
-          <Button variant="outline" onClick={async () => { try { await api("/auth/password", { method: "POST", json: pw }); setPw({ current_password: "", new_password: "" }); setErr(null); setMsg("Password changed."); } catch (e: any) { setErr(e.message); } }}>Change password</Button>
-        </Card>
+          <Field label="Current password"><Input type="password" required autoComplete="current-password" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} /></Field>
+          <Field label="New password" hint="At least 10 characters with letters and numbers."><Input type="password" required minLength={10} autoComplete="new-password" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} /></Field>
+          <Button type="submit" variant="outline">Change password</Button>
+          {note("password")}
+        </form></Card>
         <Card className="space-y-4 p-6">
           <h2 className="font-display text-xl">Your data</h2>
-          <Button variant="outline" onClick={exportData}><Download size={15} /> Export everything (JSON)</Button>
+          <Button variant="outline" onClick={() => exportData()}><Download size={15} /> Export everything (JSON)</Button>
+          {note("data")}
           <div className="border-t border-rule pt-4">
             <p className="text-sm font-semibold text-margin">Delete account</p>
             <p className="mt-1 text-sm text-ink-2">Permanently deletes your essays, versions, reviews, projects and profile.</p>
-            <div className="mt-3 flex gap-2"><Input type="password" placeholder="Confirm password" value={del} onChange={(e) => setDel(e.target.value)} />
-              <Button variant="danger" onClick={async () => { if (!confirm("Delete your account permanently?")) return; try { await api("/me/delete-account", { method: "POST", json: { password: del } }); window.location.href = "/"; } catch (e: any) { setErr(e.message); } }}>Delete</Button></div>
+            <form onSubmit={leave} className="mb-3 mt-3 flex gap-2"><Input type="password" required autoComplete="current-password" placeholder="Confirm password" value={del} onChange={(e) => setDel(e.target.value)} />
+              <Button type="submit" variant="danger">Delete</Button></form>
+            {note("leave")}
           </div>
-          <ErrorNote error={err} />
         </Card>
       </div>
     </AppShell>
