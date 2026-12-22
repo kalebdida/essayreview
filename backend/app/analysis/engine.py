@@ -15,7 +15,7 @@ from ..llm.registry import get_provider
 from .grounding import copied_run, plain_words
 from .live import SHOWN, LiveNotes
 from .modes import MODES, SCORE_RUBRIC
-from .prompts import build_part, build_prompts
+from .prompts import about_errors, build_part, build_prompts
 from .schema import FROM_LIBRARY, KINDS, NEEDED, PART_NAMES, ReviewReport, ollama_schema, part_schemas, together, whole_person
 from .signals import other_colleges
 from .text_stats import analyze, locate_quote, paragraphs, unwrap
@@ -633,7 +633,7 @@ def tidy_report(result: dict, mode: dict, stats: dict) -> None:
 
 def sort_line_comments(result: dict, mode: dict, stats: dict) -> None:
     """Line notes are for passages to change. Praise is moved to the strengths; a remark with nothing to do is dropped."""
-    if mode["corrections"][1] >= 20:  # grammar and proofreading: a note may just say "this fragment is fine"
+    if about_errors(mode["corrections"][1]):  # a note may just say "this fragment is fine"
         return
     keep = []
     for c in result.get("line_comments") or []:
@@ -694,6 +694,45 @@ def one_note_per_passage(result: dict, mode: dict, stats: dict) -> None:
         result["strengths"] = sound
 
 
+MECHANICAL_RE = re.compile(r"\b(gramma\w+|spelling|misspel\w+|typos?|punctuation|apostrophes?|hyphens?|comma splices?|subject[- ]verb|agreement errors?|run-on|capitali[sz]\w+)\b", re.I)
+SMALL_FIX_RE = re.compile(r"\b(change|correct|replace|fix|write|use|add|insert|put)\b[^.;]*['‘\"“]", re.I)
+
+
+def content_first(result: dict, mode: dict, stats: dict) -> None:
+    """The revision plan is about the essay, not about its spelling. A change that only mends an error goes when that paragraph has a correction
+    (errors have a list of their own), and comes last when it has none."""
+    if about_errors(mode["corrections"][1]):
+        return
+
+    def place(x: dict) -> tuple | None:
+        return (x["quote_ref"]["start"], x["quote_ref"]["end"]) if x.get("quote_ref") else None
+
+    def only_mends(problem: str, fix: str) -> bool:
+        return bool(MECHANICAL_RE.search(problem) and (not fix or MECHANICAL_RE.search(fix) or SMALL_FIX_RE.search(fix)))
+    fixes = {place(r): r["action"] for r in result["recommendations"] if place(r)}
+    problems = {place(w): w["point"] for w in result["weaknesses"] if place(w)}
+    listed = {c["quote_ref"]["paragraph"] for c in result.get("corrections") or []}
+    for key in ("weaknesses", "recommendations"):
+        content, errors = [], []
+        for x in result[key]:
+            problem, fix = (x["point"], fixes.get(place(x), "")) if key == "weaknesses" else (problems.get(place(x), x["action"]), x["action"])
+            if not only_mends(problem, fix):
+                content.append(x)
+            elif not x.get("quote_ref") or x["quote_ref"]["paragraph"] not in listed:
+                errors.append(x)
+            else:
+                stats["errors_left_to_corrections"] = stats.get("errors_left_to_corrections", 0) + 1
+        result[key] = content + errors
+
+
+def add_last_step(result: dict, mode: dict) -> None:
+    """Three errors or more are a step of their own, the last one: a sentence that may still go needn't be corrected first."""
+    n = len(result.get("corrections") or [])
+    if n >= 3 and mode["corrections"][1] and not about_errors(mode["corrections"][1]):
+        result["recommendations"].append({"priority": "important", "action": f"When you are happy with what the essay says, correct the {n} errors listed under Fixes. "
+                                          "Then read it aloud once, slowly, to hear any others.", "rationale": "", "quote": "", "source_ids": [], "confidence": "high", "quote_ref": None})
+
+
 def add_first_step(result: dict) -> None:
     """The summary ends with the first step of the revision plan. The part that sums up can't see the plan, so it isn't asked for advice."""
     step = next(iter(result["recommendations"]), None)
@@ -713,7 +752,10 @@ def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mod
     drop_borrowed(result, books, text, stats)
     drop_notes(result, lambda v: foreign_figure(v, text), stats, "figures_dropped")
     add_rule_corrections(result, text, mechanics, mode, stats)
+    content_first(result, mode, stats)
     _cap(result, mode, stats)
+    if result["readiness"]["explanation"] == VERDICT_FALLBACK and result["weaknesses"]:
+        result["readiness"]["explanation"] = result["weaknesses"][0]["point"]  # checked, and it says what stands in the way
     return result, stats
 
 
@@ -737,21 +779,23 @@ def drop_notes(result: dict, bad, stats: dict, counter: str) -> None:
 def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: dict, stats: dict) -> None:
     """Add unambiguous mechanical fixes the model missed (would of, alot, missing apostrophes, compound numbers).
 
-    These come from fixed patterns, not the model, and are marked source="rule" so the student can tell."""
+    These come from fixed patterns, not the model, and are marked source="rule" so the student can tell. They cost nothing, so the number that
+    the model may write doesn't limit them."""
     if not mode["corrections"][1]:
         return
+    most = max(20, mode["corrections"][1])
     from .text_stats import paragraphs
     paras = paragraphs(text)
     have = [(c["quote_ref"]["start"], c["quote_ref"]["end"]) for c in result.get("corrections", []) if c.get("quote_ref")]
     added = 0
-    # Within the mode's limit, one of each kind of error first, then repeats.
+    # One of each kind of error first, then repeats.
     seen_kind: set[str] = set()
     firsts, repeats = [], []
     for mk in mechanics:
         (repeats if mk["issue"] in seen_kind else firsts).append(mk)
         seen_kind.add(mk["issue"])
     for mk in firsts + repeats:
-        if not mk.get("fix") or mk.get("start") is None or len(result.get("corrections", [])) >= mode["corrections"][1]:
+        if not mk.get("fix") or mk.get("start") is None or len(result.get("corrections", [])) >= most:
             continue
         a, b = mk["start"], mk["end"]
         clash = [c for c in result.get("corrections", []) if c.get("quote_ref") and c["quote_ref"]["start"] < b and a < c["quote_ref"]["end"]]
@@ -760,6 +804,10 @@ def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: d
             if (c["quote_ref"]["start"], c["quote_ref"]["end"]) == (a, b) and c["corrected"].strip().lower() != mk["fix"].lower():
                 c["corrected"], c["explanation"], c["source"] = mk["fix"], mk["issue"] + ".", "rule"
                 stats["rule_corrections_overrode"] = stats.get("rule_corrections_overrode", 0) + 1
+            elif text[a:b] in c["corrected"]:  # the model mended a longer passage and left this error in it
+                c["corrected"] = c["corrected"].replace(text[a:b], mk["fix"])
+                c["explanation"] = " ".join(filter(None, [c.get("explanation", "").strip().rstrip(".") + "." if c.get("explanation", "").strip() else "", mk["issue"] + "."]))
+                stats["rule_corrections_merged"] = stats.get("rule_corrections_merged", 0) + 1
         if clash:
             continue
         para = next((i for i, p in enumerate(paras, 1) if p["start"] <= a < p["end"] + 1), None)
@@ -834,11 +882,13 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     timings["text_stats_ms"] = _ms(t)
     m, provider = MODES[mode], get_provider()
     include_prompt = essay.essay_type == "supplemental" or bool(m.get("needs_prompt"))
-    context = " ".join(filter(None, [essay.prompt, essay.institution, getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
+    context = " ".join(filter(None, [essay.prompt, essay.institution and f"{essay.institution} (college)", getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
                                      getattr(essay, "research_notes", "")]))
     in_parts = await asyncio.to_thread(getattr(provider, "in_parts", lambda: False))
     if in_parts and mode in KINDS:
         m = m | {"line_comments": (0, sum(KINDS[mode].values()))}
+    if in_parts and 0 < m["corrections"][1] < 10:  # a hosted model can list more errors in the same time
+        m = m | {"corrections": (0, 10)}
     library = asyncio.ensure_future(_look_up(retrieve, mode, essay, text))
 
     def check(report: ReviewReport) -> tuple[dict, dict]:
@@ -915,6 +965,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     result, vstats = check(report)
     if in_parts:
         add_first_step(result)
+    add_last_step(result, m)
     timings["validation_ms"], timings["retrieval_ms"] = _ms(t), lib.ms
     vstats["timings"] = timings
     if missing:

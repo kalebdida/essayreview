@@ -11,7 +11,7 @@ import pytest
 from app.analysis.engine import finish, run_review
 from app.analysis.live import LiveNotes, finished_part, passage_in_hand, started_change
 from app.analysis.modes import MODES
-from app.analysis.prompts import JOB_FIELDS, SYSTEM_CORE, _core
+from app.analysis.prompts import JOB_FIELDS, SYSTEM_CORE, _core, build_part
 from app.analysis.schema import PARTS, ReviewReport, part_schemas
 from app.analysis.text_stats import analyze
 from app.llm.base import LLMResult, LLMUnavailable
@@ -431,6 +431,37 @@ def test_a_sentence_is_not_praised_and_called_vague_in_one_report(monkeypatch):
     monkeypatch.setitem(Several.WRITES, "keep", keep | {"strengths": [praised]})
     out, _, _ = _several(monkeypatch, Several())
     assert [s["quote"] for s in out["result"]["strengths"]] == [praised["quote"]]  # the only good thing found is still said
+
+
+def test_the_revision_plan_is_about_the_essay_not_its_spelling(monkeypatch):
+    """Seen on 2026-12-22: "The change that matters most: in P1, change 'their' to 'there'", about an essay whose ending said nothing."""
+    apostrophe = {"quote": "I dont use a cup anymore.", "problem": "P2 has a spelling error that distracts from your story.", "fix": "In P2, change 'dont' to 'don't'.", "priority": "critical", "source_ids": []}
+    unlisted = apostrophe | {"quote": "I did many different tasks in her kitchen.", "problem": "P1 has a punctuation error.", "fix": "In P1, add a comma after 'tasks'."}
+    out, stats = _finish(changes=[apostrophe, unlisted, REPORT["changes"][0]])
+    assert [c["corrected"] for c in out["corrections"]] == ["don't"] and stats["errors_left_to_corrections"] == 2
+    assert [w["quote"] for w in out["weaknesses"]] == [r["quote"] for r in out["recommendations"]] == ["It taught me a lot.", unlisted["quote"]]  # nothing else names that error
+    spelling = finish(ReviewReport.model_validate(REPORT | {"changes": [apostrophe]}), TEXT, set(), "", MODES["grammar"], analyze(TEXT)["mechanics"])[0]
+    assert [w["quote"] for w in spelling["weaknesses"]] == [apostrophe["quote"]]  # there it is what the student asked about
+    asked = {mode: build_part("changes", part_schemas(mode, MODES[mode], False)["changes"], mode=mode, essay=ESSAY, text=TEXT, stats=analyze(TEXT), refs=[], principles=[]) for mode in ("comprehensive", "grammar")}
+    assert "say nothing about grammar" in asked["comprehensive"][0] and "dont" not in asked["comprehensive"][1].replace(TEXT.split("\n\n")[1], "")
+    assert "make mechanics one of the changes" in asked["grammar"][0]
+
+
+def test_many_errors_are_the_last_step_of_the_plan(monkeypatch):
+    errors = [{"quote": q, "corrected": c, "explanation": "Agreement."} for q, c in (("measures rice", "measure rice"), ("cooked forty-two", "cook forty-two"))]
+    monkeypatch.setitem(Several.WRITES, "keep", {k: REPORT[k] for k in PARTS["keep"] if k in REPORT} | {"corrections": errors})
+    out, seen, _ = _several(monkeypatch, Several())
+    steps, verdict = out["result"]["recommendations"], out["result"]["verdict"]
+    assert len(out["result"]["corrections"]) == 3 and "the 3 errors listed under Fixes" in steps[-1]["action"] and steps[-1]["quote_ref"] is None
+    assert len(steps) == 2 and "errors" not in verdict and "the forty-two pots" in verdict  # the summary ends with the first step, not the last
+    monkeypatch.setitem(Several.WRITES, "keep", {k: REPORT[k] for k in PARTS["keep"] if k in REPORT} | {"corrections": errors[:1]})
+    out, _, _ = _several(monkeypatch, Several())
+    assert len(out["result"]["corrections"]) == 2 and len(out["result"]["recommendations"]) == 1
+
+
+def test_when_the_reason_for_the_level_fails_its_check_the_main_problem_is_the_reason():
+    out, stats = _finish(readiness={"explanation": "Your coach never appears in P2.", "level": "needs_revision"})
+    assert out["readiness"] == {"explanation": out["weaknesses"][0]["point"], "level": "needs_revision"} and stats["verdict_sentences_removed"] == 1
 
 
 def test_a_shorter_version_keeps_the_words_that_must_survive(monkeypatch):

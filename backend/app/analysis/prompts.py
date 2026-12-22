@@ -115,7 +115,7 @@ def build_prompts(*, mode: str, essay, text: str, stats: dict, refs: list[dict],
              "Write 1-4 changes and 1-3 strengths. " + (f"Write at most {lc_max} line_comments, only where a sentence really needs changing"
              + (f" (usually {lc_min} or more; a strong draft may need only one or two)" if lc_min else "") + ". " if lc_max else "")
              + (f"Write at most {co_max} corrections, only for objective errors." if co_max else ""),
-             *([FIND_ERRORS + " If the draft has three or more such errors, make mechanics one of the changes."] if co_max else []),
+             *([FIND_ERRORS] if co_max else []), *([_errors_in_changes(co_max)] if co_max else []),
              ]
     if m.get("scores"):
         parts.append(RUBRIC)
@@ -132,16 +132,27 @@ def build_part(job: str, shape: dict, *, mode: str, essay, text: str, stats: dic
     parts = [f"REVIEW MODE: {m['label']}", f"MODE INSTRUCTIONS: {m.get('in_parts') or m['instructions']}", *(["Write " + ", ".join(limits) + "."] if limits else []),
              *([f"FOCUS DIMENSIONS (one 'analyses' entry each): {', '.join(m['dims'])}."] if "analyses" in fields else []),
              *([FIND_ERRORS] if "corrections" in fields else []), *([RUBRIC] if "analyses" in fields and m.get("scores") else []),
-             *([MANY_ERRORS] if job == "changes" and m["corrections"][1] else []), *([_kind_of_essay(essay)] if job not in ("tighten", "keep") else [])]
+             *([_errors_in_changes(m["corrections"][1])] if job == "changes" and m["corrections"][1] else []), *([_kind_of_essay(essay)] if job not in ("tighten", "keep") else [])]
     names = list(fields)
     task = f"Now write your part of this review: only {', then '.join(names)}. Colleagues are writing the others at the same time. End the object after {names[-1]}."
     # The book passages are for the part that gives the main advice and cites them; the one that judges gets the lessons (schema.FROM_LIBRARY).
-    facts = stats if job in ("changes", "keep") else stats | {"mechanics": []}
+    facts = stats if job == "keep" or job == "changes" and about_errors(m["corrections"][1]) else stats | {"mechanics": []}
     return _core(job, fields) + "\n\n" + "\n".join(parts), _question(essay, text, facts, refs if job == "changes" else [], principles, task)
 
 
 FIND_ERRORS = "Corrections are short: list every genuine grammar, spelling or punctuation error you are sure of, up to the limit."
-MANY_ERRORS = "If the draft has three or more genuine grammar, spelling or punctuation errors, make mechanics one of the changes."
+
+
+def about_errors(most_corrections: int) -> bool:
+    """Grammar and proofreading: there the errors are the point. In every other review they have a list of their own, and the advice is about the essay."""
+    return most_corrections >= 20
+
+
+def _errors_in_changes(most_corrections: int) -> str:
+    return ("If the draft has three or more genuine grammar, spelling or punctuation errors, make mechanics one of the changes." if about_errors(most_corrections) else
+            "In changes, say nothing about grammar, spelling or punctuation, however many errors there are: they are listed separately. Changes are about what the essay says and how it tells it.")
+
+
 RUBRIC = ("In each analyses entry, give a diagnostic score (1-5) using this rubric: " + "; ".join(f"{k}={v}" for k, v in SCORE_RUBRIC.items())
           + " Scores are a rough diagnostic, not a grade.")
 

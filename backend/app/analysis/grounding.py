@@ -304,9 +304,17 @@ def _mentioned(ref: str) -> frozenset[str]:
     return frozenset(n for n in REFERENT_NOUNS if any(_stem(w) in said for w in (n, *REFERENT_ALIASES.get(n, ()))))
 
 
+# Every college has these: a note on an essay about one may say that none is named ("no professor or lab"). "The professor" would still be invented.
+AT_A_COLLEGE = {"professor", "laboratory", "library", "classroom", "mentor"}
+COLLEGE_RE = re.compile(r"\b(college|university)\b", re.I)
+DEFINITE = {"the", "your", "his", "her", "their", "this", "that", "these", "those"}
+
+
 def invented_referents(commentary: str, essay: str, extra_context: str = "") -> list[str]:
     """People or places named in commentary that the essay (and the student's own metadata) never mention."""
-    named = dict.fromkeys(SINGULAR[w] for w in re.findall(r"[a-z]+", (commentary or "").lower()) if w in SINGULAR)
+    words = re.findall(r"[a-z]+", (commentary or "").lower())
+    anyones = AT_A_COLLEGE if COLLEGE_RE.search(extra_context or "") else ()
+    named = dict.fromkeys(SINGULAR[w] for i, w in enumerate(words) if w in SINGULAR and (SINGULAR[w] not in anyones or DEFINITE & set(words[max(0, i - 2):i])))
     return [n for n in named if n not in _mentioned((essay or "") + "\n" + (extra_context or ""))]
 
 

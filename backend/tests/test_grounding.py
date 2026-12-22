@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.analysis.engine import finish, run_review, validate_report
-from app.analysis.grounding import adds_unsupported_detail, correction_is_minimal, invented_names, misquotes
+from app.analysis.grounding import adds_unsupported_detail, correction_is_minimal, invented_names, invented_referents, misquotes
 from app.analysis.modes import MODES
 from app.analysis.prompts import build_prompts
 from app.analysis.schema import ReviewReport, ollama_schema
@@ -362,6 +362,27 @@ def test_rule_fixes_only_for_unambiguous_errors():
     assert rule_fix("forty two") == "forty-two"
     assert rule_fix("wasnt") == "wasn't" and rule_fix("alot") == "a lot" and rule_fix("their are") == "there are"
     assert rule_fix("its a") is None and rule_fix("cant") is None and rule_fix("wont") is None
+
+
+def test_an_essay_about_a_college_can_be_told_that_it_names_no_professor():
+    essay, college = "Hollis would be the perfect place for me.", "Why Hollis? Hollis University (fictional) (college)"
+    assert invented_referents("P4 names no professor, library or lab at Hollis.", essay, college) == []
+    assert invented_referents("Which professor or mentor would you work with?", essay, college) == []
+    assert invented_referents("Say what the professor taught you, and what your old mentor said.", essay, college) == ["professor", "mentor"]
+    assert invented_referents("P4 names no professor.", essay) == ["professor"] and invented_referents("P4 names no coach.", essay, college) == ["coach"]
+
+
+def test_rules_list_every_error_they_find_and_finish_what_the_model_began():
+    """Seen on 2026-12-22: six corrections were the limit, so "forty two" and "sixty one" were never shown."""
+    from app.analysis.engine import add_rule_corrections
+    text = "In my building their are forty two units. " + " ".join(f"I counted {n} two steps." for n in ("twenty", "thirty", "fifty", "sixty", "seventy", "eighty", "ninety"))
+    span = {"start": 15, "end": text.index("."), "paragraph": 1}
+    model = {"quote": text[15:span["end"]], "corrected": "there are forty two units", "explanation": "Use there for existence", "quote_ref": span}
+    result, stats = {"corrections": [model]}, {}
+    add_rule_corrections(result, text, analyze(text)["mechanics"], MODES["comprehensive"], stats)
+    assert text[15:20] == "their" and result["corrections"][0]["corrected"] == "there are forty-two units"
+    assert result["corrections"][0]["explanation"] == "Use there for existence. Compound number needs a hyphen."
+    assert len(result["corrections"]) == 8 > MODES["comprehensive"]["corrections"][1] and stats == {"rule_corrections_merged": 1, "rule_corrections_added": 7}
 
 
 def test_rule_corrections_fill_gaps_the_model_left_without_duplicating():
