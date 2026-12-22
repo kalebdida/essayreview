@@ -1,6 +1,7 @@
 """Hybrid retrieval: local semantic search + keyword search, fused with reciprocal-rank fusion.
 
 Keyword search uses PostgreSQL's full-text index in production and an in-Python BM25 on SQLite."""
+import asyncio
 import logging
 import math
 import re
@@ -152,21 +153,30 @@ def principles_for(db, queries: list[str], categories: list[str], k: int = 5, sk
              "source_label": c.source_label, "source_ref": c.source_ref, "confidence": c.confidence, "kind": "principle"} for c in (byid[i] for i in chosen[:k])]
 
 
-def make_review_retriever(db):
+def learn_phrases() -> None:
+    """Get the vectors of everything a review may look up. These are MARGIN's own phrases, so it can happen as soon as a student opens a draft."""
+    from ..analysis.modes import ESSAY_TOPICS, MODES
+    from ..analysis.signals import PHRASES
+    _vectors_for([*PHRASES, *ESSAY_TOPICS.values(), *(m["query"] for m in MODES.values())])
+
+
+def make_review_retriever():
     from ..analysis.modes import ESSAY_TOPICS, MODES
     from ..analysis.signals import signals
+    from ..db import SessionLocal
 
-    async def retrieve(mode, essay, text):
-        import asyncio
+    def look_up(mode: str, category: str, text: str) -> tuple[list[dict], list[dict]]:
         m = MODES[mode]
         # What this draft seems to need first, then its kind of essay, then the lens. Never the essay's own words: they find passages on the same subject, not advice.
-        topics = signals(text, essay.category) + ([ESSAY_TOPICS[essay.category]] if essay.category in ESSAY_TOPICS else []) + [m["query"]]
+        topics = signals(text, category) + ([ESSAY_TOPICS[category]] if category in ESSAY_TOPICS else []) + [m["query"]]
         passages, _, lessons = get_settings().library_share
-        if passages <= len(topics):  # too few to take one for each topic
-            refs = await asyncio.to_thread(search, db, " ".join(topics[:3]), passages, craft_only=True)
-        else:
-            refs = await asyncio.to_thread(passages_for, db, topics, passages)
-        principles = await asyncio.to_thread(principles_for, db, topics, m["dims"], lessons,
-                                             "" if essay.category in ("why_college", "scholarship", "other") else "institutional_fit")
-        return refs, principles
+        with SessionLocal() as db:  # its own connection: parts of the review are being written and saved meanwhile
+            if passages <= len(topics):  # too few to take one for each topic
+                refs = search(db, " ".join(topics[:3]), passages, craft_only=True)
+            else:
+                refs = passages_for(db, topics, passages)
+            return refs, principles_for(db, topics, m["dims"], lessons, "" if category in ("why_college", "scholarship", "other") else "institutional_fit")
+
+    async def retrieve(mode, essay, text):
+        return await asyncio.to_thread(look_up, mode, essay.category, text)
     return retrieve

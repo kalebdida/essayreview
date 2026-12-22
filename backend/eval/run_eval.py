@@ -316,7 +316,7 @@ async def main():
     if a.rag:
         from app.db import SessionLocal
         from app.knowledge.retrieve import make_review_retriever
-        retrieve = make_review_retriever(SessionLocal())
+        retrieve = make_review_retriever()
 
     def save():  # written after every essay so an interruption loses at most one run
         path.write_text(json.dumps({"summary": summarise(runs, a.model) | {"label": a.label, "rag": a.rag}, "runs": runs}, indent=1))

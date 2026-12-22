@@ -227,11 +227,26 @@ def test_a_review_stopped_halfway_is_booked_for_what_was_written(as_cloudflare_r
     assert o >= 200 and i > 0 and usd >= i * 0.10 / 1e6 + 200 * 0.30 / 1e6 and held == pytest.approx(0, abs=1e-12)
 
 
-def test_reviews_go_to_the_same_copy_of_the_model(cloudflare, monkeypatch):
-    """So that it still remembers the instructions. The word is the same for everybody."""
-    assert HostedProvider().headers["x-session-affinity"] == "margin"
+def _copies(monkeypatch) -> list:
+    """Which copy of the model each request asks for."""
+    seen, whole = [], Service.do_POST
+
+    def note(self):
+        seen.append(self.headers["x-session-affinity"])
+        whole(self)
+    monkeypatch.setattr(Service, "do_POST", note)
+    return seen
+
+
+def test_each_set_of_instructions_has_its_own_copy_of_the_model(cloudflare, monkeypatch):
+    """It still remembers them, and the parts of a report don't queue behind each other. The word is the same for every student."""
+    seen = _copies(monkeypatch)
+    for system, essay in (("judge it", "one essay"), ("ask about it", "one essay"), ("judge it", "another essay")):
+        asyncio.run(HostedProvider().generate(system, essay, options={"num_predict": 200}))
+    assert seen[0] == seen[2] != seen[1] and all(x.startswith("margin-") for x in seen)
     monkeypatch.setattr(cloudflare, "hosted_service", "deepinfra")
-    assert set(HostedProvider().headers) == {"Authorization"}
+    ask()
+    assert seen[3] is None
 
 
 @pytest.mark.parametrize("blanks", ["\n", " ", "\t \n"])
@@ -257,24 +272,20 @@ def test_a_model_that_writes_only_blanks_is_stopped(cloudflare, monkeypatch, bla
 
 
 def test_a_busy_copy_of_the_model_is_not_asked_twice(cloudflare, monkeypatch):
-    seen, whole = [], Service.do_POST
-
-    def note(self):
-        seen.append(self.headers["x-session-affinity"])
-        whole(self)
-    monkeypatch.setattr(Service, "do_POST", note)
+    seen = _copies(monkeypatch)
     Service.script = [503]
-    assert json.loads(ask().text)["ok"] and seen == ["margin", None]
+    r = ask()
+    assert json.loads(r.text)["ok"] and seen[0].startswith("margin-") and seen[1:] == [None] and r.raw["turned_away"] == 1
 
 
 def test_a_report_is_written_in_parts_only_while_there_is_plenty_left(cloudflare, monkeypatch):
     """That is faster but uses more, so the last part of a day or month goes to more students instead."""
     p = HostedProvider()
     assert p.in_parts()
-    for spent, expected in ((0.6, True), (0.75, False)):
+    for spent, expected in ((0.7, True), (0.85, False)):
         monkeypatch.setattr(budget, "_row", lambda c, period: (spent * (0.11 if len(period) > 7 else 0), 0, 1, 1, 1))
         assert p.in_parts() is expected
-    monkeypatch.setattr(budget, "_row", lambda c, period: (0.0 if len(period) > 7 else 0.75 * cloudflare.ai_monthly_budget_usd, 0, 1, 1, 1))
+    monkeypatch.setattr(budget, "_row", lambda c, period: (0.0 if len(period) > 7 else 0.85 * cloudflare.ai_monthly_budget_usd, 0, 1, 1, 1))
     assert not p.in_parts()
 
 

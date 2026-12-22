@@ -3,7 +3,9 @@ import asyncio
 import functools
 import io
 import json
+import time
 import zipfile
+from types import SimpleNamespace
 
 import pytest
 
@@ -448,3 +450,30 @@ def test_postgres_holds_vectors_files_and_search_together(client, admin_h, quiet
     assert round(get_store().query(json.loads(vec), 1, [sid])[0][1], 3) == 1.0 and get_store().query(json.loads(vec), 1, []) == []
     client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h)
     assert n("knowledge_vectors") == n("source_files") == 0
+
+
+def test_the_library_search_is_ready_before_a_review_is_asked_for(client, quiet, monkeypatch):
+    """Opening a draft gets the meaning of every phrase a review may look up. They are MARGIN's own, so nothing of the draft leaves the site."""
+    from app.analysis.modes import ESSAY_TOPICS, MODES
+    from app.knowledge import retrieve
+    meant = []
+    monkeypatch.setattr(retrieve, "_topic_vectors", {})
+    monkeypatch.setattr(retrieve, "embed_sync", lambda texts, kind="document": meant.append(texts) or [[1.0, 0.0]] * len(texts))
+    monkeypatch.setattr(retrieve, "visible_source_ids", lambda db, private: [])
+    monkeypatch.setattr(get_settings(), "llm_provider", "hosted")
+    h = make_user(client)
+    draft = "Ever since I was young I have been passionate about zebras. My zebra is called Quentin. In conclusion, Quentin taught me patience every single day of that long summer."
+    e = client.post("/api/essays", json={"title": "Zebra", "content_html": f"<p>{draft}</p>"}, headers=h).json()["id"]
+    assert client.post("/api/reviews/warm-up", json={"essay_id": e, "mode": "comprehensive"}, headers=h).status_code == 202
+    for _ in range(100):
+        if meant:
+            break
+        time.sleep(0.02)
+    assert len(meant) == 1 and not {"zebra", "zebras", "quentin"} & set(" ".join(meant[0]).lower().split())
+    monkeypatch.setattr(retrieve, "visible_source_ids", lambda db, private: [1])
+    monkeypatch.setattr(retrieve, "_rank", lambda *a, **k: [])
+    look_up = retrieve.make_review_retriever()
+    for mode in MODES:
+        for category in (*ESSAY_TOPICS, "other"):
+            asyncio.run(look_up(mode, SimpleNamespace(category=category), draft + " He was president, captain and founder. She and her award, his medal, him and himself."))
+    assert len(meant) == 1  # nothing left to ask

@@ -3,6 +3,7 @@
 Used only when the owner sets MARGIN_LLM_PROVIDER=hosted: MARGIN never changes from a local model to this one by itself.
 Every call goes through the monthly and daily budget first. Essays are sent to the company for the review and are never logged here."""
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -15,7 +16,7 @@ from . import budget
 from .base import LLMResult, LLMUnavailable, finished_part
 
 log = logging.getLogger("margin.hosted")
-RETRY_WAITS = (1.0, 3.0, 8.0)  # a busy or restarting service, before any text has arrived
+RETRY_WAITS = (0.2, 1.0, 3.0, 8.0)  # a busy or restarting service, before any text has arrived; the second try goes to another copy of the model
 TEXT_EVERY = 0.35  # seconds between previews; each one is checked in full, which costs processor time
 STUCK = 40  # blanks in a row: a model held to a form sometimes wants to go on where the form ends, and then writes blanks up to its limit
 EMBED_CHARS = 90_000  # per request; Cloudflare takes at most 60,000 tokens at once
@@ -23,9 +24,14 @@ EMBED_CHARS = 90_000  # per request; Cloudflare takes at most 60,000 tokens at o
 WAYS = ("stream", "whole", "words")  # schema + streaming, schema without streaming, the schema written into the instructions
 
 NEURON_USD = 0.011 / 1000  # Cloudflare counts in "neurons": 10,000 a day are free, and this is the price of one
-# Sends every request to the same copy of the model, which still remembers the instructions all reviews begin with: a faster start at half the price
-# for that part. It is the same word for everybody and says nothing about the student.
-SAME_COPY = {"x-session-affinity": "margin"}
+
+
+def _copy_for(system: str) -> dict:
+    """Requests with the same instructions go to the same copy of the model, which still remembers them: a faster start at half the price for that part.
+    Other instructions go to other copies, so the parts of a report don't queue behind each other. The word is made from MARGIN's own text and says
+    nothing about the student."""
+    return {"x-session-affinity": "margin-" + hashlib.sha256(system.encode()).hexdigest()[:12]}
+
 
 _allowance_used_on = ""  # the day (UTC) on which the service last said its own allowance is used up
 
@@ -67,7 +73,7 @@ class HostedProvider:
     def __init__(self):
         s = get_settings()
         self.base_url = s.hosted_base
-        self.headers = {"Authorization": f"Bearer {s.hosted_api_key}"} | (SAME_COPY if s.hosted_service == "cloudflare" else {})
+        self.headers = {"Authorization": f"Bearer {s.hosted_api_key}"}
         self._listed: tuple[float, list[dict]] = (0.0, [])
         self._way = 0  # index in WAYS: the first one this service hasn't refused
 
@@ -155,11 +161,12 @@ class HostedProvider:
         booked = await asyncio.to_thread(budget.reserve, held)
         t0 = time.monotonic()
         a = _Answer(cancel_event, on_progress, on_text)
+        copy = _copy_for(system) if s.hosted_service == "cloudflare" else {}
         try:
             for n in range(self._way if json_schema else 0, len(WAYS) if json_schema else 1):
                 body = self._body(WAYS[n], system, user, model, most, temperature, json_schema)
                 try:
-                    await self._ask(body, a)
+                    await self._ask(body, a, copy)
                 except _NotLikeThis:
                     if not json_schema or n + 1 == len(WAYS):
                         raise
@@ -172,7 +179,7 @@ class HostedProvider:
             i, o, cost = a.bill(guess_in, p_in, p_out)
             await asyncio.shield(asyncio.to_thread(budget.settle, booked, held, cost, i, o))
         done = time.monotonic()
-        text, raw = a.text, {"done_reason": a.why, "cost_usd": cost}
+        text, raw = a.text, {"done_reason": a.why, "cost_usd": cost, "turned_away": a.turned_away}
         if a.why == "stuck":
             log.warning("the model wrote only blanks after %d characters; keeping what was finished", len(text.rstrip()))
             text = json.dumps(finished_part(text), ensure_ascii=False)
@@ -180,9 +187,9 @@ class HostedProvider:
             raw |= {"prompt_eval_duration": (a.first - t0) * 1e9, "eval_duration": max(1e-3, done - a.first) * 1e9}
         return LLMResult(text=text, model=model, prompt_tokens=i, output_tokens=o, duration_ms=int((done - t0) * 1000), raw=raw)
 
-    async def _ask(self, body: dict, a: "_Answer") -> None:
+    async def _ask(self, body: dict, a: "_Answer", copy: dict) -> None:
         global _allowance_used_on
-        headers = self.headers
+        headers = self.headers | copy
         for wait in (*RETRY_WAITS, None):
             try:
                 async with httpx.AsyncClient(timeout=httpx.Timeout(get_settings().hosted_timeout_seconds, connect=10), headers=headers) as c:
@@ -191,6 +198,7 @@ class HostedProvider:
                             refused = _refusal(r.status_code, (await r.aread()).decode(errors="ignore"))
                             if refused:
                                 raise refused
+                            a.turned_away += 1
                             raise httpx.TransportError(f"status {r.status_code}")
                         a.sent, _allowance_used_on = True, ""
                         if not body.get("stream") or "json" in r.headers.get("content-type", ""):  # one whole answer, asked for or not
@@ -207,7 +215,7 @@ class HostedProvider:
             except httpx.TransportError as e:
                 if a.text or wait is None:
                     raise LLMUnavailable("The AI service is busy or stopped while it was answering. Please try again in a minute.") from e
-                headers = {k: v for k, v in headers.items() if k not in SAME_COPY}  # that copy of the model may be the busy one
+                headers = self.headers  # that copy of the model may be the busy one
                 await asyncio.sleep(wait)
 
     async def embed(self, texts, *, model=None):
@@ -221,7 +229,7 @@ class _Answer:
         self.cancel_event, self.on_progress, self.on_text = cancel_event, on_progress, on_text
         self.parts, self.usage, self.why = [], {}, None
         self.sent = self.streamed = self.ended = False
-        self.first, self.last_text, self.blanks = None, 0.0, 0
+        self.first, self.last_text, self.blanks, self.turned_away = None, 0.0, 0, 0
 
     @property
     def text(self) -> str:

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from ..analysis.engine import ReviewError, read_ahead, run_review
 from ..config import get_settings
 from ..db import SessionLocal
-from ..knowledge.retrieve import make_review_retriever
+from ..knowledge.retrieve import learn_phrases, make_review_retriever
 from ..llm.base import LLMUnavailable
 from ..models import AppSetting, Essay, ErrorLog, EssayVersion, Review, Suggestion
 
@@ -97,7 +97,7 @@ async def execute(review_id: int):
                     fresh.clear()
                     await asyncio.sleep(SAVE_EVERY)
             from ..services.flags import flag_enabled
-            retr = make_review_retriever(db) if flag_enabled(db, "rag") else None
+            retr = make_review_retriever() if flag_enabled(db, "rag") else None
             await _settle((essay.id, rv.mode, rv.model, hash(text)))
             t_run = time.perf_counter()
             saver = asyncio.create_task(save_notes())
@@ -151,7 +151,10 @@ _warm_at = 0.0
 async def warm_up():
     """Load the model and have it read the standing instructions, so the first note of the next review comes sooner. Sends no essay text."""
     global _warm_at
-    if get_settings().hosted or time.monotonic() - _warm_at < 60:  # a hosted model is always ready, and every call costs money
+    if get_settings().hosted:  # always ready, and every call costs money: only the library search gets ready, once
+        await asyncio.to_thread(learn_phrases)
+        return
+    if time.monotonic() - _warm_at < 60:
         return
     _warm_at = time.monotonic()
     from ..analysis.prompts import SYSTEM_CORE
@@ -198,7 +201,7 @@ async def _read(essay_id: int, mode: str, model: str):
     db = SessionLocal()
     try:
         essay = db.get(Essay, essay_id)
-        await read_ahead(essay=essay, text=essay.content_text, mode=mode, model=model, retrieve=make_review_retriever(db) if flag_enabled(db, "rag") else None)
+        await read_ahead(essay=essay, text=essay.content_text, mode=mode, model=model, retrieve=make_review_retriever() if flag_enabled(db, "rag") else None)
     except Exception:  # noqa: BLE001, S110  only a head start: the review itself reports what is wrong
         pass
     finally:

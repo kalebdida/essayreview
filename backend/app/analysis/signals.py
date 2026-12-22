@@ -22,6 +22,11 @@ SIGNS = [
                        r"\bmost (?:students|kids|people|teenagers) my age\b", re.I),
      "comparison with other students classmates condescending"),
 ]
+BROCHURE = "college praise brochure ranking reputation could describe any college"
+SOMEONE_ELSE = "another person relative coach becomes the main character"
+RESUME = "list of achievements titles awards resume"
+NO_THINKING = "events narrated without thinking reflection meaning"
+PHRASES = [BROCHURE, SOMEONE_ELSE, RESUME, NO_THINKING, *(topic for *_, topic in SIGNS)]
 PRAISE = re.compile(r"prestig|world[- ]class|renowned|top[- ]ranked|\brank|beautiful campus|diverse (?:student|community|body)|small class|great professors|excellent (?:faculty|professors|education)|"
                     r"amazing (?:school|campus|opportunit)|best (?:school|college|university|universities)", re.I)
 
@@ -33,15 +38,15 @@ def signals(text: str, category: str = "") -> list[str]:
         return []
     out = []
     if category == "why_college" and PRAISE.search(text):
-        out.append("college praise brochure ranking reputation could describe any college")
+        out.append(BROCHURE)
     if len(OTHERS.findall(text)) > 1.2 * len(ME.findall(text)) and len(OTHERS.findall(text)) >= 8:
-        out.append("another person relative coach becomes the main character")
+        out.append(SOMEONE_ELSE)
     if len(AWARDS.findall(text)) >= 4:
-        out.append("list of achievements titles awards resume")
+        out.append(RESUME)
     where = {"first": sents[0], "last": paras[-1], "all": text}
     out += [topic for part, sign, topic in SIGNS if sign.search(where[part])]
     if category in ("", "personal_statement", "community", "activity", "diversity") and sum(bool(THINKING.search(s)) for s in sents) < 0.08 * len(sents):
-        out.append("events narrated without thinking reflection meaning")
+        out.append(NO_THINKING)
     return out[:3]
 
 

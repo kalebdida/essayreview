@@ -69,7 +69,7 @@ async def main():
             if a.cold:
                 await unload(a.model)
             db = SessionLocal()
-            retr = None if a.no_rag else make_review_retriever(db)
+            retr = None if a.no_rag else make_review_retriever()
             t0 = time.perf_counter()
             try:
                 out = await run_review(essay=essay, text=fx["text"], mode=mode, model=a.model, retrieve=retr)

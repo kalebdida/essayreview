@@ -127,6 +127,7 @@ def _items(low: int, high: int, **fields) -> dict:
 # by dimension comes before readiness and verdict, so that they follow from it.
 PARTS = {"changes": ("changes",), "line_comments": ("line_comments",), "ask": ("line_comments",), "tighten": ("line_comments",),
          "keep": ("strengths", "corrections", "remembered", "needs_verification"), "judge": ("prompt_analysis", "analyses", "readiness", "verdict")}
+FROM_LIBRARY = ("changes", "judge")  # these read passages or lessons from the library first; the others read only the draft
 NEEDED = ("changes", "judge")  # without these there is no review; another part that can't be used is left out, and the page says so
 PART_NAMES = {"line_comments": "notes on single sentences", "ask": "questions about single sentences", "tighten": "shorter versions of sentences",
               "keep": "what works, and small errors"}

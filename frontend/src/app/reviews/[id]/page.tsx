@@ -30,7 +30,7 @@ const KIND: Record<Kind, { label: string; plural: string; color: string; soft: s
   fix: { label: "Fix", plural: "Fixes", color: "#7cc4ff", soft: "rgb(124 196 255 / .22)" },
   strength: { label: "Strength", plural: "Strengths", color: "#5fe8b5", soft: "rgb(95 232 181 / .2)" },
 };
-const labelOf = (n: Note) => (n.job === "ask" ? "Question" : n.job === "tighten" ? "Shorter version" : KIND[n.kind].label);
+const labelOf = (n: Note) => (n.job === "ask" && n.question ? "Question" : n.job === "tighten" ? "Shorter version" : KIND[n.kind].label);
 const FOCUS = { color: "#ffe14d", soft: "rgb(255 225 77 / .3)" }; // the passage being read right now
 const PORDER: Record<string, number> = { critical: 0, important: 1, optional: 2 };
 const DIM_LABEL = (d: string) => d.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());

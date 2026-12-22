@@ -94,7 +94,7 @@ def status() -> dict:
 def plenty() -> bool:
     """Most of the day's and the month's amount is still there, so a review may cost more to be finished sooner."""
     s = status()
-    return s["spent_usd"] < 0.7 * s["limit_usd"] and (not s["today"] or s["today"]["share_used"] < 0.7)
+    return s["spent_usd"] < 0.8 * s["limit_usd"] and (not s["today"] or s["today"]["share_used"] < 0.8)
 
 
 def release_stale() -> None:

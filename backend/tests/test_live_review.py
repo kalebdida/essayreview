@@ -150,6 +150,7 @@ def _end(client, rid, h):
 def test_student_sees_checked_notes_while_the_review_runs(client, monkeypatch):
     p = Slow()
     h, rid = _start(client, monkeypatch, p)
+    _wait(lambda: client.get(f"/api/reviews/{rid}", headers=h).json()["result"]["weaknesses"])  # notes that come close together are saved together
     r = client.get(f"/api/reviews/{rid}", headers=h).json()
     assert r["status"] == "running" and r["result"]["partial"] and "verdict" not in r["result"]
     assert r["result"]["weaknesses"][0]["quote_ref"] and r["result"]["recommendations"] and len(r["result"]["line_comments"]) == 1
@@ -328,16 +329,20 @@ def _several(monkeypatch, p, **kw):
         told.append(line)
 
     async def library(mode, essay, text):
+        while p.plenty and not {"ask", "tighten", "keep"} <= p.begun:  # the parts that need nothing from it don't wait for it
+            await asyncio.sleep(0.001)
         return [{"id": "S1", "title": "A Book", "author": "", "section": "", "text": "Passage from a book.", "rights": "licensed"}], []
-    out = asyncio.run(run_review(essay=ESSAY, text=TEXT, mode="comprehensive", model="fake", retrieve=library, live=live, progress=progress))
-    return out, seen, told
+
+    async def review():
+        return await asyncio.wait_for(run_review(essay=ESSAY, text=TEXT, mode="comprehensive", model="fake", retrieve=library, live=live, progress=progress), 10)
+    return asyncio.run(review()), seen, told
 
 
 def test_parts_written_at_once_make_one_report(monkeypatch):
     p = Several()
     out, seen, told = _several(monkeypatch, p)
     by = {job: (system, user, fields) for job, system, user, fields in p.asked}
-    assert list(by) == ["changes", "ask", "tighten", "keep", "judge"] and {f for *_, fields in p.asked for f in fields} >= set(REPORT)
+    assert list(by) == ["ask", "tighten", "keep", "changes", "judge"] and {f for *_, fields in p.asked for f in fields} >= set(REPORT)
     assert by["judge"][2] == ("analyses", "readiness", "verdict")  # judged by dimension first
     assert [job for job in by if "Passage from a book." in by[job][1]] == ["changes"]  # only the main advice cites books
     assert all(len(system) < 0.8 * len(SYSTEM_CORE) and "the full JSON review" not in user for system, user, _ in by.values())  # each knows only its own job
@@ -398,6 +403,20 @@ def test_two_notes_on_one_sentence_become_one(monkeypatch):
     assert [w["question"] for w in out["result"]["weaknesses"]] == [ASKED["question"]]  # the main advice takes over the question about its passage
     assert [(c["kind"], c["quote"]) for c in out["result"]["line_comments"]] == [("ask", ASKED["quote"]), ("tighten", TIGHTER["quote"])]
     assert out["validation"]["notes_merged"] == 2 and out["validation"]["duplicates_dropped"] == 1
+
+
+def test_a_part_that_only_asks_always_asks(monkeypatch):
+    """Its question is dropped when it names something the essay doesn't; then MARGIN asks its own, in the student's words."""
+    monkeypatch.setitem(Several.WRITES, "ask", {"line_comments": [ASKED | {"question": "What did your coach say in her kitchen?"}]})
+    out, _, _ = _several(monkeypatch, Several())
+    note = out["result"]["line_comments"][0]
+    assert note["kind"] == "ask" and "coach" not in note["question"] and "I did many different tasks" in note["question"]
+
+
+def test_the_student_reads_paragraph_names_without_brackets(monkeypatch):
+    out, _ = _finish(verdict="Your essay tests a family rule in [P2], and [P1]-[P2] show how you think about it.",
+                     changes=[REPORT["changes"][0] | {"problem": "[P2] names a lesson without saying what it was."}])
+    assert out["verdict"].startswith("Your essay tests a family rule in P2, and P1-P2") and out["weaknesses"][0]["point"].startswith("P2 names")
 
 
 def test_a_shorter_version_keeps_the_words_that_must_survive(monkeypatch):

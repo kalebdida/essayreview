@@ -16,7 +16,7 @@ from .grounding import copied_run, plain_words
 from .live import SHOWN, LiveNotes
 from .modes import MODES, SCORE_RUBRIC
 from .prompts import build_part, build_prompts
-from .schema import KINDS, NEEDED, PART_NAMES, ReviewReport, ollama_schema, part_schemas, together, whole_person
+from .schema import FROM_LIBRARY, KINDS, NEEDED, PART_NAMES, ReviewReport, ollama_schema, part_schemas, together, whole_person
 from .signals import other_colleges
 from .text_stats import analyze, locate_quote, paragraphs, unwrap
 
@@ -56,7 +56,8 @@ def _call_timing(res) -> dict:
     raw = getattr(res, "raw", None) or {}
     ns = lambda k: int(raw[k] / 1e6) if raw.get(k) is not None else None  # noqa: E731
     return {"wall_ms": res.duration_ms, "load_ms": ns("load_duration"), "prompt_eval_ms": ns("prompt_eval_duration"),
-            "generation_ms": ns("eval_duration"), "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens, "ended": raw.get("done_reason")}
+            "generation_ms": ns("eval_duration"), "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens, "ended": raw.get("done_reason"),
+            **({"turned_away": raw["turned_away"]} if raw.get("turned_away") else {})}
 
 
 def _extract_json(raw: str) -> dict:
@@ -237,6 +238,15 @@ VERDICT_FALLBACK = "MARGIN couldn't verify its summary of this draft against you
 TEMPLATE_QUESTION_RE = re.compile(r"actually said,? seen,? or decided", re.I)
 
 
+def _plain_labels(x):
+    """The model sees paragraphs labelled "[P2]"; the student reads "P2"."""
+    if isinstance(x, dict):
+        return {k: v if k in ("quote", "evidence_quote") else _plain_labels(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_plain_labels(v) for v in x]
+    return re.sub(r"\[(P\d+)\]", r"\1", x) if isinstance(x, str) else x
+
+
 def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str], context: str = "") -> tuple[dict, dict]:
     """Ground every item in the student's text, reject fabrications, and grade confidence.
 
@@ -307,7 +317,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         uncertain.append({"kind": kind, "text": body, "quote": item.get("quote", ""), "quote_ref": item.get("quote_ref"),
                           "reasons": reasons or ["could not be checked against your essay"]})
 
-    out = report.model_dump()
+    out = _plain_labels(report.model_dump())
 
     # Strengths: praise must point at real words, or it is not shown as praise.
     kept = []
@@ -424,7 +434,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
                 item["question"] = ""
             else:
                 asked.add(qkey)
-        if not item.get("question") and (item.get("withheld_suggestion") or item.get("needs_detail")):
+        if not item.get("question") and (item.get("withheld_suggestion") or item.get("needs_detail") or item.get("kind") == "ask"):
             item["question"] = fallback_question(r["text"], asked)
         # MARGIN's own standard question doesn't turn a stock remark into a useful note.
         actionable = item.get("suggestion", "") or ("" if FALLBACK_QUESTION_RE.search(item.get("question", "")) else item.get("question", ""))
@@ -764,35 +774,28 @@ def _cap(result: dict, mode: dict, stats: dict) -> None:
             stats["capped"] = stats.get("capped", 0) + len(items) - lim
 
 
-async def _prepare(essay, text: str, mode: str, retrieve, progress=None) -> SimpleNamespace:
-    """Everything a review needs before the model starts. The same essay always gives the same prompt, which is what lets read_ahead() help."""
-    timings: dict = {}
+NOTHING_FOUND = SimpleNamespace(refs=[], principles=[], allowed=set(), books="", error=None, ms=0)
+
+
+async def _look_up(retrieve, mode: str, essay, text: str) -> SimpleNamespace:
+    """What the library has for this draft. Guidance is optional: a review must not fail because the library can't be reached."""
+    if not retrieve:
+        return NOTHING_FOUND
     t = time.perf_counter()
-    stats = analyze(text, essay.word_limit)
-    timings["text_stats_ms"] = _ms(t)
-    refs, principles = [], []
-    retrieval_error = None
-    if retrieve:
-        if progress:
-            await progress("Retrieving relevant writing guidance")
-        t = time.perf_counter()
-        try:
-            refs, principles = await retrieve(mode, essay, text)
-        except Exception as e:  # noqa: BLE001  guidance is optional; the review must not fail because the library is unavailable
-            refs, principles, retrieval_error = [], [], type(e).__name__
-        timings["retrieval_ms"] = _ms(t)
-    t = time.perf_counter()
-    system, user = build_prompts(mode=mode, essay=essay, text=text, stats=stats, refs=refs, principles=principles)
-    timings["prompt_build_ms"] = _ms(t)
-    timings["prompt_chars"] = {"system": len(system), "user": len(user)}
-    return SimpleNamespace(system=system, user=user, stats=stats, refs=refs, principles=principles, retrieval_error=retrieval_error, timings=timings)
+    try:
+        refs, principles = await retrieve(mode, essay, text)
+    except Exception as e:  # noqa: BLE001
+        return SimpleNamespace(**vars(NOTHING_FOUND) | {"error": type(e).__name__, "ms": _ms(t)})
+    return SimpleNamespace(refs=refs, principles=principles, allowed={x["id"] for x in (*refs, *principles)},
+                           books=plain_words(" \n ".join(r["text"] for r in refs)), error=None, ms=_ms(t))
 
 
 async def read_ahead(*, essay, text: str, mode: str, model: str, retrieve=None) -> None:
-    """Have the model read the essay before the review is asked for. It answers nothing and nothing is stored;
-    the model server keeps its place, so the review starts writing straight away."""
-    p = await _prepare(essay, text, mode, retrieve)
-    await get_provider().generate(p.system, p.user, model=model, options=_context_options(p.system, p.user) | {"num_predict": 1})
+    """Have the model read the essay before the review is asked for. It answers nothing and nothing is stored; the model server keeps
+    its place, so the review starts writing straight away. That works because the same essay always gives the same prompt."""
+    lib = await _look_up(retrieve, mode, essay, text)
+    system, user = build_prompts(mode=mode, essay=essay, text=text, stats=analyze(text, essay.word_limit), refs=lib.refs, principles=lib.principles)
+    await get_provider().generate(system, user, model=model, options=_context_options(system, user) | {"num_predict": 1})
 
 
 async def _together(*jobs):
@@ -812,27 +815,29 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         raise ReviewError(f"Unknown review mode '{mode}'")
     if not text.strip():
         raise ReviewError("The essay is empty.")
-    prep = await _prepare(essay, text, mode, retrieve, progress)
-    stats, refs, principles, timings = prep.stats, prep.refs, prep.principles, prep.timings
-    m = MODES[mode]
-    include_prompt, has_sources = essay.essay_type == "supplemental" or bool(m.get("needs_prompt")), bool(refs or principles)
-    allowed = {r["id"] for r in refs} | {p["id"] for p in principles}
+    timings: dict = {}
+    t = time.perf_counter()
+    stats = analyze(text, essay.word_limit)
+    timings["text_stats_ms"] = _ms(t)
+    m, provider = MODES[mode], get_provider()
+    include_prompt = essay.essay_type == "supplemental" or bool(m.get("needs_prompt"))
     context = " ".join(filter(None, [essay.prompt, essay.institution, getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
                                      getattr(essay, "research_notes", "")]))
-    mechanics, books = stats.get("mechanics", []), plain_words(" \n ".join(r["text"] for r in refs))
-    if progress:
-        await progress("Reading your essay")
-    provider = get_provider()
-    shapes = part_schemas(mode, m, include_prompt, has_sources) if await asyncio.to_thread(getattr(provider, "in_parts", lambda: False)) else {}
-    if shapes and mode in KINDS:
+    in_parts = await asyncio.to_thread(getattr(provider, "in_parts", lambda: False))
+    if in_parts and mode in KINDS:
         m = m | {"line_comments": (0, sum(KINDS[mode].values()))}
+    library = asyncio.ensure_future(_look_up(retrieve, mode, essay, text))
+
+    def check(report: ReviewReport) -> tuple[dict, dict]:
+        lib = library.result() if library.done() and not library.cancelled() else NOTHING_FOUND
+        return finish(report, text, lib.allowed, context, m, stats.get("mechanics", []), lib.books)
     notes = None
     if live:  # fixed-rule fixes (missing apostrophes, "alot") need no model, so they are there at once
-        first = finish(ReviewReport.model_validate(BLANK), text, allowed, context, m, mechanics)[0]
+        first = check(ReviewReport.model_validate(BLANK))[0]
         first = {k: first.get(k) or [] for k in SHOWN}
         if first["corrections"]:
             await live(first | {"partial": True})
-        notes = LiveNotes(live, lambda rep: finish(rep, text, allowed, context, m, mechanics, books)[0], text, first)
+        notes = LiveNotes(live, lambda report: check(report)[0], text, first)
     tell = _progress_reporter(progress, m) if progress else None
     calls, missing = [], []
 
@@ -863,9 +868,11 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
                           "). Nothing was saved as a result and this review isn't counted against your quota. Your essay is unchanged; you can run the review again.")
 
     async def write_part(job: str) -> dict:
-        ask = build_part(job, shapes[job], mode=mode, essay=essay, text=text, stats=stats, refs=refs, principles=principles)
+        lib = await asyncio.shield(library) if job in FROM_LIBRARY else NOTHING_FOUND  # the others can begin at once
+        shape = part_schemas(mode, m, include_prompt, bool(lib.allowed))[job]
+        ask = build_part(job, shape, mode=mode, essay=essay, text=text, stats=stats, refs=lib.refs, principles=lib.principles)
         try:
-            return await write(*ask, shapes[job], job, {"num_predict": 2 * expected_output_tokens(m)})
+            return await write(*ask, shape, job, {"num_predict": 2 * expected_output_tokens(m)})
         except (ReviewError, LLMUnavailable):
             if job in NEEDED:
                 raise
@@ -874,22 +881,31 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
                 await notes.forget(job)
             return {}
 
+    if progress:
+        await progress("Reading your essay" if in_parts or not retrieve else "Retrieving relevant writing guidance")
     t = time.perf_counter()
-    if shapes:
-        report = together(dict(zip(shapes, await _together(*map(write_part, shapes)))))
+    if in_parts:
+        jobs = list(part_schemas(mode, m, include_prompt))
+        *written, lib = await _together(*map(write_part, jobs), library)
+        report = together(dict(zip(jobs, written)))
     else:
-        report = await write(prep.system, prep.user, ollama_schema(m, include_prompt, has_sources))
+        lib = await library
+        if progress and retrieve:
+            await progress("Reading your essay")
+        t = time.perf_counter()
+        system, user = build_prompts(mode=mode, essay=essay, text=text, stats=stats, refs=lib.refs, principles=lib.principles)
+        report = await write(system, user, ollama_schema(m, include_prompt, bool(lib.allowed)))
     report = ReviewReport.model_validate(report)
     timings["writing_ms"] = _ms(t)
     timings["llm_calls"] = [_call_timing(res) | ({"part": part} if part else {}) for part, res in calls]
     t = time.perf_counter()
-    result, vstats = finish(report, text, allowed, context, m, mechanics, books)
-    timings["validation_ms"] = _ms(t)
+    result, vstats = check(report)
+    timings["validation_ms"], timings["retrieval_ms"] = _ms(t), lib.ms
     vstats["timings"] = timings
     if missing:
-        vstats["missing"] = [PART_NAMES[j] for j in shapes if j in missing]
-    if prep.retrieval_error:
-        vstats["retrieval_error"] = prep.retrieval_error
+        vstats["missing"] = [PART_NAMES[j] for j in jobs if j in missing]
+    if lib.error:
+        vstats["retrieval_error"] = lib.error
     from .prompts import detect_injection
     inj = detect_injection(text)
     if inj:
@@ -899,7 +915,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     for name in other_colleges(text, essay.institution or ""):
         result.setdefault("needs_verification", []).append(f"Your essay mentions {name}, but it is set up for {essay.institution}. Check that you meant to name {name} here.")
     return {"result": result, "stats": stats, "validation": vstats,
-            "sources": [{k: r[k] for k in r if k != "text"} | {"excerpt": r["text"][:300]} for r in refs] + principles,
+            "sources": [{k: r[k] for k in r if k != "text"} | {"excerpt": r["text"][:300]} for r in lib.refs] + lib.principles,
             "model": calls[-1][1].model, "prompt_tokens": sum(c.prompt_tokens or 0 for _, c in calls), "output_tokens": sum(c.output_tokens or 0 for _, c in calls),
             "duration_ms": timings["writing_ms"]}
 
