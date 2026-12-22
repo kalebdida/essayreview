@@ -12,6 +12,7 @@ and is deterministic, so its behaviour can be tested without a model:
 These are heuristics. They are tuned to be conservative: when a rewrite looks like it adds the student's
 experiences for them, the rewrite is withheld and the student is asked for the real detail instead."""
 import re
+from functools import lru_cache
 from difflib import SequenceMatcher
 
 from .text_stats import locate_quote
@@ -41,6 +42,7 @@ Sentence Sentences Line Lines Word Words Phrase Phrases Paragraphs Body Hook Tit
 Example Examples Overall Both Each Every Some Many One Two Three First Second Third Last Finally Later Now Today Grammar Structure Reflection""".split())
 
 
+@lru_cache(maxsize=20_000)  # single words, asked for tens of thousands of times in one review
 def _stem(w: str) -> str:
     w = w.lower().replace("’", "'")
     w = re.sub(r"'s$", "", w)

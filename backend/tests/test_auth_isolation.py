@@ -92,3 +92,13 @@ def test_on_a_public_address_only_the_owner_can_be_first(client, monkeypatch):
             db.query(User).filter(User.id == made).update({"role": "student"})
         db.commit()
         db.close()
+
+
+def test_passwords_made_with_the_old_settings_still_work():
+    from argon2 import PasswordHasher
+
+    from app.security import hash_password, verify_password
+    old = PasswordHasher(memory_cost=65536, time_cost=3, parallelism=4).hash("password1234")
+    assert verify_password("password1234", old) and not verify_password("password12345", old)
+    new = hash_password("password1234")
+    assert "m=19456" in new and verify_password("password1234", new)

@@ -21,7 +21,7 @@ if config.config_file_name is not None:
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.config import get_settings
-from app.db import Base
+from app.db import Base, use_schema
 from app import models  # noqa: F401
 config.set_main_option('sqlalchemy.url', get_settings().database_url.replace('%', '%%'))
 target_metadata = Base.metadata
@@ -74,6 +74,7 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
 
+    use_schema(connectable)
     with connectable.connect() as connection:
         context.configure(
             connection=connection, target_metadata=target_metadata, render_as_batch=True, include_object=include_object

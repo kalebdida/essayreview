@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-in-production"
     access_token_minutes: int = 60 * 24 * 7
     database_url: str = f"sqlite:///{BASE_DIR / 'data' / 'margin.db'}"
+    # PostgreSQL schema for MARGIN's tables. On Supabase it is "margin" unless set: its "public" schema can be read through Supabase's own web API.
+    database_schema: str = ""
     data_dir: Path = BASE_DIR / "data"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
@@ -96,6 +98,14 @@ class Settings(BaseSettings):
         """Passages, characters of each, and lessons given to the model with every essay."""
         few = (2, 700, 5) if not self.hosted else (10, 2400, 12)
         return self.review_passages or few[0], few[1], self.review_lessons or few[2]
+
+    @property
+    def schema(self) -> str:
+        host = self.database_url.partition("@")[2].partition("/")[0].partition(":")[0]
+        name = self.database_schema or ("margin" if host.endswith((".supabase.com", ".supabase.co")) else "")
+        if name and not name.isidentifier():
+            raise ValueError("MARGIN_DATABASE_SCHEMA must be a plain name.")
+        return name
 
     @property
     def is_postgres(self) -> bool:
