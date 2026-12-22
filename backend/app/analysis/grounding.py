@@ -66,6 +66,16 @@ def _numbers(text: str) -> set[str]:
     return s
 
 
+FIGURE_RE = re.compile(r"\b\d+(?:\.\d+)?(?:\s?(?:-|–|to)\s?\d+(?:\.\d+)?)?\s?(?:%|per ?cent\b)"
+                       r"|\b(?:1|one) in (?:every )?\d{2,}\b(?! (?:words|sentences|lines))|\b\d+ out of (?:every )?\d{2,}\b", re.I)
+
+
+def foreign_figure(text: str, essay: str) -> str:
+    """A percentage or "1 in 100" that isn't in the essay. MARGIN never measures shares, and the ones in books and articles rarely have a source."""
+    known = _numbers(essay)
+    return next((m[0] for m in FIGURE_RE.finditer(text or "") if not _numbers(m[0]) - {"one"} <= known), "")
+
+
 def _names(text: str) -> set[str]:
     """Capitalised words that are not sentence-initial (likely names or places)."""
     out = set()

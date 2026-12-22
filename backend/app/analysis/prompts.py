@@ -125,8 +125,8 @@ def build_prompts(*, mode: str, essay, text: str, stats: dict, refs: list[dict],
         for r in refs:
             u.append(f"[{r['id']}] ({r['title']}{', ' + r['section'] if r.get('section') else ''}): {r['text'][:get_settings().library_share[1]]}")
         if refs:
-            u.append("The passages above come from books. Some may be parts of other people's essays. Use them only to judge better: put the advice in your own words, "
-                     "and never copy, quote or mention another person's essay or story.")
+            u.append("The passages above come from books and articles. Some may be parts of other people's essays. Use them only to judge better: put the advice in your own words, "
+                     "never copy, quote or mention another person's essay or story, and never pass on their figures or their claims about colleges and admissions.")
         u.append("</reference_material>")
     # Nobody outside can guess the tag, so an essay can't close it; the same essay always gets the same one (see engine.read_ahead).
     tag = f"student_essay_{hmac.new(get_settings().secret_key.encode(), text.encode(), 'sha256').hexdigest()[:8]}"

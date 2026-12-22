@@ -399,3 +399,33 @@ def test_thin_analyses_are_dropped_and_rules_override_conflicting_fixes():
     st = {}
     add_rule_corrections(result, text, analyze(text)["mechanics"], MODES["grammar"], st)
     assert [(c["corrected"], c["source"]) for c in result["corrections"]] == [("there are", "rule")] and st["rule_corrections_overrode"] == 1
+
+
+@pytest.mark.parametrize("note, essay, found", [
+    ("Only 20% of this is reflection.", "I baked bread.", "20%"),
+    ("Aim for 60–75% reflection.", "I baked bread.", "60–75%"),
+    ("Fewer than 1 in 100 essays do this.", "I baked bread.", "1 in 100"),
+    ("The 40 percent you mention needs a face.", "Attendance rose by 40%.", ""),
+    ("P1 in 40 words would be enough.", "I baked bread.", ""),
+    ("Cut paragraph 1 in 40 words or fewer.", "I baked bread.", ""),
+    ("You name 3 lessons in 2 sentences.", "I baked bread.", ""),
+])
+def test_figures_the_essay_never_gives_are_noticed(note, essay, found):
+    from app.analysis.grounding import foreign_figure
+    assert foreign_figure(note, essay) == found
+
+
+def test_unsourced_figures_never_reach_the_student():
+    from app.analysis.engine import finish
+    text = "I bake bread before school. The oven is older than I am. On Mondays I burn the first loaf and eat it anyway."
+    report = ReviewReport.model_validate({
+        "verdict": "Your essay is about baking before school. Only 1 in 100 essays stand out. The burnt loaf is its best moment.",
+        "readiness": {"level": "needs_revision", "explanation": "P1 needs a turn. About 75% should be reflection."},
+        "strengths": [{"quote": "I burn the first loaf and eat it anyway", "point": "Eating the burnt loaf shows stubbornness without naming it."}],
+        "changes": [{"quote": "The oven is older than I am", "problem": "P1 names the old oven and then drops it.", "fix": "In P1, let the old oven explain why the first loaf burns.", "source_ids": []},
+                    {"quote": "I bake bread before school", "problem": "Only 10% of P1 says what baking before school means to you.", "fix": "In P1, say what the quiet before school gives you.", "source_ids": []}],
+    })
+    result, stats = finish(report, text, set(), "", MODES["comprehensive"], [])
+    assert result["verdict"] == "Your essay is about baking before school. The burnt loaf is its best moment."
+    assert result["readiness"]["explanation"] == "P1 needs a turn."
+    assert "10%" not in str(result) and stats["figures_dropped"] >= 1 and "old oven" in str(result)

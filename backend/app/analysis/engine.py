@@ -217,7 +217,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     context: other student-written text (prompt, institution, notes) whose names are not invented.
     Items that survive get confidence "high" or "medium". Items with low confidence are moved to
     result["uncertain"] so they are never presented as authoritative."""
-    from .grounding import (vocab, adds_unsupported_detail, correction_is_minimal, is_style_explanation, fix_paragraph_ref, inner_quotes, invented_names, invented_referents,
+    from .grounding import (vocab, adds_unsupported_detail, correction_is_minimal, is_style_explanation, fix_paragraph_ref, foreign_figure, inner_quotes, invented_names, invented_referents,
                             misquotes, strip_invented_examples)
     from .prompts import strip_labels
     stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": [], "generic_dropped": 0,
@@ -508,7 +508,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         holder = out if len(path) == 1 else out[path[0]]
         key = path[-1]
         sentences = re.split(r"(?<=[.!?])\s+", holder[key].strip())
-        keep = [x for x in sentences if not (invented_names(x, text, context) or invented_referents(x, text, context))]
+        keep = [x for x in sentences if not (invented_names(x, text, context) or invented_referents(x, text, context) or foreign_figure(x, text))]
         if len(keep) < len(sentences):
             stats["verdict_sentences_removed"] = stats.get("verdict_sentences_removed", 0) + len(sentences) - len(keep)
             holder[key] = " ".join(keep) or VERDICT_FALLBACK
@@ -613,7 +613,9 @@ def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mod
     result, stats = validate_report(report, text, allowed, context)
     tidy_report(result, mode, stats)
     sort_line_comments(result, mode, stats)
+    from .grounding import foreign_figure
     drop_borrowed(result, library, text, stats)
+    drop_notes(result, lambda v: foreign_figure(v, text), stats, "figures_dropped")
     add_rule_corrections(result, text, mechanics, mode, stats)
     _cap(result, mode, stats)
     return result, stats
@@ -625,13 +627,17 @@ def drop_borrowed(result: dict, library: list[dict], text: str, stats: dict) -> 
         return
     from ..knowledge.read import copied_run
     books = " \n ".join(r["text"] for r in library)
-    own = lambda v: isinstance(v, str) and copied_run(v, books) and not copied_run(v, text)  # noqa: E731
+    drop_notes(result, lambda v: copied_run(v, books) and not copied_run(v, text), stats, "borrowed_dropped")
+
+
+def drop_notes(result: dict, bad, stats: dict, counter: str) -> None:
+    """Remove every note with a text in it, other than the student's own words, that `bad` says yes to."""
     for key in ("line_comments", "weaknesses", "recommendations", "strengths", "analyses", "scores"):
         items = result.get(key) or []
-        keep = [x for x in items if not any(own(v) for f, v in x.items() if f != "quote")]
+        keep = [x for x in items if not any(isinstance(v, str) and bad(v) for f, v in x.items() if f != "quote")]
         if len(keep) < len(items):
             result[key] = keep
-            stats["borrowed_dropped"] = stats.get("borrowed_dropped", 0) + len(items) - len(keep)
+            stats[counter] = stats.get(counter, 0) + len(items) - len(keep)
 
 
 def add_rule_corrections(result: dict, text: str, mechanics: list[dict], mode: dict, stats: dict) -> None:
