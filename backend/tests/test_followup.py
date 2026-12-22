@@ -59,7 +59,7 @@ def test_a_rewritten_passage_is_read_next_to_its_note(client, draft):
     assert "It names patience but shows none." in said and "Put one evening at the stove here." in said and "I learned a lot from her about patience." in said  # the note and the old words
     assert "<student_new_version>\nFor three winters I stood" in said and "UNTRUSTED" in m.asked[0].system
     assert draft.notes()[0]["looked"] == {"check": d}  # still there when the page is opened again
-    assert client.get("/api/me/export", headers=draft.h).status_code == 200
+    assert "lets the reader feel the patience" in client.get("/api/me/export", headers=draft.h).text  # and in the student's own copy of everything
 
 
 def test_an_answer_that_misquotes_or_says_nothing_is_not_shown(client, draft):
@@ -165,6 +165,15 @@ def test_a_limit_for_a_day_and_the_ai_away(client, draft, monkeypatch):
     with SessionLocal() as db:
         (event,) = db.scalars(select(UsageEvent).where(UsageEvent.user_id == draft.uid, UsageEvent.kind == "second_look"))
         assert event.meta == {"review": draft.r}  # that it happened, nothing of what was written
+
+
+def test_when_the_day_is_used_up_the_model_is_not_asked(client, draft, monkeypatch):
+    m = draft.model(GOOD)
+    monkeypatch.setattr(get_settings(), "llm_provider", "hosted")
+    monkeypatch.setattr("app.routers.revising.budget.paused", lambda: "Reviews are paused until tomorrow.")
+    assert draft.ask("check").json()["detail"] == "Reviews are paused until tomorrow." and not m.asked
+    with SessionLocal() as db:
+        assert not db.scalars(select(UsageEvent).where(UsageEvent.user_id == draft.uid, UsageEvent.kind == "second_look")).all()  # and it isn't counted
 
 
 def test_a_student_can_leave_a_passage_as_it_is(client, draft):

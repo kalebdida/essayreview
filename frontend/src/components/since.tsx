@@ -38,7 +38,8 @@ export function Pen({ a, b, delay = 0, className }: { a: string; b: string; dela
     })}</span>);
 }
 
-function Strip({ p, i, live, onNote, onPlace }: { p: Seen; i: number; live?: boolean; onNote: (id: string) => void; onPlace: (s: Span) => void }) {
+/** `more`: only on paper, until someone asks for the rest. */
+function Strip({ p, i, live, onNote, onPlace, more }: { p: Seen; i: number; more: boolean; live?: boolean; onNote: (id: string) => void; onPlace: (s: Span) => void }) {
   const [open, setOpen] = React.useState(false);
   const delay = 0.25 + Math.min(i, 6) * 0.18;
   const said = p.state === "cut" ? "Cut." : p.state === "changed"
@@ -46,7 +47,7 @@ function Strip({ p, i, live, onNote, onPlace }: { p: Seen; i: number; live?: boo
     : p.dismissed ? "You dismissed this note." : live ? "Still the same." : p.again ? "Still the same, and marked again." : "Still the same. Not marked this time.";
   return (
     <motion.li initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-20px" }} transition={{ duration: 0.45, delay: Math.min(i, 6) * 0.07, ease: [0.2, 0.8, 0.2, 1] }}
-      className="border-t border-rule/70 first:border-t-0">
+      className={cn("border-t border-rule/70 first:border-t-0", more && "hidden print:block")}>
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="focus-ring group block w-full rounded-lg py-3.5 text-left">
         <span className="block font-serif text-[15.5px] leading-[1.75] text-ink-2">
           {p.state === "same" ? <span className={cn("underline decoration-2 underline-offset-4", p.dismissed ? "decoration-rule" : "decoration-ochre")}>{p.quote}</span>
@@ -55,7 +56,7 @@ function Strip({ p, i, live, onNote, onPlace }: { p: Seen; i: number; live?: boo
         </span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-3 text-[13px] text-ink-3">
           <span className={cn(p.state !== "same" && !p.again && !live && "text-sage", p.again && "text-ochre")}>{said}{p.state === "changed" && !p.now?.text && " This whole part of the essay is new."}</span>
-          <span className="underline decoration-rule underline-offset-4 transition group-hover:text-ink">{open ? "Close" : "What the note said"}</span>
+          <span className="underline decoration-rule underline-offset-4 transition group-hover:text-ink print:hidden">{open ? "Close" : "What the note said"}</span>
         </span>
       </button>
       <AnimatePresence initial={false}>{open && (
@@ -75,13 +76,12 @@ function Strip({ p, i, live, onNote, onPlace }: { p: Seen; i: number; live?: boo
 function Column({ title, tone, of, live, onNote, onPlace }: { title: string; tone: string; of: Seen[]; live?: boolean; onNote: (id: string) => void; onPlace: (s: Span) => void }) {
   const [all, setAll] = React.useState(false);
   const notes = of.filter((p) => p.kind !== "fix"), errors = of.filter((p) => p.kind === "fix"), most = live ? 3 : 4;
-  const shown = all ? notes : notes.slice(0, most);
   return (
     <div className="min-w-0">
       <h3 className="flex items-baseline gap-2.5 text-[15px] font-bold"><span className={cn("font-display text-2xl font-extrabold", tone)}><AnimatedNumber value={of.length} /></span>{title}</h3>
       <ul className="mt-1">
-        {shown.map((p, i) => <Strip key={p.start + p.kind} p={p} i={i} live={live} onNote={onNote} onPlace={onPlace} />)}
-        {notes.length > most && <li className="border-t border-rule/70 py-3"><button onClick={() => setAll(!all)} className="focus-ring rounded text-[13px] font-semibold text-hi hover:underline">{all ? "Show fewer" : `Show ${notes.length - most} more`}</button></li>}
+        {notes.map((p, i) => <Strip key={p.start + p.kind} p={p} i={i} live={live} onNote={onNote} onPlace={onPlace} more={!all && i >= most} />)}
+        {notes.length > most && <li className="border-t border-rule/70 py-3 print:hidden"><button onClick={() => setAll(!all)} className="focus-ring rounded text-[13px] font-semibold text-hi hover:underline">{all ? "Show fewer" : `Show ${notes.length - most} more`}</button></li>}
         {errors.length > 0 && (
           <li className="border-t border-rule/70 py-3.5 first:border-t-0">
             <p className="text-[13px] text-ink-3">{errors[0].state === "same" ? `${many(errors.length, "small error")} still there` : `${many(errors.length, "small error")} corrected`}</p>

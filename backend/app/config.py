@@ -91,7 +91,7 @@ class Settings(BaseSettings):
     review_passages: int = 0
     review_lessons: int = 0
     default_review_quota: int = 30  # reviews per rolling 30 days, per user
-    second_looks_per_day: int = 40  # small questions about one passage, per user: each costs about an eighth of a review
+    second_looks_per_day: int = 40  # small questions about one passage, per user: each costs about a tenth of a review
     require_invite_code: bool = False
     # SHA-256 (hex) of a random token that may load a library file before anyone has signed up. Empty: off. Clear it once the library is in.
     library_token_sha256: str = ""

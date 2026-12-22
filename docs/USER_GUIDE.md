@@ -16,6 +16,10 @@
 - **Save version** names a checkpoint. **History** lists every version: a line for about every ten minutes of writing (the last 20 are kept), one before every review and applied suggestion, and one whenever much of the text was deleted or replaced, so "delete everything and start over" can be undone. Select two to see a word-level diff, or restore one. Restoring saves your current text first, so it is always reversible.
 - **Stats**: model-free measurements, including sentence length and variation, reading ease, commonly overused phrases, repeated words and openers, and possible mechanics issues. Click an item to find it in the editor.
 - **Review**: choose one of 12 modes and run it. The review analyses a snapshot of the draft taken when you start, so you can keep editing while it runs. Notes appear while the review is being written, the first ones within seconds; the whole review takes about two minutes on a server without a graphics card. You can cancel it.
+- **From your last review**, under Review: what only you can do about the last report, as a list to work through while you write. The passages it is about are underlined in your essay; click one to find its note, or a note to find its passage. A passage you have changed is crossed off by itself. You can also leave one as it is.
+  - **Does it work now?** MARGIN reads the new version of just that passage next to its note and answers "Yes, this works now", "Better, but not there yet" or "Not yet", with a reason and, if something is left, the next step. That takes a few seconds and doesn't count as a review.
+  - **Answer it**: where MARGIN asked you something, write down what really happened, unpolished. **Fit it in** shows two ways of putting your answer into the sentence, made of your own words and nothing else. Use one, copy it, or write your own.
+  - You can ask up to 40 of these small questions in 24 hours.
 - **Suggestions**: line-level comments from reviews. Each one shows the original passage, the suggested revision, the reason, the benefit and the trade-off. **Accept**, **Edit** (apply your own wording) or **Reject**. Nothing changes without your click, and a version is saved before every applied change. If you have already changed the passage, the suggestion is marked *stale* and is never forced in.
 - **Export**: `.docx` or plain text.
 
@@ -24,6 +28,8 @@ Comprehensive · Line-by-Line · Grammar · Structural · Narrative · Authentic
 
 ## Reading a report
 - The verdict and readiness give the overall picture.
+- **Since your review of …** appears from the second review on: which of the passages marked last time you changed, cut or left as they were, with your changes drawn into the old sentence, and whether there is a new note in the same place. You can compare with any earlier review of the essay. MARGIN compares the two drafts word by word for this, without the AI. It can see *that* you changed something; whether it is better is for you to judge.
+- **A question for you**: press **Answer it** and MARGIN shows how your answer could go into the sentence.
 - Your essay is shown with highlights: green for strengths, red for weaknesses, ochre for line comments. Click a highlight to jump to its comment, or a comment to jump to its passage.
 - Weaknesses are tagged *critical / important / optional*. Matters of taste are labelled as such.
 - **Diagnostic scores** (in some modes) use a published 1–5 rubric with an explanation. They are **not** admission predictions.

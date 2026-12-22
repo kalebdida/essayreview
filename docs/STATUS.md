@@ -30,6 +30,8 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **Devices without 3D graphics**: the scenes are drawn flat, the essay's own page with its strokes included | Done | `e2e/without-3d.spec.ts`; every main page opened with 3D switched off, 2026-12-22 |
 | **Nothing fails silently**: buttons, lists and pages say what went wrong, and offer to try again. Unforeseen errors and broken pages are listed for the owner, without any essay text | Done | `tests/test_privacy.py`; lost connection, server away, wrong address and a broken page tried in a browser, 2026-12-22 |
 | **Waking up.** One process does the start's work instead of four, and people read why they are waiting: over the open page, or on MARGIN's own waiting page | Done in a local copy. **Not yet on the live site** | Processor time of a start 4.55 → 2.04 s, which is 30 → 13 s on Render's free size; `tests/test_start.py`, `e2e/sw.test.mjs`; walked through in a browser on a phone and a computer against a stand-in that sleeps the way Render was measured to, 2026-12-22 |
+| **What you did since the last review**: which marked passages were changed, cut or left, in the report and beside the essay, where changed ones are crossed off while you write. No AI | Done in a local copy. **Not yet on the live site** | `tests/test_progress.py`, `e2e/revise.spec.ts`; walked through in a browser on a phone and a computer, 2026-12-22 |
+| **A question about one passage instead of a whole review**: "Does it work now?" and "Answer it" | Done in a local copy. **Not yet on the live site, and not yet tried with the hosted model** | `tests/test_followup.py`; with the local model 9 of 11 rewritten passages were judged as expected and 2 more strictly, among them one that told the AI what to answer; all 7 answers gave at least one version, none with anything added |
 | **A day whose free AI allowance is used up**: Run says so and when it starts again; nothing is started, and nothing failed is left behind | Done in a local copy | `test_when_the_day_is_used_up_nothing_is_started`; the day has never run out on the live site |
 | **Online before the AI is connected**: everyone reads that reviews aren't switched on yet, in plain words; only the admin pages name the missing setting | Done | `tests/test_hosted.py`; the owner's link, sign-up, welcome steps, desk, library page and a review attempt walked through in a browser |
 | **Every page fits a phone** | Done | Every page measured at 412 pixels wide, a finished report included; at 360 pixels all but sign-up and the welcome steps, 2026-12-22 |
@@ -179,8 +181,8 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **265 passed, 1 skipped** | The skipped test needs PostgreSQL |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **266 passed** | Run in parallel with the other |
+| Backend, fast, SQLite | **298 passed, 2 skipped** | One needs PostgreSQL, the other the local embedding model; that one was run on its own and passed |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **299 passed, 1 skipped** | Run in parallel with the other |
 | Live site: three full reviews at the same moment, twice | **8.6, 11.3, 11.7 s** and **9.1, 9.6, 12.0 s** | Fictional essays; all six read by eye |
 | Live site: a student's review in a real browser at phone size, from sign-in and pasting the draft to the finished report | pass | First note after 1.1 s (a rule found it), report after 8.6 s, no page errors, 2026-12-22. All test accounts were deleted through the app afterwards, and nothing of theirs was left in the database |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |

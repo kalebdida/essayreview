@@ -53,6 +53,17 @@ More than 95% of a warm review is the model writing ([PERFORMANCE.md](PERFORMANC
 
 Unfinished notes live only in the memory of the server until the review ends. The page asks `GET /api/reviews/{id}/live`, which answers the moment there is something new and never touches the database. What was worked out about a draft for the checks is forgotten when its review is over.
 
+## Between two reviews
+A whole review is the expensive way to find out whether one sentence works now. So two things happen without one (`routers/revising.py`).
+
+**What became of the notes** (`analysis/progress.py`, no model). The text an earlier review read and a later one are compared word by word. Stretches of three or more words that both have are the fixed points; what stands between them took the old passage's place. So a passage counts as *the same* (also when it was moved), *changed*, with the sentences that stand there now, or *cut*. If more than 90 words stand there, it is a new part of the essay and not shown as another wording. It takes about 10 ms. The report shows it for two reviews (`GET /api/reviews/{id}/since`), the essay page for the last review and the draft as it is now (`GET /api/essays/{id}/since`). While someone types, the browser only checks whether each passage is still in the editor; it asks the server once for each new state, after the text was saved.
+
+**A second look at one note** (`analysis/followup.py`, one short answer of the model, with the whole essay in view):
+- `POST /api/reviews/{id}/check`: the rewritten passage next to the note. A passage that is the same, was cut, or is a whole new part is answered without the model. Where something is left to do and the model names no next step, the review's own advice stands.
+- `POST /api/reviews/{id}/answer`: the student's own answer to the note's question, put into the passage in two ways. A version goes into the essay like any suggestion: guarded, with the version before it kept in the history.
+
+Both go through the checks of a review. What misquotes the essay, names someone who isn't in it, or adds anything that is neither in the essay nor in the answer is not shown. The model likes to write the neighbouring sentences again; those are cut off. If nothing is left after a second try, MARGIN says so. The answers are kept with the review, so they are in the export and go when the essay goes. They don't count as reviews, but there is a limit for a day (`MARGIN_SECOND_LOOKS_PER_DAY`, 40), and one at a time for each student.
+
 ## Prompt-injection defenses
 Student text, context, research notes and retrieved chunks are wrapped in tags as untrusted data. The essay tag name is randomised per request, and a reminder follows the essay. Instruction-like sentences are detected, **withheld from the model input**, and reported to the student. Output sanity checks reject degenerate reports. Quotes can only come from the real text. A real-model regression test covers this; before these defenses, `qwen3:1.7b` obeyed an injected "reply PWNED".
 

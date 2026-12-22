@@ -28,6 +28,13 @@ export function findRange(editor: Editor, needle: string): { from: number; to: n
   return from >= 0 ? { from, to: map[endIdx] + 1 } : null;
 }
 
+/** The paragraphs from one place to another, or all of them. */
+function paragraphs(editor: Editor, from = 0, to = editor.state.doc.content.size) {
+  const out: string[] = [];
+  editor.state.doc.nodesBetween(from, to, (node) => { if (node.isTextblock) out.push(node.textContent); return !node.isTextblock; });
+  return out;
+}
+
 type Mark = { from: number; to: number; id: string; line: boolean };
 const OPEN = new PluginKey<DecorationSet>("open-notes");
 const itemId = (n: Past) => `todo-${n.kind}-${n.start}`;
@@ -58,13 +65,18 @@ export function Revise({ essayId, editor, saved, locate, ready, onEssay, onSugge
   const { data: d, setData, reload } = useFetch<any>(`/essays/${essayId}/since`);
   const all: Past[] = React.useMemo(() => d?.notes || [], [d]);
   const notes = React.useMemo(() => all.filter((n) => n.kind === "issue" || (n.kind === "line" && n.question)), [all]);
-  const [gone, setGone] = React.useState<Set<number> | null>(null); // passages that aren't in the editor any more
+  // What the editor shows: passages that aren't there any more, and whether what the server said about them is out of date.
+  const [seen, setSeen] = React.useState<{ gone: Set<number>; old: boolean; text: string[] } | null>(null), gone = seen?.gone;
+  const known = React.useRef<string[] | null>(null); // the paragraphs the server was asked about last
   React.useEffect(() => {
     if (!editor || !notes.length) return;
     let t: any;
     const look = () => {
       const at = notes.map((n) => findRange(editor, n.quote));
-      setGone(new Set(notes.filter((_, i) => !at[i]).map((n) => n.start)));
+      const text = paragraphs(editor), before = (known.current ??= text);
+      const touched = (words: string) => { const r = findRange(editor, words); return !r || paragraphs(editor, r.from, r.to).some((x) => !before.includes(x)); }; // a sentence may have been added next to it
+      const old = notes.some((n, i) => (n.state === "same") !== !!at[i] || (n.state === "changed" && !!n.now?.text && touched(n.now.text)));
+      setSeen({ gone: new Set(notes.filter((_, i) => !at[i]).map((n) => n.start)), old, text });
       const marks: Mark[] = notes.flatMap((n, i) => (at[i] && !n.dismissed ? [{ ...at[i]!, id: itemId(n), line: n.kind === "line" }] : []));
       editor.view.dispatch(editor.state.tr.setMeta(OPEN, marks));
     };
@@ -82,13 +94,8 @@ export function Revise({ essayId, editor, saved, locate, ready, onEssay, onSugge
     };
     window.addEventListener("open-note", go); return () => window.removeEventListener("open-note", go);
   }, []);
-  // What stands there now is worked out by the server, once the change is saved. Each state of the draft is asked about once.
-  const asked = React.useRef("");
-  React.useEffect(() => {
-    if (!saved || !gone) return;
-    const key = [...gone].sort().join();
-    if (key !== asked.current && notes.some((n) => gone.has(n.start) === (n.state === "same"))) { asked.current = key; reload(); }
-  }, [saved, gone, notes, reload]);
+  // What stands there now is worked out by the server, once the change is saved. It is asked once about each text.
+  React.useEffect(() => { if (saved && seen?.old && seen.text.join("\n") !== known.current?.join("\n")) { known.current = seen.text; reload(); } }, [saved, seen, reload]);
   if (!notes.length) return null;
   const same = (n: Past) => (gone ? !gone.has(n.start) : n.state === "same"), done = (n: Past) => !same(n) || n.dismissed;
   const count = notes.filter(done).length, lines = all.filter((n) => n.kind === "line" && !n.question && n.state === "same" && !n.dismissed).length;
