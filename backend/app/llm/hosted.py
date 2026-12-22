@@ -8,6 +8,8 @@ import json
 import logging
 import re
 import time
+from contextlib import asynccontextmanager
+from functools import lru_cache
 
 import httpx
 
@@ -17,13 +19,48 @@ from .base import LLMResult, LLMUnavailable, finished_part
 
 log = logging.getLogger("margin.hosted")
 RETRY_WAITS = (0.2, 1.0, 3.0, 8.0)  # a busy or restarting service, before any text has arrived; the second try goes to another copy of the model
-TEXT_EVERY = 0.35  # seconds between previews; each one is checked in full, which costs processor time
+TEXT_EVERY = 0.35  # seconds between previews while text comes faster than it can be read
+READ_EVERY = 0.2  # seconds a stream is left alone once it has been read up to its end. Word by word, the five parts of one review would keep a small server busy all the time
 STUCK = 40  # blanks in a row: a model held to a form sometimes wants to go on where the form ends, and then writes blanks up to its limit
 EMBED_CHARS = 90_000  # per request; Cloudflare takes at most 60,000 tokens at once
 # How to ask for an answer that follows a JSON schema, best first. A service that refuses one way is asked the next way, and that is remembered.
 WAYS = ("stream", "whole", "words")  # schema + streaming, schema without streaming, the schema written into the instructions
 
 NEURON_USD = 0.011 / 1000  # Cloudflare counts in "neurons": 10,000 a day are free, and this is the price of one
+
+
+_certificates = lru_cache(maxsize=1)(httpx.create_ssl_context)  # reading the list of certificates takes longer than most requests, so once is enough
+_open: tuple[asyncio.AbstractEventLoop, httpx.AsyncClient] | None = None
+
+
+def _client(**kw) -> httpx.AsyncClient:
+    return httpx.AsyncClient(timeout=httpx.Timeout(get_settings().hosted_timeout_seconds, connect=10), verify=_certificates(), **kw)
+
+
+@asynccontextmanager
+async def connections():
+    """Held for as long as the website runs: its connections to the AI service stay open between requests, so the parts of a review can start at once."""
+    global _open
+    async with _client(limits=httpx.Limits(max_connections=100, max_keepalive_connections=20, keepalive_expiry=90)) as c:
+        _open = asyncio.get_running_loop(), c
+        try:
+            yield
+        finally:
+            _open = None
+
+
+def _at_home() -> bool:
+    """In the website's own event loop. The reader in the background has its own thread and starts a new loop for every step."""
+    return _open is not None and _open[0] is asyncio.get_running_loop()
+
+
+@asynccontextmanager
+async def _http():
+    if _at_home():
+        yield _open[1]
+    else:
+        async with _client() as c:
+            yield c
 
 
 def _copy_for(system: str) -> dict:
@@ -81,7 +118,7 @@ class HostedProvider:
         at, rows = self._listed
         if not rows or time.monotonic() - at > 600:
             s = get_settings()
-            async with httpx.AsyncClient(timeout=10, headers=self.headers) as c:
+            async with httpx.AsyncClient(timeout=10, headers=self.headers, verify=_certificates()) as c:
                 if s.hosted_service == "cloudflare":  # its OpenAI-compatible address has no list of models
                     found = await asyncio.gather(*(c.get(f"{self.base_url.removesuffix('/v1')}/models/search", params={"search": m.rpartition("/")[2], "per_page": 50})
                                                    for m in (s.hosted_model, s.hosted_embedding_model)))
@@ -158,7 +195,7 @@ class HostedProvider:
         p_in, p_out = self.price(model)
         guess_in = _tokens(len(system) + len(user) + len(json.dumps(json_schema or "")))
         held = guess_in * p_in + most * p_out
-        booked = await asyncio.to_thread(budget.reserve, held)
+        booked = await (budget.reserve_together(held) if _at_home() else asyncio.to_thread(budget.reserve, held))
         t0 = time.monotonic()
         a = _Answer(cancel_event, on_progress, on_text)
         copy = _copy_for(system) if s.hosted_service == "cloudflare" else {}
@@ -192,8 +229,8 @@ class HostedProvider:
         headers = self.headers | copy
         for wait in (*RETRY_WAITS, None):
             try:
-                async with httpx.AsyncClient(timeout=httpx.Timeout(get_settings().hosted_timeout_seconds, connect=10), headers=headers) as c:
-                    async with c.stream("POST", f"{self.base_url}/chat/completions", json=body) as r:
+                async with _http() as c:
+                    async with c.stream("POST", f"{self.base_url}/chat/completions", json=body, headers=headers) as r:
                         if r.status_code >= 400:
                             refused = _refusal(r.status_code, (await r.aread()).decode(errors="ignore"))
                             if refused:
@@ -204,11 +241,18 @@ class HostedProvider:
                         if not body.get("stream") or "json" in r.headers.get("content-type", ""):  # one whole answer, asked for or not
                             await a.take_whole(json.loads(await r.aread()))
                         else:
+                            asked = time.monotonic()
                             async for line in r.aiter_lines():
-                                await a.take_line(line)
+                                caught_up = time.monotonic() - asked > 0.002  # it wasn't there yet, so nothing more is waiting to be read
+                                a.take_line(line)
                                 if a.blanks >= STUCK and body.get("response_format"):
                                     a.why = "stuck"
                                     return
+                                if caught_up or time.monotonic() - a.told > TEXT_EVERY:
+                                    await a.tell()
+                                if caught_up and not a.ended:
+                                    await asyncio.sleep(READ_EVERY)
+                                asked = time.monotonic()
                 if not a.text and body.get("response_format"):  # accepted, but nothing came back in this form
                     raise _NotLikeThis("The AI service sent an empty answer. Please try again.")
                 return
@@ -229,7 +273,7 @@ class _Answer:
         self.cancel_event, self.on_progress, self.on_text = cancel_event, on_progress, on_text
         self.parts, self.usage, self.why = [], {}, None
         self.sent = self.streamed = self.ended = False
-        self.first, self.last_text, self.blanks, self.turned_away = None, 0.0, 0, 0
+        self.first, self.told, self.blanks, self.turned_away = None, 0.0, 0, 0
 
     @property
     def text(self) -> str:
@@ -258,7 +302,16 @@ class _Answer:
             self.parts.append(_content(ch.get("message") or {}))
         self._check_cancelled()
 
-    async def take_line(self, line: str) -> None:
+    async def tell(self) -> None:
+        """Pass on what has arrived so far."""
+        self.told = time.monotonic()
+        if self.on_progress is not None and self.parts:
+            await self.on_progress(len(self.parts))
+        if self.on_text is not None and self.parts:
+            text = self.text
+            await self.on_text(text[max(0, text.find("{")):])  # without a code fence, if there is one
+
+    def take_line(self, line: str) -> None:
         self._check_cancelled()
         if not line.startswith("data:"):
             return
@@ -277,12 +330,6 @@ class _Answer:
             self.first, self.streamed = self.first or time.monotonic(), True
             self.parts.append(piece)
             self.blanks = self.blanks + len(piece) if piece.isspace() else len(piece) - len(piece.rstrip())
-            if self.on_progress is not None and len(self.parts) % 40 == 0:
-                await self.on_progress(len(self.parts))
-            if self.on_text is not None and time.monotonic() - self.last_text >= TEXT_EVERY:
-                text = self.text
-                await self.on_text(text[max(0, text.find("{")):])  # without a code fence, if there is one
-                self.last_text = time.monotonic()
 
 
 def _batches(texts: list[str]):
@@ -303,7 +350,7 @@ def embed_hosted(texts: list[str], model: str | None = None) -> list[list[float]
     if s.hosted_problem:
         raise LLMUnavailable(s.hosted_problem)
     out: list[list[float]] = []
-    with httpx.Client(timeout=60, headers={"Authorization": f"Bearer {s.hosted_api_key}"}) as c:
+    with httpx.Client(timeout=60, headers={"Authorization": f"Bearer {s.hosted_api_key}"}, verify=_certificates()) as c:
         for batch in _batches(texts):
             held = sum(_tokens(len(t)) for t in batch) * s.hosted_price_embed / 1e6
             booked, i, cost = budget.reserve(held), 0, 0.0

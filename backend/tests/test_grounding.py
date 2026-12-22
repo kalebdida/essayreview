@@ -469,3 +469,22 @@ def test_a_stock_remark_is_not_saved_by_a_standard_question():
             {"quote": "I had already counted all thirty tablets.", "observation": "This is a simple statement, but 'already' admits you missed the wrong dose.", "effect": "The reader wants your reaction.", "suggestion": "", "question": "What did you do with the thirty tablets when she picked up the phone?"}]})
     result, stats = validate_report(report, text, set(), "")
     assert [c["quote"] for c in result["line_comments"]] == ["I had already counted all thirty tablets."] and stats["generic_dropped"] == 1
+
+
+def test_one_person_or_place_in_the_plural_is_the_same_one():
+    """Seen on 2026-12-22: "a nurse" was called an invention in an essay about "the nurses", and the student lost the advice."""
+    from app.analysis.grounding import SINGULAR, invented_referents
+    for said, one in SINGULAR.items():
+        for wrote in (w for w, o in SINGULAR.items() if o == one):
+            assert invented_referents(f"Describe the {said} there.", f"I still see the {wrote} in front of me.") == []
+    assert invented_referents("Describe one of the nurses.", "I swept the floor.") == ["nurse"]
+    assert invented_referents("You met your customers with patience.", "Strangers came to the counter of the laundromat.") == []
+    assert invented_referents("Name the coach and the church.", "Our team lost.") == ["coach", "church"]
+
+
+def test_words_of_one_family_have_one_root():
+    from app.analysis.grounding import _stem
+    for family in ("nurse nurses", "library libraries", "place places placed placing", "carry carries carried", "hope hopes hoped hoping", "class classes", "box boxes",
+                   "church churches", "quick quickly", "story stories", "make makes making", "note notes noted noting", "house houses", "sibling siblings", "cat cats"):
+        assert len({_stem(w) for w in family.split()}) == 1, family
+    assert len({_stem(w) for w in "place plan plant plane plate play".split()}) == 5  # "plan" and "plane" are taken for one: that only makes MARGIN trust a word too much

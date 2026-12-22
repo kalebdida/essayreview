@@ -429,6 +429,12 @@ def test_looking_up_advice_takes_few_questions_to_the_database(client, admin_h, 
     assert retrieve.passages_for(quiet, ["openings that work"], 2)[0]["match"].startswith("semantic")
     assert {f["match"] for f in retrieve.passages_for(quiet, ["concrete scenes"], 2)} == {"keyword"}
     assert "concrete scenes" not in {t for _, t in retrieve._topic_vectors}
+    monkeypatch.setattr(retrieve, "_rank", lambda *a, **k: 1 / 0)
+    assert len(retrieve.passages_for(quiet, ["openings that work", "endings that work"], 5, per_source=9)) == 5  # found once, remembered until the library changes
+    quiet.query(KnowledgeChunk).filter_by(id=found[0]["chunk_id"]).delete()
+    quiet.commit()
+    with pytest.raises(ZeroDivisionError):
+        retrieve.passages_for(quiet, ["openings that work"], 5, per_source=9)
     client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h)
 
 

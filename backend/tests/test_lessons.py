@@ -90,8 +90,7 @@ def test_what_a_reader_remembers_comes_from_the_essay():
 
 
 def test_the_review_page_gets_the_first_look_at_once(client, monkeypatch):
-    monkeypatch.setattr("app.services.queue.enqueue", lambda rid: None)  # the first look needs no model, so none is started
-    monkeypatch.setattr("app.routers.reviews.enqueue", lambda rid: None, raising=False)
+    monkeypatch.setattr("app.services.queue.enqueue", lambda *a: None)  # the first look needs no model, so none is started
     h = make_user(client)
     e = client.post("/api/essays", json={"title": "Pot", "content_html": "<p>The pot is dented and old. I kept it on the stove when she left for work.</p><p>I used to think nobody noticed it but me, until my brother asked where it was.</p>"}, headers=h).json()
     r = client.post(f"/api/essays/{e['id']}/reviews", json={"mode": "comprehensive"}, headers=h).json()

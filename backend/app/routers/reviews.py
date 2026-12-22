@@ -2,6 +2,7 @@ import asyncio
 import html as htmllib
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,7 +11,7 @@ from ..analysis.modes import MODES, SCORE_RUBRIC
 from ..analysis.signals import glance
 from ..analysis.text_stats import html_to_text, word_count
 from ..db import get_db
-from ..deps import get_current_user
+from ..deps import get_current_user, signed_in
 from ..llm.registry import active_model
 from ..models import Essay, EssayVersion, Review, ReviewFeedback, Suggestion, User
 from ..services import queue
@@ -35,8 +36,9 @@ class ReviewIn(BaseModel):
 def review_out(db, r: Review) -> dict:
     d = {k: getattr(r, k) for k in ["id", "essay_id", "version_id", "mode", "status", "progress", "model", "result", "metrics", "sources", "validation", "error",
                                     "duration_ms", "prompt_tokens", "output_tokens", "created_at", "finished_at"]}
-    d["mode_label"] = MODES.get(r.mode, {}).get("label", r.mode)
-    d["queue_position"] = queue.queue_position(db, r.id) if r.status == "queued" else 0
+    d["mode_label"], d["queue_position"] = MODES.get(r.mode, {}).get("label", r.mode), 0
+    if r.status in ("queued", "running"):
+        d |= queue.shown_now(r.id)
     if r.version_id:
         v = db.get(EssayVersion, r.version_id)
         d["reviewed_text"] = v.content_text if v else ""
@@ -63,7 +65,7 @@ async def warm_up(body: WarmIn, user: User = Depends(get_current_user), db: Sess
     e = own_essay(db, user, body.essay_id)
     ready = body.mode in MODES and word_count(e.content_text) >= 25 and (e.prompt.strip() or not MODES[body.mode].get("needs_prompt"))
     if not ready or not queue.start_reading(e, body.mode):
-        asyncio.get_running_loop().create_task(queue.warm_up())
+        asyncio.get_running_loop().create_task(queue.warm_up(e if ready else None, body.mode))
     return {"ok": True}
 
 
@@ -90,7 +92,7 @@ async def create_review(essay_id: int, body: ReviewIn, user: User = Depends(get_
     db.add(r)
     db.commit()
     log(db, user.id, "review_requested", mode=body.mode, model=r.model)
-    queue.enqueue(r.id)
+    queue.enqueue(r.id, user.id)
     return review_out(db, r)
 
 
@@ -117,15 +119,22 @@ def get_review(rid: int, user: User = Depends(get_current_user), db: Session = D
     return review_out(db, own_review(db, user, rid))
 
 
+@router.get("/reviews/{rid}/live")
+async def live(rid: int, seen: int = -1, user_id: int = Depends(signed_in)):
+    """What a review under way has to show. A page that has `seen` the latest notes gets its answer as soon as there is another one, so notes
+    appear when they are ready. {"status": "over"}: there is nothing more to wait for here, and GET /reviews/{rid} says the rest."""
+    return JSONResponse(await queue.news(rid, user_id, seen) or {"status": "over"})
+
+
 @router.post("/reviews/{rid}/cancel")
-def cancel_review(rid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def cancel_review(rid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     r = own_review(db, user, rid)
     if r.status not in ("queued", "running"):
         raise HTTPException(409, "Only queued or running reviews can be cancelled.")
-    queue.cancel(r.id)
     if r.status == "queued":
         r.status, r.progress = "cancelled", "Cancelled by user"
         db.commit()
+    queue.cancel(r.id)
     return {"ok": True}
 
 

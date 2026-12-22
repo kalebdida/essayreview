@@ -9,9 +9,9 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .db import SessionLocal
-from .deps import COOKIE_NAME
+from .deps import session_of
+from .llm import hosted
 from .routers import admin, auth, content, essays, knowledge, me, principles, projects, reviews, supply, system
-from .security import decode_token
 from .services import queue, worker
 
 
@@ -25,7 +25,8 @@ async def lifespan(app: FastAPI):
         db.close()
     worker.start()
     warm = asyncio.create_task(queue.warm_up()) if settings.env != "test" else None
-    yield
+    async with hosted.connections():
+        yield
     if warm:
         warm.cancel()
     worker.stop()
@@ -45,9 +46,9 @@ STRICT = ("/api/auth/login", "/api/auth/register")
 async def security_mw(request: Request, call_next):
     ip = (settings.client_ip_header and request.headers.get(settings.client_ip_header)) or (request.client.host if request.client else "?")
     path = request.url.path
+    request.state.session = session_of(request)
     # Signed-in students are counted one by one: a whole classroom can share one address.
-    token = None if path in STRICT else (request.headers.get("authorization", "")[7:] or request.cookies.get(COOKIE_NAME))
-    user = decode_token(token) if token else None
+    user = None if path in STRICT else request.state.session
     limit = 10 if path in STRICT else settings.rate_limit_per_minute
     key = f"user:{user['sub']}" if user else f"{ip}:{'auth' if path in STRICT else 'api'}"
     now = time.monotonic()

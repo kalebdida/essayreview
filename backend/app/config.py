@@ -95,7 +95,7 @@ class Settings(BaseSettings):
     # SHA-256 (hex) of a random token that may load a library file before anyone has signed up. Empty: off. Clear it once the library is in.
     library_token_sha256: str = ""
     setup_code: str = ""  # on a public address: nobody can sign up until the owner has, with this code (/register?setup=CODE)
-    rate_limit_per_minute: int = 240  # per signed-in user, or per address; a page following a review asks about 50 times a minute
+    rate_limit_per_minute: int = 240  # per signed-in user, or per address; a page that follows a review asks about 20 times
 
     # Header in which the hosting platform puts the visitor's own address (Render: cf-connecting-ip, Northflank: x-envoy-external-address). Set it only if the platform always overwrites it.
     client_ip_header: str = ""

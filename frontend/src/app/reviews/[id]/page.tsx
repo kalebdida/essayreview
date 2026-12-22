@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { useFetch } from "@/components/auth";
+import { useFetch, useLiveReview } from "@/components/auth";
 import { Diff } from "@/components/diff";
 import { AnimatedNumber, FillBar } from "@/components/motion";
 import { AppShell } from "@/components/shell";
@@ -377,7 +377,8 @@ function LiveReview({ r }: { r: any }) {
 
 export default function ReviewReport() {
   const { id } = useParams<{ id: string }>();
-  const { data: r, reload, error } = useFetch<any>(`/reviews/${id}`);
+  const { data: r, reload, error, setData } = useFetch<any>(`/reviews/${id}`);
+  useLiveReview(r, setData);
   const [active, setActive] = React.useState<string | null>(null);
   const [hidden, setHidden] = React.useState<Set<Kind>>(new Set());
   const [hot, setHot] = React.useState<Kind | null>(null);
@@ -392,7 +393,6 @@ export default function ReviewReport() {
   const [comment, setComment] = React.useState("");
   const [sent, setSent] = React.useState(false);
 
-  React.useEffect(() => { if (r && ["queued", "running"].includes(r.status)) { const t = setTimeout(reload, r.status === "running" || r.queue_position < 2 ? 800 : 3000); return () => clearTimeout(t); } }, [r, reload]);
   React.useEffect(() => { try { setPlan(JSON.parse(localStorage.getItem(`margin-plan-${id}`) || "{}")); } catch {} }, [id]);
   React.useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); } }, [toast]);
   React.useEffect(() => {

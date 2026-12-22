@@ -51,6 +51,36 @@ export function useFetch<T>(path: string | null, deps: unknown[] = []) {
   return { data, error, loading, reload: load, setData };
 }
 
+const UNDER_WAY = ["queued", "running"];
+
+/** Keep a review that is under way up to date. The server answers as soon as it has something new, so notes appear at once and nobody asks every second. */
+export function useLiveReview(r: any, set: React.Dispatch<React.SetStateAction<any>>, over?: (r: any) => void) {
+  const id = r?.id, on = !!r && UNDER_WAY.includes(r.status);
+  const then = React.useRef(over); then.current = over;
+  React.useEffect(() => {
+    if (!on) return;
+    let looking = true, seen = -1;
+    const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+    (async () => {
+      while (looking) {
+        try {
+          const now = await api<any>(`/reviews/${id}/live?seen=${seen}`);
+          if (now.status === "over") {
+            const whole = await api<any>(`/reviews/${id}`);
+            if (looking && !UNDER_WAY.includes(whole.status)) { set(whole); then.current?.(whole); return; }
+            await pause(1000);
+          } else {
+            seen = now.n;
+            if (looking) set((old: any) => ({ ...old, ...now }));
+            await pause(350); // notes that come close together are shown together
+          }
+        } catch { await pause(2000); } // the connection was lost for a moment
+      }
+    })();
+    return () => { looking = false; };
+  }, [id, on, set]);
+}
+
 const FORGOTTEN = 5 * 60_000;
 
 /** Ask again every few seconds, but only while someone is looking. A forgotten tab would keep a free server awake all day, on hours it shares with other sites. */

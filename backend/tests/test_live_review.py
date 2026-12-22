@@ -473,3 +473,65 @@ def test_a_problem_appears_before_its_fix_is_written():
     asyncio.run(go())
     steps = [(len(s["weaknesses"]), len(s["recommendations"])) for s in seen]
     assert steps[0] == (0, 0) and seen[0]["focus"] and (1, 0) in steps and steps[-1] == (1, 1)
+
+
+def test_the_page_hears_of_a_new_note_at_once(client, monkeypatch):
+    """GET /live answers when there is something the page hasn't seen. It knows whose review it is without asking the database."""
+    p = Slow()
+    h, rid = _start(client, monkeypatch, p)
+    _wait(lambda: (client.get(f"/api/reviews/{rid}/live", headers=h).json().get("result") or {}).get("weaknesses"))
+    now = client.get(f"/api/reviews/{rid}/live", headers=h).json()
+    assert now["status"] == "running" and now["result"]["partial"] and "reviewed_text" not in now
+    t = time.monotonic()
+    client.get(f"/api/reviews/{rid}/live?seen={now['n']}", headers=h)
+    assert time.monotonic() - t > 1  # nothing new, so it waits a while
+    assert client.get(f"/api/reviews/{rid}/live", headers=make_user(client)).json() == {"status": "over"}  # nothing to see for anyone else
+    assert client.get(f"/api/reviews/{rid}/live").status_code == 401
+    threading.Timer(0.2, p.go.set).start()
+    t = time.monotonic()
+    while client.get(f"/api/reviews/{rid}/live?seen={now['n']}", headers=h).json() != {"status": "over"}:
+        assert time.monotonic() - t < 5
+    done = client.get(f"/api/reviews/{rid}", headers=h).json()
+    assert done["status"] == "completed" and "partial" not in done["result"]
+
+
+def test_unfinished_notes_are_never_written_to_the_database(client, monkeypatch):
+    from app.db import SessionLocal
+    from app.models import Review
+    p = Slow()
+    h, rid = _start(client, monkeypatch, p)
+    _wait(lambda: (client.get(f"/api/reviews/{rid}", headers=h).json()["result"] or {}).get("weaknesses"))
+    with SessionLocal() as db:
+        assert db.get(Review, rid).result is None
+    p.go.set()
+    _end(client, rid, h)
+    with SessionLocal() as db:
+        assert db.get(Review, rid).result["verdict"]
+    from app.analysis import grounding
+    assert not any(f.cache_info().currsize for f in (grounding._vocab, grounding._numbers, grounding._mentioned, grounding.copied_run))  # nor is the draft kept in memory
+
+
+def test_a_review_in_line_shows_its_place_and_can_be_cancelled_at_once(client, monkeypatch):
+    p = Slow()
+    first = _start(client, monkeypatch, p)  # one at a time on a model of one's own, so other students wait
+
+    def another():
+        h = make_user(client)
+        e = client.post("/api/essays", json={"title": "Pot", "content_html": f"<p>{TEXT}</p>"}, headers=h).json()
+        return h, client.post(f"/api/essays/{e['id']}/reviews", json={"mode": "grammar"}, headers=h).json()["id"]
+
+    def live(who, seen=-1):
+        return client.get(f"/api/reviews/{who[1]}/live?seen={seen}", headers=who[0]).json()
+    try:
+        second, third = another(), another()
+        assert [(live(w)["status"], live(w)["queue_position"]) for w in (first, second, third)] == [("running", 0), ("queued", 1), ("queued", 2)]
+        assert client.get(f"/api/reviews/{third[1]}", headers=third[0]).json()["queue_position"] == 2
+        threading.Timer(0.2, lambda: client.post(f"/api/reviews/{second[1]}/cancel", headers=second[0])).start()
+        t = time.monotonic()
+        assert live(second, live(second)["n"]) == {"status": "over"} and time.monotonic() - t < 1  # the page that waits hears of it
+        assert client.get(f"/api/reviews/{second[1]}", headers=second[0]).json()["status"] == "cancelled"
+        assert live(third)["queue_position"] == 1
+        assert client.post(f"/api/reviews/{third[1]}/cancel", headers=third[0]).json() == {"ok": True}
+    finally:
+        p.go.set()
+    assert _end(client, first[1], first[0])["status"] == "completed"

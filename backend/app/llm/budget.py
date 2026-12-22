@@ -2,6 +2,7 @@
 
 Before each call the most it could cost is set aside in the database, in statements that only succeed while spent + set aside
 stays under the limit. When a limit is reached the call isn't made. Nothing here depends on the provider's own billing."""
+import asyncio
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
@@ -65,6 +66,33 @@ def reserve(usd: float) -> str:
             if not ok:
                 raise BudgetReached(paused_message(today=period == d))
     return d
+
+
+_waiting: list[float] = []  # dollars asked for by the calls that start at this moment
+_booking: asyncio.Task | None = None
+
+
+async def _book() -> str:
+    global _booking
+    await asyncio.sleep(0)
+    usd, _booking = sum(_waiting), None
+    _waiting.clear()
+    return await asyncio.to_thread(reserve, usd)
+
+
+async def reserve_together(usd: float) -> str:
+    """reserve(), once for all the calls that start at the same moment: the parts of a review would only stand in line for the same two rows.
+    For the website's own event loop, where nothing can come between these lines."""
+    global _booking
+    _booking = _booking or asyncio.ensure_future(_book())
+    _waiting.append(usd)
+    mine = _booking
+    try:
+        return await asyncio.shield(mine)
+    except asyncio.CancelledError:  # stopped before anything was sent, so nobody will settle this one
+        back = asyncio.get_running_loop()
+        mine.add_done_callback(lambda b: b.cancelled() or b.exception() or back.run_in_executor(None, settle, b.result(), usd, 0.0))
+        raise
 
 
 def settle(booked: str, reserved: float, usd: float, input_tokens: int = 0, output_tokens: int = 0) -> None:

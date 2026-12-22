@@ -44,16 +44,34 @@ Example Examples Overall Both Each Every Some Many One Two Three First Second Th
 
 @lru_cache(maxsize=20_000)  # single words, asked for tens of thousands of times in one review
 def _stem(w: str) -> str:
+    """The same root for "nurse" and "nurses", "library" and "libraries", "hope", "hoped" and "hoping"."""
     w = w.lower().replace("’", "'")
     w = re.sub(r"'s$", "", w)
-    for suf in ("ingly", "edly", "ing", "ed", "es", "ly", "s"):
-        if len(w) > len(suf) + 3 and w.endswith(suf):
-            return w[: -len(suf)]
-    return w
+    if len(w) > 4 and w.endswith(("ies", "ied")):
+        w = w[:-3] + "y"
+    elif len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+        w = w[:-1]
+    for suf in ("ingly", "edly", "ing", "ed", "ly"):
+        if len(w) > len(suf) + 2 and w.endswith(suf):
+            w = w[: -len(suf)]
+            break
+    return w[:-1] if len(w) > 3 and w.endswith("e") else w
 
 
-def vocab(text: str) -> set[str]:
-    return {_stem(w) for w in WORD_RE.findall(text or "")}
+@lru_cache(maxsize=64)
+def _vocab(text: str) -> frozenset[str]:
+    return frozenset(_stem(w) for w in WORD_RE.findall(text))
+
+
+def vocab(text: str) -> frozenset[str]:
+    return _vocab(text or "")
+
+
+def forget() -> None:
+    """Every note is checked against the same draft, so what was found in it is remembered (lru_cache). Called at the end of every review:
+    nothing of a draft stays in memory."""
+    for f in (_vocab, _numbers, _mentioned, copied_run):
+        f.cache_clear()
 
 
 def plain_words(text: str) -> str:
@@ -61,6 +79,7 @@ def plain_words(text: str) -> str:
     return " " + " ".join(re.findall(r"[a-z0-9']+", text.lower().replace("’", "'"))) + " "
 
 
+@lru_cache(maxsize=256)
 def copied_run(text: str, source: str, n: int = 9) -> bool:
     """Whether `n` words in a row are also in `source`, which has to be given as plain_words()."""
     w = plain_words(text).split()
@@ -71,10 +90,10 @@ def content_words(text: str) -> list[str]:
     return [w for w in WORD_RE.findall(text or "") if len(w) >= 3 and w.lower() not in STOP]
 
 
-def _numbers(text: str) -> set[str]:
+@lru_cache(maxsize=64)
+def _numbers(text: str) -> frozenset[str]:
     s = {n.strip(".,:") for n in DIGIT_RE.findall(text or "")}
-    s |= {w.lower() for w in WORD_RE.findall(text or "") if w.lower() in NUM_WORDS}
-    return s
+    return frozenset(s | {w.lower() for w in WORD_RE.findall(text or "") if w.lower() in NUM_WORDS})
 
 
 FIGURE_RE = re.compile(r"\b\d+(?:\.\d+)?(?:\s?(?:-|–|to)\s?\d+(?:\.\d+)?)?\s?(?:%|per ?cent\b)"
@@ -253,6 +272,7 @@ AMBIGUOUS_REFERENTS = ("patient",)
 REFERENT_ALIASES = {
     "classroom": ("class", "school", "lesson", "lecture", "seminar"),
     "classmate": ("class", "peer", "peers"),
+    "teammate": ("team", "squad", "crew"),
     "teacher": ("class", "instructor"),
     "mom": ("mother", "mum", "mama"), "mum": ("mother", "mom", "mama"), "mother": ("mom", "mum", "mama"),
     "dad": ("father", "papa"), "father": ("dad", "papa"),
@@ -261,26 +281,33 @@ REFERENT_ALIASES = {
     "kid": ("child", "children", "kids"), "child": ("kid", "kids", "children"),
     "laboratory": ("lab",), "neighbor": ("neighbour",), "neighbour": ("neighbor",),
     "sibling": ("brother", "sister"), "gym": ("practice", "workout"),
+    "customer": ("client", "patron", "shopper", "stranger", "counter", "cashier", "shop", "store", "laundromat", "restaurant", "cafe", "bakery"),
+    "client": ("customer", "patron"), "boss": ("manager", "supervisor", "employer"), "manager": ("boss", "supervisor"),
+    "doctor": ("surgeon", "physician", "pediatrician"), "hospital": ("clinic", "ward", "surgery", "icu"), "friend": ("friendship",),
+    "kitchen": ("stove", "oven", "cook", "sink", "fridge"), "baby": ("infant", "newborn"), "counselor": ("counsellor",), "library": ("librarian",),
     "city": ("cities", "downtown", "urban"), "town": ("hometown", "township"), "suburb": ("suburbs", "suburban"),
 }
 
 
-def invented_referents(commentary: str, essay: str, extra_context: str = "") -> list[str]:
-    """People or places named in commentary that the essay (and the student's own metadata) never mention."""
-    ref = (essay or "") + "\n" + (extra_context or "")
-    ev = vocab(ref)
+SINGULAR = {n: n for n in REFERENT_NOUNS} | {
+    "children" if n == "child" else n[:-1] + "ies" if n[-1] == "y" and n[-2] not in "aeiou" else n + "es" if n.endswith(("ch", "s")) else n + "s": n for n in REFERENT_NOUNS}
+
+
+@lru_cache(maxsize=16)
+def _mentioned(ref: str) -> frozenset[str]:
+    """Which of these people and places a draft has, in one word or another."""
+    said = set(vocab(ref))
     # Words that are also adjectives ("I am more patient now") count as a person only after a determiner or as a plural.
     for w in AMBIGUOUS_REFERENTS:
         if not re.search(rf"\b(the|a|an|my|our|his|her|their|this|that|each|every|one|another)\s+{w}\b|\b{w}s\b", ref, re.I):
-            ev.discard(_stem(w))
-    found = []
-    for w in re.findall(r"[A-Za-z]+", commentary or ""):
-        lw = w.lower()
-        base = lw[:-1] if lw.endswith("s") and lw[:-1] in REFERENT_NOUNS else lw
-        aliased = any(_stem(a) in ev for a in REFERENT_ALIASES.get(base, ()))
-        if base in REFERENT_NOUNS and _stem(base) not in ev and _stem(lw) not in ev and not aliased and base not in found:
-            found.append(base)
-    return found
+            said.discard(_stem(w))
+    return frozenset(n for n in REFERENT_NOUNS if any(_stem(w) in said for w in (n, *REFERENT_ALIASES.get(n, ()))))
+
+
+def invented_referents(commentary: str, essay: str, extra_context: str = "") -> list[str]:
+    """People or places named in commentary that the essay (and the student's own metadata) never mention."""
+    named = dict.fromkeys(SINGULAR[w] for w in re.findall(r"[a-z]+", (commentary or "").lower()) if w in SINGULAR)
+    return [n for n in named if n not in _mentioned((essay or "") + "\n" + (extra_context or ""))]
 
 
 def strip_invented_examples(commentary: str, essay: str, extra_context: str = "") -> tuple[str, int]:

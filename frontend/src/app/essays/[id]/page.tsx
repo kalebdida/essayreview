@@ -9,7 +9,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
-import { useAuth, useFetch } from "@/components/auth";
+import { useAuth, useFetch, useLiveReview } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea } from "@/components/ui";
 import { useAi } from "@/components/ai";
@@ -162,15 +162,7 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
     const active = past?.find((r) => r.status === "queued" || r.status === "running");
     if (active && !review) api(`/reviews/${active.id}`).then(setReview);
   }, [past, review]);
-  const doneRef = React.useRef(onDone); doneRef.current = onDone;
-  React.useEffect(() => {
-    if (!review || !["queued", "running"].includes(review.status)) return;
-    const t = setInterval(async () => {
-      const r = await api<any>(`/reviews/${review.id}`); setReview(r);
-      if (!["queued", "running"].includes(r.status)) { reload(); if (r.status === "completed") doneRef.current(); }
-    }, 1500);
-    return () => clearInterval(t);
-  }, [review?.id, review?.status, reload]);
+  useLiveReview(review, setReview, (r) => { reload(); if (r.status === "completed") onDone(); });
   const run = async () => {
     setError(null); await beforeRun();
     try { setReview(await api(`/essays/${essayId}/reviews`, { method: "POST", json: { mode } })); } catch (e: any) { setError(e.message); }

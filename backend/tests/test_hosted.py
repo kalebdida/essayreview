@@ -2,6 +2,7 @@
 import asyncio
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -82,6 +83,7 @@ def _use(monkeypatch, service: str, base: str = "", **more):
     monkeypatch.setattr(registry, "_provider", None)
     monkeypatch.setattr("app.llm.hosted.RETRY_WAITS", (0.01, 0.01))
     monkeypatch.setattr(hosted_mod, "_allowance_used_on", "")
+    monkeypatch.setattr(hosted_mod, "READ_EVERY", 0.01)
     Service.seen, Service.script, Service.cut, Service.refuses = [], [], False, staticmethod(lambda body: False)
     with engine.begin() as c:
         c.execute(text("DELETE FROM ai_spend"))
@@ -216,6 +218,7 @@ def test_cloudflares_own_count_is_booked(as_cloudflare_really_answers):
 def test_a_review_stopped_halfway_is_booked_for_what_was_written(as_cloudflare_really_answers, monkeypatch):
     """The last count before the stop is "1 word": booking that would let students get past the limit."""
     monkeypatch.setattr(Service, "answer", "x" * 2000)  # sent in 400 pieces
+    monkeypatch.setattr(hosted_mod, "TEXT_EVERY", 0)
     stop = threading.Event()
 
     async def halfway(n):
@@ -497,3 +500,71 @@ def test_essays_never_travel_to_supabase_unencrypted():
     assert make_url(Settings(database_url=POOLER.format("pw")).database_url).query["sslmode"] == "require"
     assert make_url(Settings(database_url=POOLER.format("pw") + "?sslmode=verify-full").database_url).query["sslmode"] == "verify-full"
     assert "sslmode" not in Settings(database_url="postgresql://u:p@db:5432/margin").database_url
+
+
+def _website(work):
+    """Run `work` the way the website does: in the event loop that keeps its connections open."""
+    async def go():
+        async with hosted_mod.connections():
+            return await work()
+    return asyncio.run(go())
+
+
+def test_the_website_keeps_its_connections_to_the_service(hosted, monkeypatch):
+    """Opening one takes a small server longer than most answers do. The reader in the background isn't in the website's loop and opens its own."""
+    opened, setup, answer = [], Service.setup, Service.do_POST
+
+    class Pieces:
+        def __init__(self, out):
+            self.write = lambda b: out.write(f"{len(b):x}\r\n".encode() + b + b"\r\n")
+
+    def end_headers(self):
+        self.send_header("Transfer-Encoding", "chunked")
+        BaseHTTPRequestHandler.end_headers(self)
+        self.wfile = Pieces(self.wfile)
+
+    def do_POST(self):  # a service that lets the connection stay open after an answer
+        out = self.wfile
+        answer(self)
+        self.wfile = out
+        out.write(b"0\r\n\r\n")
+    for name, f in dict(protocol_version="HTTP/1.1", end_headers=end_headers, do_POST=do_POST, setup=lambda self: opened.append(1) or setup(self)).items():
+        monkeypatch.setattr(Service, name, f)
+
+    async def three():
+        for _ in range(3):
+            r = await HostedProvider().generate("system", "essay", options={"num_predict": 200})
+            assert json.loads(r.text)["ok"]
+    _website(three)
+    assert len(opened) == 1
+    ask()
+    assert len(opened) == 2
+
+
+def test_parts_that_start_together_are_booked_together(cloudflare, monkeypatch):
+    booked, reserve = [], budget.reserve
+    monkeypatch.setattr(budget, "reserve", lambda usd: booked.append(usd) or reserve(usd))
+
+    async def five():
+        p = HostedProvider()
+        return await asyncio.gather(*(p.generate("system", "essay", options={"num_predict": 200}) for _ in range(5)))
+    assert len(_website(five)) == 5 and len(booked) == 1
+    usd, i, o, held = _booked()
+    assert held == pytest.approx(0, abs=1e-12) and usd > 0 and (i, o) == (5000, 500)
+
+
+def test_a_part_stopped_while_it_is_being_booked_gives_its_share_back(cloudflare, monkeypatch):
+    reserve = budget.reserve
+    monkeypatch.setattr(budget, "reserve", lambda usd: time.sleep(0.05) or reserve(usd))
+
+    async def stop_one():
+        p = HostedProvider()
+        stays, goes = (asyncio.ensure_future(p.generate("system", "essay", options={"num_predict": 200})) for _ in range(2))
+        await asyncio.sleep(0.02)
+        goes.cancel()
+        await stays
+        with pytest.raises(asyncio.CancelledError):
+            await goes
+        await asyncio.sleep(0.1)
+    _website(stop_one)
+    assert len(Service.seen) == 1 and _booked()[3] == pytest.approx(0, abs=1e-12)

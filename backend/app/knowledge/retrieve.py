@@ -7,7 +7,7 @@ import math
 import re
 from collections import Counter
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from ..config import get_settings
 from ..models import KnowledgeChunk, KnowledgeSource, PrincipleCard
@@ -126,14 +126,26 @@ def _vectors_for(topics: list[str]) -> list[list[float] | None]:
     return [_topic_vectors.get((model, t)) for t in topics]
 
 
+_rankings: dict[tuple, list[dict]] = {}  # (state of the library, topic, k) -> its best passages, by number: the topics are few and come back in every review
+
+
 def passages_for(db, topics: list[str], k: int, per_source: int = 4) -> list[dict]:
     """The best passage for each topic in turn, then the second-best ones, until there are `k`. No single book fills the list."""
-    topics, sids = [t for t in dict.fromkeys(topics) if t], visible_source_ids(db, False)
-    if not sids:
+    topics = [t for t in dict.fromkeys(topics) if t]
+    library = tuple(tuple(r) for r in db.execute(  # changes with every passage that is added, removed or hidden
+        select(KnowledgeSource.id, func.max(KnowledgeChunk.id), func.count(KnowledgeChunk.id)).join(KnowledgeChunk, KnowledgeChunk.source_id == KnowledgeSource.id)
+        .where(KnowledgeSource.status.in_(["ready", "partial"]), KnowledgeSource.visibility == "shared").group_by(KnowledgeSource.id).order_by(KnowledgeSource.id)))
+    if not library:
         return []
-    found = [_rank(db, t, k, sids, v, craft_only=True) for t, v in zip(topics, _vectors_for(topics))]
+    found = {t: _rankings.get((library, t, k)) for t in topics}
+    new = [t for t, r in found.items() if r is None]
+    if new:
+        found |= {t: _rank(db, t, k, [sid for sid, *_ in library], v, craft_only=True) for t, v in zip(new, _vectors_for(new))}
+        if len(_rankings) > 200:
+            _rankings.clear()
+        _rankings.update({(library, t, k): found[t] for t in new if any("semantic" in r["match"] for r in found[t])})  # words alone found less: try again next time
     out, seen, used = [], set(), Counter()
-    for r in (row[n] for n in range(k) for row in found if n < len(row)):
+    for r in (row[n] for n in range(k) for row in found.values() if n < len(row)):
         if len(out) < k and r["chunk_id"] not in seen and used[r["source_id"]] < per_source:
             seen.add(r["chunk_id"])
             used[r["source_id"]] += 1
