@@ -340,14 +340,24 @@ def test_a_wrong_address_is_explained_without_repeating_it(monkeypatch, capsys, 
     assert says in out and "secretpw" not in out and "abc" not in out
 
 
-def test_a_refused_password_is_tried_only_once(monkeypatch, capsys):
+@pytest.mark.parametrize("answer, says", [('password authentication failed for user "postgres"', "the password"), ("Tenant or user not found", "aws-1")])
+def test_a_refused_login_is_tried_only_once(monkeypatch, capsys, answer, says):
     from sqlalchemy.exc import OperationalError
     from app.services import database_ready
     tried = []
 
     def refuse(*a, **k):
         tried.append(1)
-        raise OperationalError("connect", {}, Exception('FATAL: password authentication failed for user "postgres"'))
+        raise OperationalError("connect", {}, Exception(f"FATAL: {answer}"))
     monkeypatch.setattr(database_ready, "create_engine", refuse)
     monkeypatch.setattr(database_ready, "get_settings", lambda: Settings(database_url=POOLER.format("pw")))
-    assert database_ready.main(pause=0) == 1 and len(tried) == 1 and "refused" in capsys.readouterr().out
+    assert database_ready.main(pause=0, rest=0) == 1 and len(tried) == 1
+    out = capsys.readouterr().out
+    assert "refused" in out and says in out
+
+
+def test_essays_never_travel_to_supabase_unencrypted():
+    from sqlalchemy.engine import make_url
+    assert make_url(Settings(database_url=POOLER.format("pw")).database_url).query["sslmode"] == "require"
+    assert make_url(Settings(database_url=POOLER.format("pw") + "?sslmode=verify-full").database_url).query["sslmode"] == "verify-full"
+    assert "sslmode" not in Settings(database_url="postgresql://u:p@db:5432/margin").database_url

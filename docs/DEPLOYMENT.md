@@ -58,6 +58,23 @@ If something is wrong with the database address or its password, the service's l
 
 The free plan is enough for a beta with a handful of people. MARGIN sleeps after 15 minutes without visitors and takes about a minute to wake; an open page with nothing running doesn't keep it awake, and books that were being read continue at the next visit. **Mind the hours:** all free sites of a workspace share 750 a month (see below). Another site that keeps itself awake has to sleep part of the day: 8 hours a night leaves MARGIN about 8 hours a day.
 
+### A database login of MARGIN's own
+Better than handing the site Supabase's main password: a user that can only reach MARGIN's own tables. In Supabase's SQL editor, once:
+
+```sql
+create schema if not exists margin;
+create extension if not exists vector schema extensions;
+create role margin_app login noinherit connection limit 20 password 'a long random password';
+grant margin_app to postgres;
+grant usage, create on schema margin to margin_app;
+grant usage on schema extensions to margin_app;
+```
+
+In the Session pooler address, `postgres.PROJECT` then becomes `margin_app.PROJECT`. To change the password later (for example when the beta ends): `alter role margin_app password 'the new one';`, put the same password into `MARGIN_DATABASE_PASSWORD`, and deploy again.
+
+### Filling a new server before anyone has signed up
+Make a long random token, set `MARGIN_LIBRARY_TOKEN_SHA256` to its SHA-256, and send the library file: `curl -H "X-Library-Token: TOKEN" -F file=@margin-library.margin https://YOUR-SITE/api/supply/library`. Empty the setting afterwards; without it that address doesn't exist.
+
 ### First sign-in
 Open `/register`, enter the setup word, and you are the owner. After that, students can join without it. Books and lessons go in on **Admin → Send files**.
 

@@ -1,12 +1,14 @@
 """The supplier inbox: drop raw files, the system does the rest.
 
 Books and articles are indexed, then read end to end by the local model. Accepted essays are split up and studied for technique."""
+import hashlib
 import io
 import json
 import os
+import secrets
 import zipfile
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -148,6 +150,17 @@ async def supply(file: UploadFile = File(...), kind: str = Form("reading"), may_
                 msg = "Already sent before; skipped."
             results.append({"file": base, "ok": False, "message": msg})
     return {"results": results}
+
+
+@router.post("/library")
+async def load_library(file: UploadFile = File(...), x_library_token: str = Header(""), db: Session = Depends(get_db)):
+    """Fill a new server before its owner has signed up. Works only while MARGIN_LIBRARY_TOKEN_SHA256 is set, and only with the token it belongs to."""
+    want = get_settings().library_token_sha256.strip().lower()
+    if len(want) != 64 or not secrets.compare_digest(hashlib.sha256(x_library_token.encode()).hexdigest(), want):
+        raise HTTPException(404, "Not Found")
+    got = await run_in_threadpool(library.load, db, await file.read(), None)
+    worker.wake()
+    return got
 
 
 def _progress(db, s: KnowledgeSource, waiting_rank: dict[int, int]) -> dict:

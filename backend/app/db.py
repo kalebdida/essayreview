@@ -26,7 +26,9 @@ def use_schema(target) -> None:
     @event.listens_for(target, "connect")
     def _path(dbapi_conn, _):
         auto, dbapi_conn.autocommit = dbapi_conn.autocommit, True
-        dbapi_conn.execute(f"CREATE SCHEMA IF NOT EXISTS {settings.schema}")
+        # Asked first, because a database user of MARGIN's own may not be allowed to create schemas, not even one that is there.
+        if not dbapi_conn.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (settings.schema,)).fetchone():
+            dbapi_conn.execute(f"CREATE SCHEMA IF NOT EXISTS {settings.schema}")
         dbapi_conn.execute(f"SET search_path TO {settings.schema}, extensions, public")
         dbapi_conn.autocommit = auto
 

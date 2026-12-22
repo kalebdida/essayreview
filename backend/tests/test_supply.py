@@ -354,6 +354,18 @@ def test_everything_learned_moves_to_another_server_without_reading_again(client
     assert quiet.query(ExampleEssay).filter(ExampleEssay.accepted.is_(True)).count() == n_essays
 
 
+def test_a_new_server_can_be_filled_with_a_one_time_token(client, admin_h, quiet, monkeypatch):
+    import hashlib
+    from app.config import get_settings
+    lib = client.get("/api/supply/library", headers=admin_h).content
+    send = lambda token: client.post("/api/supply/library", files={"file": ("margin-library.margin", lib)}, headers={"X-Library-Token": token})  # noqa: E731
+    assert send("").status_code == send("right").status_code == 404  # off unless switched on
+    monkeypatch.setattr(get_settings(), "library_token_sha256", hashlib.sha256(b"right").hexdigest())
+    assert send("").status_code == send("wrong").status_code == 404
+    r = send("right")
+    assert r.status_code == 200 and r.json()["skipped"] > 0 and r.json()["sources"] == 0
+
+
 def test_a_library_file_is_checked_before_anything_is_added(client, admin_h, quiet):
     def lib(book, files=()):
         b = io.BytesIO()

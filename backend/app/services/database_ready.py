@@ -7,7 +7,8 @@ from sqlalchemy.exc import ArgumentError, SQLAlchemyError
 
 from ..config import get_settings
 
-REFUSED = ("password authentication failed", "wrong password", "sasl authentication failed", "tenant or user not found", "tenant/user")
+REFUSED = ("password authentication failed", "wrong password", "sasl authentication failed")
+UNKNOWN = ("tenant or user not found", "tenant/user")
 
 
 def why_not(url: str) -> tuple[str, bool]:
@@ -22,10 +23,12 @@ def why_not(url: str) -> tuple[str, bool]:
         text = str(getattr(e, "orig", None) or "").lower()
         if any(r in text for r in REFUSED):
             return "The database refused the name or the password. Copy the address again and check MARGIN_DATABASE_PASSWORD.", False
+        if any(r in text for r in UNKNOWN):
+            return "The database refused the address: Supabase knows no such project or user there. Copy it again from Connect > Session pooler; some begin with aws-0, others with aws-1.", False
         return "The database doesn't answer yet.", True
 
 
-def main(tries: int = 30, pause: float = 2) -> int:
+def main(tries: int = 30, pause: float = 2, rest: float = 60) -> int:
     settings = get_settings()
     problem, again = settings.database_problem, False
     for i in range(1, tries + 1):
@@ -35,6 +38,7 @@ def main(tries: int = 30, pause: float = 2) -> int:
             return 0
         print(f"{problem}{f' ({i}/{tries})' if again else ''}", flush=True)
         if not again:  # a wrong password stays wrong, and Supabase blocks addresses that keep trying one
+            time.sleep(rest if "refused" in problem else 0)  # hosts start a stopped container again at once
             return 1
         time.sleep(pause)
     print("The database could not be reached. Check MARGIN_DATABASE_URL, and that the database isn't paused.", flush=True)

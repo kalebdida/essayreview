@@ -92,6 +92,8 @@ class Settings(BaseSettings):
     review_lessons: int = 0
     default_review_quota: int = 30  # reviews per rolling 30 days, per user
     require_invite_code: bool = False
+    # SHA-256 (hex) of a random token that may load a library file before anyone has signed up. Empty: off. Clear it once the library is in.
+    library_token_sha256: str = ""
     setup_code: str = ""  # on a public address: nobody can sign up until the owner has, with this code (/register?setup=CODE)
     rate_limit_per_minute: int = 240  # per signed-in user, or per address; a page following a review asks about 50 times a minute
 
@@ -157,6 +159,8 @@ class Settings(BaseSettings):
             who, at, where = rest.rpartition("@")
             if at:
                 self.database_url = f"{scheme}://{who.partition(':')[0]}:{quote(self.database_password, safe='')}@{where}"
+        if self.is_postgres and self.storage_name == "Supabase" and "sslmode=" not in self.database_url:  # never send essays unencrypted
+            self.database_url += ("&" if "?" in self.database_url else "?") + "sslmode=require"
         return self
 
     @property
