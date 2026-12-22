@@ -50,28 +50,14 @@ function Page({ phase }: { phase: number }) {
   );
 }
 
-function Motes() {
-  const pts = React.useRef<THREE.Points>(null);
-  const geo = React.useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    const n = 220, arr = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { const r = 1.4 + Math.random() * 1.6, a = Math.random() * Math.PI * 2; arr.set([Math.cos(a) * r, (Math.random() - 0.5) * 3, Math.sin(a) * r - 0.5], i * 3); }
-    g.setAttribute("position", new THREE.BufferAttribute(arr, 3));
-    return g;
-  }, []);
-  useFrame((_, dt) => { if (pts.current) pts.current.rotation.y += dt * 0.12; });
-  return <points ref={pts} geometry={geo}><pointsMaterial size={0.025} color="#ffe14d" transparent opacity={0.7} sizeAttenuation /></points>;
-}
-
 export default function ReadingScene() {
   return (
-    <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0, 4], fov: 40 }} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}>
+    <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0, 3.5], fov: 40 }} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}>
       <ambientLight intensity={0.8} />
       <directionalLight position={[2, 3, 4]} intensity={1.5} />
       <Float speed={1.4} rotationIntensity={0.5} floatIntensity={0.5}>
         <group rotation={[-0.12, -0.35, 0.04]}><Page phase={0} /></group>
       </Float>
-      <Motes />
     </Canvas>
   );
 }

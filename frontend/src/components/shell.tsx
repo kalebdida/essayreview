@@ -131,9 +131,9 @@ function UserMenu({ user, logout }: { user: any; logout: () => void }) {
               <div className="mt-2 flex flex-wrap gap-[5px]">
                 {Array.from({ length: Math.min(user.usage.limit, 40) }, (_, i) => (
                   <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.012, type: "spring", stiffness: 500, damping: 20 }}
-                    className="h-2 w-2 rounded-full" style={{ background: i < used ? "#ffe14d" : "#2c3672" }} />))}
+                    className="h-3 w-1.5 rounded-sm" style={{ background: i < used ? "#ffe14d" : "#2c3672" }} />))}
               </div>
-              <p className="mt-2 text-[11px] text-ink-3">Free beta. Each dot is one review.</p>
+              <p className="mt-2 text-[11px] text-ink-3">Free beta. Each bar is one review.</p>
             </div>
             <Link href="/settings" onClick={() => setOpen(false)} role="menuitem" className="group mt-3 flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm text-ink-2 transition hover:bg-paper-2 hover:text-ink">
               <Settings size={15} className="transition-transform group-hover:rotate-45" /> Settings</Link>

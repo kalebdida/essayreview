@@ -186,3 +186,13 @@ def test_a_note_that_repeats_a_book_is_dropped():
     stats = {}
     drop_borrowed(out, book, "My own essay text.", stats)
     assert [w["quote"] for w in out["weaknesses"]] == ["y"] and stats["borrowed_dropped"] == 1
+
+
+@pytest.mark.parametrize("url, schema, storage", [
+    ("postgresql://postgres.abc:pw@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=require", "margin", "Supabase"),
+    ("postgresql://margin:pw@db:5432/margin", "", ""), ("sqlite:///data/margin.db", "", ""),
+    ("postgresql://u:pw@supabase.com.example.org/x", "", "")])
+def test_a_hosted_database_is_named_and_kept_apart(url, schema, storage):
+    from app.config import Settings
+    s = Settings(database_url=url)
+    assert (s.schema, s.storage_name) == (schema, storage)

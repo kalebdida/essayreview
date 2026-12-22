@@ -9,6 +9,8 @@ const H = ({ children, id }: { children: React.ReactNode; id?: string }) => <h2 
 
 export default function Privacy() {
   const contact = process.env.MARGIN_CONTACT_EMAIL;
+  // The company that keeps the database, if it isn't on this server. Same rule as Settings.storage_name in the backend.
+  const storage = process.env.MARGIN_DATABASE_HOST_NAME || (/@[^/]*\.supabase\.(com|co)[:/]/.test(process.env.MARGIN_DATABASE_URL || "") ? "Supabase" : "");
   const host = process.env.MARGIN_LLM_PROVIDER === "hosted" ? process.env.MARGIN_HOSTED_NAME || "DeepInfra" : null;
   return (
     <main className="mx-auto max-w-2xl px-6 py-10 text-[15px] leading-relaxed text-ink-2 [&_p]:mt-3 [&_strong]:text-ink">
@@ -17,7 +19,7 @@ export default function Privacy() {
       <p>What MARGIN stores, who can see it, and how to take it back.</p>
 
       <H>Your essays</H>
-      <p>Essays, drafts, application notes and reviews are stored in MARGIN&rsquo;s database{host ? "" : <> on the server that runs this site</>}. Other students can&rsquo;t see them, and the administration pages don&rsquo;t show them. As with any website, whoever operates the server and its database could technically reach the data stored there.</p>
+      <p>Essays, drafts, application notes and reviews are stored in MARGIN&rsquo;s database{storage ? <>, which is kept by <strong>{storage}</strong>, a company that hosts databases</> : host ? "" : <> on the server that runs this site</>}. Other students can&rsquo;t see them, and the administration pages don&rsquo;t show them. As with any website, whoever operates the server and its database could technically reach the data stored there.</p>
       {host ? <>
       <p>Reviews are written by an open-weight language model that runs on the servers of <strong>{host}</strong>, a company that hosts AI models. When you ask for a review, your draft, the essay prompt and any notes you added to the essay are sent there, without your name or email address. (If your essay itself contains your name, that is part of the draft.) Nothing is sent before you press Run.</p>
       <p>{host === "DeepInfra" ? <>DeepInfra states that it processes such requests in memory, doesn&rsquo;t keep them afterwards and doesn&rsquo;t train on them; see its <a className="font-semibold text-hi underline" href="https://docs.deepinfra.com/account/data-privacy">data privacy page</a>. </> : null}MARGIN itself never uses your essay to train a model, and never uses it in anyone else&rsquo;s review.</p>

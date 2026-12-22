@@ -86,7 +86,7 @@ export default function Landing() {
       <section className="relative mx-auto grid max-w-7xl items-center gap-6 px-6 pb-20 pt-6 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
         <div>
           <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 inline-flex items-center gap-2 rounded-full border border-rule bg-card/70 px-3 py-1 text-xs font-semibold text-ink-2">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sage" /> Free beta for college application essays
+            Free beta for college application essays
           </motion.p>
           <h1 className="font-display text-[3.2rem] font-extrabold leading-[.98] tracking-[-.035em] md:text-[5.4rem]">
             <motion.span className="block" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }}>

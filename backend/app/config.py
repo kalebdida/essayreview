@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{BASE_DIR / 'data' / 'margin.db'}"
     # PostgreSQL schema for MARGIN's tables. On Supabase it is "margin" unless set: its "public" schema can be read through Supabase's own web API.
     database_schema: str = ""
+    database_host_name: str = ""  # the company keeping the database, named on the privacy page; Supabase is recognised by itself
     data_dir: Path = BASE_DIR / "data"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
@@ -100,9 +101,14 @@ class Settings(BaseSettings):
         return self.review_passages or few[0], few[1], self.review_lessons or few[2]
 
     @property
-    def schema(self) -> str:
+    def storage_name(self) -> str:
+        """The company that keeps the database, for the privacy page. Empty on the site's own server."""
         host = self.database_url.partition("@")[2].partition("/")[0].partition(":")[0]
-        name = self.database_schema or ("margin" if host.endswith((".supabase.com", ".supabase.co")) else "")
+        return self.database_host_name or ("Supabase" if host.endswith((".supabase.com", ".supabase.co")) else "")
+
+    @property
+    def schema(self) -> str:
+        name = self.database_schema or ("margin" if self.storage_name == "Supabase" else "")
         if name and not name.isidentifier():
             raise ValueError("MARGIN_DATABASE_SCHEMA must be a plain name.")
         return name

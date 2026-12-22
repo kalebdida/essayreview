@@ -66,7 +66,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             <p className="mt-5">Then I asked her <span className="hl [animation-delay:1500ms] [--hl:#ff6fae]">why it mattered so much</span>.</p>
           </motion.div>
           <motion.div initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.9, type: "spring", stiffness: 160, damping: 18 }}
-            className="ml-auto -mt-6 mr-4 max-w-xs rounded-2xl border border-sage/40 bg-paper/90 p-4 font-sans text-sm leading-relaxed text-ink shadow-xl">
+            className="relative z-10 ml-auto -mt-4 mr-4 max-w-xs rounded-2xl border border-sage/40 bg-paper p-4 font-sans text-sm leading-relaxed text-ink shadow-xl">
             <span className="font-semibold text-sage">Works: specificity, P1</span><br />The knuckle detail is concrete and a little funny, and it sets up the question the essay answers.
           </motion.div>
           <motion.div initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 2.5, type: "spring", stiffness: 160, damping: 18 }}

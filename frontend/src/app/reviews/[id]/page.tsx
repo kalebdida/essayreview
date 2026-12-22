@@ -13,7 +13,7 @@ import { AppShell } from "@/components/shell";
 import { Badge, Button, ErrorNote, PriorityBadge, Spinner, Textarea } from "@/components/ui";
 import { api, cn, READINESS } from "@/lib/api";
 
-const ReadinessOrb = dynamic(() => import("@/components/three/readiness-orb"), { ssr: false });
+const MarkedPage = dynamic(() => import("@/components/three/marked-page"), { ssr: false });
 const ReadingScene = dynamic(() => import("@/components/three/reading-scene"), { ssr: false });
 
 type Kind = "strength" | "issue" | "line" | "fix";
@@ -284,7 +284,7 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
         <Button variant="outline" onClick={() => go(-1)} disabled={i === 0}><ArrowLeft size={15} /> Previous</Button>
         <div className="hidden flex-wrap justify-center gap-1 md:flex">{notes.map((x, j) => (
           <button key={x.id} onClick={() => { setDir(j > i ? 1 : -1); setI(j); }} aria-label={`Note ${j + 1}`}
-            className={cn("h-2 rounded-full transition-all", j === i ? "w-6" : "w-2 opacity-40 hover:opacity-100")} style={{ background: KIND[x.kind].color }} />))}</div>
+            className={cn("h-1.5 rounded-sm transition-all", j === i ? "w-8" : "w-4 opacity-40 hover:opacity-100")} style={{ background: KIND[x.kind].color }} />))}</div>
         {i < notes.length - 1 ? <Button onClick={() => go(1)}>Next <ArrowRight size={15} /></Button> : <Button onClick={onClose}><Check size={15} /> Finish</Button>}
       </div>
     </motion.div>, document.body);
@@ -400,6 +400,7 @@ export default function ReviewReport() {
   }, [r?.status]);
 
   const notes = React.useMemo(() => (r?.status === "completed" ? buildNotes(r) : []), [r]);
+  const pageMarks = React.useMemo(() => notes.filter((n) => n.ref).map((n) => ({ id: n.id, start: n.ref!.start, end: n.ref!.end, color: KIND[n.kind].color })), [notes]);
 
   if (error) return <AppShell><ErrorNote error={error} /></AppShell>;
   if (!r) return <AppShell><div className="space-y-4"><div className="skeleton h-12 w-2/3 rounded-xl" /><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-72 rounded-2xl" /></div></AppShell>;
@@ -512,9 +513,11 @@ export default function ReviewReport() {
                 {v.questions_repeated ? ` ${v.questions_repeated} template or repeated question(s) removed.` : ""}
                 {` Model ${r.model}${r.duration_ms ? `, ${Math.round(r.duration_ms / 1000)}s` : ""}. Reviewed the version saved when the review started.`}</span></p>
           </div>
-          <div className="relative h-[260px] lg:h-[320px] print:hidden" role="img" aria-label={`Readiness: ${rd.label}. ${counts.strength} strengths, ${counts.issue + counts.line} issues and line notes.`}>
-            <ReadinessOrb level={res.readiness.level} strengths={counts.strength} issues={counts.issue + counts.line} />
-            <p className="absolute inset-x-0 bottom-1 text-center text-[11px] text-ink-3">Mint beads are strengths, pink beads are issues and line notes</p>
+          <div className="print:hidden">
+            <div className="h-[300px] lg:h-[400px]" role="img" aria-label={`Your essay as a page. ${counts.strength} strengths, ${counts.issue + counts.line + counts.fix} notes to work on.`}>
+              <MarkedPage text={r.reviewed_text || ""} marks={pageMarks} onPick={pick} />
+            </div>
+            {pageMarks.length > 0 && <p className="mt-1 text-center text-xs text-ink-3">Your essay, marked where the notes are. Choose a stroke to open its note.</p>}
           </div>
         </header>
 
@@ -572,7 +575,7 @@ export default function ReviewReport() {
                 <ol className="space-y-3">{res.recommendations.map((rec: any, i: number) => (
                   <motion.li key={i} layout className={cn("flex gap-4 rounded-2xl border border-rule/70 bg-card/80 p-4 transition-opacity", plan[i] && "opacity-60")}>
                     <button onClick={() => togglePlan(i)} aria-label={plan[i] ? "Mark step as not done" : "Mark step as done"} aria-pressed={!!plan[i]}
-                      className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-all", plan[i] ? "scale-110 border-sage bg-sage text-paper" : "border-rule text-transparent hover:border-sage")}>
+                      className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 transition-all", plan[i] ? "scale-110 border-sage bg-sage text-paper" : "border-rule text-transparent hover:border-sage")}>
                       <Check size={15} strokeWidth={3} />
                     </button>
                     <div className="text-sm">

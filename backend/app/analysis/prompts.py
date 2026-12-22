@@ -71,7 +71,7 @@ Write a single JSON object, compactly: no line breaks or indentation between fie
 - strengths: quote = the exact words that work and must survive revision; point = why they work, in one specific sentence.
 - remembered: what a reader would still know about the writer an hour later, at most three things, each at most 10 words and taken from the essay, e.g. "Takes broken clocks apart before anyone asks". Be honest: if only a general trait would stay, write just that trait, e.g. "Hardworking".
 - readiness: explanation = 1-2 sentences on what stands between this draft and submission; then level = not_ready | needs_revision | nearly_ready | ready.
-- verdict: 2-3 full sentences: what this essay is really about, what it does best, and the one change that matters most.
+- verdict: 2-3 full sentences to the student ("Your essay…", never "the student" or "the writer"): what it is really about, what it does best, and the one change that matters most.
 - analyses: for each focus dimension, assessment = ONE sentence of at most 14 words naming the paragraph and the exact feature behind your judgement; score (when requested) = the 1-5 rubric level. Use the whole scale: most drafts are uneven."""
 
 
