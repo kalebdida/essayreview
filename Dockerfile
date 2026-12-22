@@ -10,9 +10,9 @@ RUN npx next build
 FROM python:3.13-slim
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tini && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/backend
-COPY backend/requirements.txt ./
+COPY backend/requirements.txt backend/requirements.lock ./
 # chromadb and pytest are for development on SQLite; production keeps vectors in PostgreSQL
-RUN grep -vE '^(chromadb|pytest)' requirements.txt > /tmp/req.txt && pip install --no-cache-dir -r /tmp/req.txt
+RUN grep -vE '^(chromadb|pytest)' requirements.txt > /tmp/req.txt && pip install --no-cache-dir -r /tmp/req.txt -c requirements.lock
 COPY --from=web /usr/local/bin/node /usr/local/bin/node
 COPY backend/alembic.ini ./
 COPY backend/alembic ./alembic

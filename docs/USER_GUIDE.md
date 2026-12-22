@@ -1,5 +1,7 @@
 # User guide
 
+**See first what comes back.** Two whole reviews are open to everyone at `/example`, without an account. MARGIN wrote them about essays invented for testing, and they are shown word for word. You can open every note, walk through them and try a fix.
+
 ## Getting started
 1. **Register** at `/register`. Onboarding asks about you, the feedback tone and editing intensity you want, and whether to build an optional private *writing profile*.
 2. **Create an essay** (`/essays/new`). Choose *Personal statement* or *Supplemental essay*.
@@ -11,6 +13,8 @@
 **Old or slow devices.** Some of MARGIN's pictures are drawn in 3D. Where that would make the pages slow, MARGIN shows flat ones by itself. You can decide it yourself under Settings, "This device".
 
 **Forgot your password?** Ask the person who runs the site. They can make you a link for choosing a new one; it works once, within 24 hours. Your essays stay as they are, and devices that were signed in with the old password are signed out. To change a password you still know, open Settings.
+
+**Without a mouse, or with a screen reader.** Every page can be used with the keyboard and names what is on it. In "Walk through notes" the arrow keys move, Esc closes. If your device is set to reduce motion, MARGIN keeps still.
 
 ## The workspace (`/essays/:id`)
 - **Editor**: rich text, undo/redo, a live word counter with limit warnings, and autosave (about 1 s after you stop typing). Without a connection you can go on writing on the open page: it says that your last changes aren't saved yet and saves them by itself when the connection is back. Don't close the page before that.

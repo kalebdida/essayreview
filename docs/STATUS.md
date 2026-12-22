@@ -36,6 +36,11 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **Online before the AI is connected**: everyone reads that reviews aren't switched on yet, in plain words; only the admin pages name the missing setting | Done | `tests/test_hosted.py`; the owner's link, sign-up, welcome steps, desk, library page and a review attempt walked through in a browser |
 | **Every page fits a phone** | Done | Every page measured at 412 pixels wide, a finished report included; at 360 pixels all but sign-up and the welcome steps, 2026-12-22 |
 | **Report opens with the student's own page**, a stroke for each note | Done | Checked by eye on desktop and phone; choosing a stroke opens its note |
+| **Two whole reviews for everyone to read**, before signing up, and a passage of one on the front page with its real notes instead of the hand-written sample there was before | Done in a local copy and on the preview page. **Not yet on the live site** | `tests/test_examples.py`; `e2e/example.spec.ts` (no account, nothing sent, computer and phone); the static preview built and clicked through |
+| **Accessible pages**: every page passes the WCAG 2.2 AA rules of axe-core, 4.14. The walk-through and the phone menu keep the keyboard inside and give it back | Done in a local copy. **Not yet on the live site.** Automatic rules find only part of what can be wrong; **nobody has tried it with a real screen reader yet** | A check of 33 kinds of page in `e2e/flow.spec.ts`; also at phone size and with menus, the walk-through and the answer box open, 2026-12-22 |
+| **Every page has a name of its own** in the browser's tab, and a report says which essay it is about | Done in a local copy. **Not yet on the live site** | `e2e/flow.spec.ts` compares the names of all pages |
+| **What isn't there says so**: a deleted, mistyped or someone else's address inside the workspace gets a page with a heading and a way back, not one bare line | Done in a local copy. **Not yet on the live site** | Seven such addresses in `e2e/flow.spec.ts` |
+| **The online version is built from exact versions** of every Python package (`backend/requirements.lock`), so a release by somebody else can't change it overnight | Done; used from the next deploy on | `tests/test_versions.py`. None of them, and none of the website's packages, has a known security hole (`pip-audit`, `npm audit`, 2026-12-22). ChromaDB has four without a fix, all in its server, which MARGIN doesn't run; it is only used on your own computer, never online |
 
 **Bugs found and fixed on the way**
 - Eight people signing in at once ran a 512 MB server out of memory and stopped it. Each password check took 64 MB; now 19 MB, two at a time.
@@ -58,6 +63,9 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 - The page of a book that is still to be read asked for news every 2.5 seconds, for as long as it was open, and each time wiped what the owner was typing into its title.
 - On a day without any AI allowance left, every press on Run left a failed review and one more version of the essay, and the message named an hour in UTC.
 - The website could open a few seconds before the API when a sleeping site woke up.
+- The last button on the front page was dark text on a dark ground: nobody could read "Join the free beta" there.
+- 32 menus on the users page, and a few elsewhere, had no name for a screen reader; in the walk-through the keyboard wandered off behind the open layer.
+- A mistyped report address was answered with "Input should be a valid integer". On paper, headings could stand alone at the foot of a page.
 - Blurred glass in front of the moving background took more than half of the pictures a second from the essay page on a slow device, and one small spinner kept a whole processor busy while a review ran.
 - On phones, pages with a wide table had a dark patch behind the heading, and the columns were squeezed together.
 - A test that only ran with a local embedding model still expected an old rule for books with a blank page. It now runs everywhere.
@@ -121,6 +129,7 @@ Every report passes through a validator after the model writes it (`backend/app/
 | Prompt evidence | Claimed evidence that a prompt requirement is met must exist in the essay. |
 | Confidence | Each note is high, medium or low. Medium notes are labelled **Tentative**. Low notes move to a collapsed "Less certain" list. A score whose explanation is low-confidence shows the number without the unverified explanation. |
 | Mechanics | Common errors are found deterministically. Unambiguous ones (would of, their are, missing apostrophes, unhyphenated compound numbers, alot) are fixed by rule when the model misses them, marked "Rule check", and override a conflicting model fix. Meaning-dependent ones (its/it's) are hints for the model. |
+| Comma splices ("The bus was late, I missed the exam") | The model overlooked these in every stored review of an essay that has two of them, so a rule looks for them (`analysis/splices.py`). It is careful on purpose: tried on 110,000 sentences of edited English (the 168 accepted essays, the books, software manuals), nearly every find was a real mistake or a passage cut in half; of 30 made-up ones it had never seen it found 17, and 25 after the obvious gaps were closed. The note says that a full stop is only one way to mend it, and that writers sometimes keep the comma on purpose. **Not yet on the live site.** |
 | Report consistency | A prompt requirement can't be marked met while the report's own critique says it is missing. Verdict sentences that mention invented people, places or names are removed. Template or repeated questions, leaked schema text, off-list dimensions and empty analyses are removed. |
 
 **Evidence.**

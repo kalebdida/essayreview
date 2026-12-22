@@ -42,7 +42,7 @@ In the real app, where the draft is read ahead while the student is still in the
 - **Full** (gemma4:e4b-it-qat, qwen3:4b): every review mode.
 - **Light** (qwen3:1.7b): about twice as fast, but in our evaluation its editorial feedback was generic, it praised weak drafts, and it sometimes contradicted itself. Use it only for grammar and proofreading. When a light model is active, the mode picker warns students before they run an editorial mode.
 
-In every mode, unambiguous mechanical errors (would of, their are, missing apostrophes, compound numbers, alot) are also fixed by fixed rules, independent of the model, and marked "Rule check".
+In every mode, unambiguous mechanical errors (would of, their are, missing apostrophes, compound numbers, alot) are also fixed by fixed rules, independent of the model, and marked "Rule check". So are two whole sentences joined by nothing but a comma, with a word on the other ways to mend them.
 
 ## Catalog (Admin → Local AI & models)
 | Model | License | Notes |
