@@ -1,8 +1,33 @@
 # MARGIN AI: project status
 
-Last updated 2026-12-21. This file records what has been built, how it was checked, and what is still open. Where something has not been tested, it says so. Numbers come from the stored files in `docs/evals/` and `docs/perf/`, or from the runs described here.
+Last updated 2026-12-22. This file records what has been built, how it was checked, and what is still open. Where something has not been tested, it says so. Numbers come from the stored files in `docs/evals/` and `docs/perf/`, or from the runs described here.
 
-**MARGIN is ready to be put on a server. It is not online yet:** that needs a server in the owner's name ([DEPLOYMENT.md](DEPLOYMENT.md)).
+**MARGIN is not online yet.** Everything that could be prepared is: the database project (Supabase) and the website service (Render, paused) exist. It waits for the owner to choose where the website runs and to type in three values: the database address, the DeepInfra key and a setup word ([DEPLOYMENT.md](DEPLOYMENT.md)).
+
+## Phase 4: fast reviews, the real library, hosted services
+
+| Area | State | Evidence |
+|---|---|---|
+| **Faster local reviews**: new default model gemma4:e4b-it-qat | Done | 395 s → 128 s per review on the same machine, same score ([MODEL_COMPARISON.md](MODEL_COMPARISON.md)) |
+| **Notes appear while the review is written**, each checked first | Done | First problem 6 s after pressing Run in the real app with the local model; `tests/test_live_review.py` |
+| **The owner's library**: 7 books, a university worksheet, two research reports and 164 accepted essays | In, word for word: 1,685 searchable passages. **Not yet read into lessons**, except the two research reports | Counted in the database after loading. Kept outside this repository, because the texts are other people's |
+| **No copying from books**: a note that repeats nine words in a row from a source is dropped | Done | `tests/test_hosted.py`, `tests/test_lessons.py` |
+| **Hosted model** (DeepInfra), chosen by a setting, never automatic | Built, **not yet run against the real service** | 12 tests against a stand-in server |
+| **Hard monthly stop** ($5 by default) booked before each call | Done | `tests/test_hosted.py`, including parallel calls at the limit |
+| **Supabase**: own schema that its public web API can't read | Built and tested on a local PostgreSQL laid out the same way; the project exists, **the app has not connected to it yet** | Fast suite passes in that layout |
+| **A 512 MB server with a tenth of a processor** | Works with the stand-in model | Starts in 60 s; whole library loads in 33 s; eight reviews at once finish in 30 to 35 s; under 300 MB |
+| **Render** | Image builds there in about 90 s; the service refuses to start without a database, as intended | Deploy log, 2026-12-22 |
+| **Owner first**: on a public address nobody can sign up without the setup word until the owner has | Done | `tests/test_auth_isolation.py` |
+| **Report opens with the student's own page**, a stroke for each note | Done | Checked by eye on desktop and phone; choosing a stroke opens its note |
+
+**Bugs found and fixed on the way**
+- Eight people signing in at once ran a 512 MB server out of memory and stopped it. Each password check took 64 MB; now 19 MB, two at a time.
+- Checking the notes of one review took 0.34 s of processor time, which is over 3 s on a tenth of a processor. Now 0.13 s.
+- The container couldn't start without a signing key even when it was meant to make one.
+
+**Not tested in this phase**
+- The real DeepInfra service: speed, quality, and how many reviews $5 buys.
+- The real Supabase connection, and the whole site on the internet.
 
 ## Phase 3: send files, and get off localhost
 
@@ -83,11 +108,11 @@ Every report passes through a validator after the model writes it (`backend/app/
 Profiling came first ([PERFORMANCE.md](PERFORMANCE.md)). It showed that 97% of a warm review is the model writing tokens, so the work went into writing fewer, better tokens, keeping the model warm, sizing the context and showing honest progress. A staged pipeline was not justified.
 
 - Across the eval suite on qwen3:4b, mean review time fell from **578 s to 395 s (−32%)** while the quality score rose from 0.74 to 0.83.
-- Expect about **8–9 minutes for a full 650-word essay** on CPU.
+- On qwen3:4b, a full 650-word essay took about 8–9 minutes on CPU. Phase 4 changed that.
 
 ### Models
 
-qwen3:4b stays the default ("full" tier). Measured comparisons with qwen3:1.7b, phi4-mini and granite3.3:2b are in [MODEL_COMPARISON.md](MODEL_COMPARISON.md). In short: qwen3:4b was the only model that judged readiness correctly on every essay. qwen3:1.7b is 1.9× faster but generic, and it stays a light tier for grammar and proofreading. phi4-mini and granite3.3:2b were evaluated and not recommended. The eval also exposed validator gaps that any model could trigger: template questions, self-contradicting prompt analysis, invented settings in the verdict, leaked schema text, and meaning-changing corrections. All of them are now caught and covered by tests.
+qwen3:4b stayed the default in this phase (replaced in phase 4). Measured comparisons with qwen3:1.7b, phi4-mini and granite3.3:2b are in [MODEL_COMPARISON.md](MODEL_COMPARISON.md). In short: qwen3:4b was the only model that judged readiness correctly on every essay. qwen3:1.7b is 1.9× faster but generic, and it stays a light tier for grammar and proofreading. phi4-mini and granite3.3:2b were evaluated and not recommended. The eval also exposed validator gaps that any model could trigger: template questions, self-contradicting prompt analysis, invented settings in the verdict, leaked schema text, and meaning-changing corrections. All of them are now caught and covered by tests.
 
 ### Errors, privacy, startup
 
@@ -115,6 +140,14 @@ qwen3:4b stays the default ("full" tier). Measured comparisons with qwen3:1.7b, 
 | PostgreSQL and Alembic | Done | non-slow suite passes on PostgreSQL 16; `alembic check` clean |
 | Frontend design (top nav, motion, Three.js on landing and app backgrounds, review page) | Done | `tsc` clean, `next build` passes, static preview at https://kalebdida.github.io/marginai/ |
 
+## Test results (2026-12-22)
+
+| Suite | Result | Notes |
+|---|---|---|
+| Backend, fast, SQLite | **170 passed, 1 skipped** (30 s) | The skipped test needs PostgreSQL |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **171 passed** (35 s) | Run in parallel with the other |
+| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.9 min) | Real local model for one reading and one review, with other work on the same processor |
+
 ## Test results (2026-12-21)
 
 Phase 3, on the final code:
@@ -134,8 +167,8 @@ From phase 2, not repeated because the review engine hasn't changed: the eval su
 Never tested: Safari, and the reference i7-1255U laptop.
 
 ## Next steps
-1. Put it on a server ([DEPLOYMENT.md](DEPLOYMENT.md)).
-2. Send the real books, articles and accepted essays ([KNOWLEDGE_GUIDE.md](KNOWLEDGE_GUIDE.md)), and skim the lessons that come out.
+1. Put it online ([DEPLOYMENT.md](DEPLOYMENT.md)) and load the library.
+2. Measure the real hosted model: speed, quality, cost per review. Then let it read the books and essays, and skim the lessons that come out.
 3. Measure whether they help, with the eval suite's `--rag` option.
 4. With a domain and a Google Play developer account, package the Android app.
 
@@ -143,7 +176,7 @@ Never tested: Safari, and the reference i7-1255U laptop.
 
 - **Quality depends on the model.** At 4B parameters, the model sometimes writes clumsy rewrites, misses deliberate unconventional structure (it read a timetable-form essay as "a clear temporal sequence"), and catches only part of the grammar errors in a comprehensive review.
 - **The eval scores are heuristics**, written by the same team that built the engine, on 8 fictional essays with one run each. They catch regressions; they do not prove expert-level feedback.
-- **Speed.** CPU inference is slow: about 8–9 minutes for a comprehensive review of a 650-word essay on qwen3:4b. Running two reviews at once makes both much slower. None of this has been measured on the reference i7-1255U laptop, only on a 4-vCPU container.
+- **Speed.** Without a graphics card a comprehensive review takes about two to three minutes on the default model (it was 8–9 on qwen3:4b). Running two reviews at once makes both much slower. None of this has been measured on the reference i7-1255U laptop, only on a 4-vCPU container.
 - **The first look ("If someone only skims") is a word count, not a judgement.** It finds the writer's thinking by phrases such as "I wondered", and says so on the page.
 - **The review queue is in-process.** Reviews interrupted by a restart are marked failed and not counted against quota, and it doesn't scale beyond one API process. (Reading supplied files does survive restarts.)
 - **Lessons are checked for where they came from, not for whether they are wise.** A small model picks them, and some will be obvious or minor. Skim them.
