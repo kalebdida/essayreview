@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..analysis.text_stats import word_count
+from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user
 from ..llm.registry import active_model, get_provider
@@ -51,6 +52,7 @@ async def dashboard(user: User = Depends(get_current_user), db: Session = Depend
     done_mods = db.scalar(select(func.count(AcademyProgress.id)).where(AcademyProgress.user_id == user.id, AcademyProgress.completed.is_(True))) or 0
     h = await get_provider().health()
     model = active_model(db)
+    ready, waiting = h["ok"] and model in h.get("models", []), get_settings().ai_to_connect  # what exactly is missing is on /admin/models
     upcoming = list(db.scalars(select(Essay).where(Essay.user_id == user.id, Essay.deadline.is_not(None), Essay.status.not_in(["submitted"])).order_by(Essay.deadline).limit(5)))
     return {
         "essays": [{"id": e.id, "title": e.title, "category": e.category, "word_count": word_count(e.content_text), "word_limit": e.word_limit, "updated_at": e.updated_at, "status": e.status} for e in essays],
@@ -59,8 +61,8 @@ async def dashboard(user: User = Depends(get_current_user), db: Session = Depend
         "academy": {"completed": done_mods, "total": total_mods},
         "upcoming_deadlines": [{"id": e.id, "title": e.title, "institution": e.institution, "deadline": e.deadline, "status": e.status} for e in upcoming],
         "usage": usage(db, user), "saved_count": db.scalar(select(func.count(SavedResource.id)).where(SavedResource.user_id == user.id)),
-        "ai": {"ok": h["ok"] and model in h.get("models", []), "runtime_ok": h["ok"], "model": model,
-               "message": None if h["ok"] and model in h.get("models", []) else (h.get("error") or f"The review model ({model}) isn't available.")},
+        "ai": {"ok": ready, "waiting": waiting, "runtime_ok": h["ok"], "model": model,
+               "message": None if ready else "The AI that writes them still has to be connected." if waiting else (h.get("error") or f"The review model ({model}) isn't available.")},
     }
 
 

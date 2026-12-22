@@ -22,6 +22,8 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **Render** | Online | Built and started in 90 s; pages answer in 0.2 to 1.1 s; sign-up without the setup word, private pages without a login and the library address without its token are all refused; phone view checked by eye, 2026-12-22 |
 | **A door to Cloudflare's AI without copying any token** (`deploy/cloudflare-worker.js`) | Built, **not yet run at Cloudflare** | `node --test deploy/cloudflare-worker.test.mjs` (5 passed); a complete review went through it with a stand-in model |
 | **Owner first**: on a public address nobody can sign up without the setup word until the owner has | Done | `tests/test_auth_isolation.py` |
+| **Online before the AI is connected**: everyone reads that reviews aren't switched on yet, in plain words; only the admin pages name the missing setting | Done | `tests/test_hosted.py`; the owner's link, sign-up, welcome steps, desk, library page and a review attempt walked through in a browser |
+| **Every page fits a phone** | Done | All 21 pages measured at 412 and 360 pixels wide, 2026-12-22 |
 | **Report opens with the student's own page**, a stroke for each note | Done | Checked by eye on desktop and phone; choosing a stroke opens its note |
 
 **Bugs found and fixed on the way**
@@ -148,8 +150,8 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **207 passed, 1 skipped** | The skipped test needs PostgreSQL |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **208 passed** | Run in parallel with the other |
+| Backend, fast, SQLite | **207 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **208 passed, 1 skipped** | Run in parallel with the other |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
 | Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.9 min) | Real local model for one reading and one review, with other work on the same processor |
 

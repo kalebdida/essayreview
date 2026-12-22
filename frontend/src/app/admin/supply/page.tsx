@@ -12,9 +12,10 @@ type Kind = "reading" | "essays";
 type Sent = { key: number; name: string; state: "queued" | "sending" | "done" | "problem"; notes: string[] };
 type Source = { id: number; title: string; author: string; filename: string; pages: number | null; partial: boolean; warnings: string[]; lessons: number; drafts: number; state: "waiting" | "working" | "done" | "failed"; percent: number; message: string };
 type EssayRow = { id: number; title: string; filename: string; words: number; category: string; published: boolean; techniques: number; state: "waiting" | "done" | "failed"; message: string };
-type Inbox = { sources: Source[]; essays: EssayRow[]; essay_lessons: { name: string; label: string }[]; min_essays: number; limits: { max_mb: number; extensions: string[]; ocr: boolean }; passages: number; library_parts: number };
+type Inbox = { sources: Source[]; essays: EssayRow[]; essay_lessons: { name: string; label: string }[]; min_essays: number; ai_waiting: boolean; limits: { max_mb: number; extensions: string[]; ocr: boolean }; passages: number; library_parts: number };
 
 const INKS = ["#ffe14d", "#ff6fae", "#5fe8b5", "#7cc4ff", "#ffa34d", "#b9a6ff"];
+const FIRST = 12; // essays shown before "Show all"
 let nextKey = 1;
 
 function DropPanel({ kind, title, children, color, icon: Icon, accept, onFiles }: { kind: Kind; title: string; children: React.ReactNode; color: string; icon: any; accept: string; onFiles: (f: File[]) => void }) {
@@ -83,6 +84,7 @@ export default function Supply() {
   const [sent, setSent] = React.useState<Sent[]>([]);
   const [mayShow, setMayShow] = React.useState(false);
   const [open, setOpen] = React.useState<number | null>(null);
+  const [all, setAll] = React.useState(false);
   const queue = React.useRef<{ key: number; file: File; kind: Kind; mayShow: boolean }[]>([]);
   const running = React.useRef(false);
   const busy = !!data && (data.sources.some((s) => s.state === "working" || s.state === "waiting") || data.essays.some((e) => e.state === "waiting"));
@@ -150,9 +152,9 @@ export default function Supply() {
       </AnimatePresence>
 
       <section className="mt-14">
-        <h2 className="font-display text-2xl font-bold">Your shelf</h2>
+        <h2 className="font-display text-2xl font-bold">Your shelf{!!data?.sources.length && <span className="ml-2.5 tabular-nums text-ink-3">{data.sources.length}</span>}</h2>
         {!data ? <div className="mt-4"><Spinner /></div> : !data.sources.length ? <div className="mt-4"><Empty title="Nothing here yet">Each book or article you send stands here and fills with colour as it&rsquo;s read.</Empty></div> : (<>
-          <p className="mt-1 text-sm text-ink-2">{busy ? "Colour shows how far each one has been read. Reading pauses whenever a student is waiting for a review." : "Everything here has been read."} Choose one to see what came out of it.</p>
+          <p className="mt-1 text-sm text-ink-2">{data.ai_waiting && busy ? "Everything here is stored in full. MARGIN starts reading as soon as its AI is connected." : busy ? "Colour shows how far each one has been read. Reading pauses whenever a student is waiting for a review." : "Everything here has been read."} Choose one to see what came out of it.</p>
           <div className="mt-6 overflow-x-auto pt-5"><div className="flex min-w-max items-end gap-1.5 border-b-[10px] border-rule px-3"><AnimatePresence>{data.sources.map((s, i) => <Spine key={s.id} s={s} i={i} on={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} />)}</AnimatePresence></div></div>
           <AnimatePresence mode="wait">{chosen && <SourcePanel s={chosen} reload={reload} close={() => setOpen(null)} />}</AnimatePresence>
           {failed.filter((s) => s.id !== open).map((s) => <button key={s.id} onClick={() => setOpen(s.id)} className="focus-ring mt-3 block w-full rounded-xl border border-margin/40 bg-margin-soft px-4 py-3 text-left text-sm"><span className="font-semibold text-margin">{s.title}</span> <span className="text-ink-2">{s.message}</span></button>)}
@@ -160,11 +162,11 @@ export default function Supply() {
       </section>
 
       <section className="mt-14">
-        <h2 className="font-display text-2xl font-bold">Accepted essays</h2>
+        <h2 className="font-display text-2xl font-bold">Accepted essays{!!data?.essays.length && <span className="ml-2.5 tabular-nums text-ink-3">{data.essays.length}</span>}</h2>
         {!data ? null : !data.essays.length ? <p className="mt-2 max-w-xl text-sm text-ink-2">None yet. Once at least {data.min_essays} of them use the same technique, that technique becomes a lesson in reviews, with the real count beside it.</p> : (
           <div className="mt-4 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-            <ul className="divide-y divide-rule/60 overflow-hidden rounded-2xl border border-rule/70 bg-card/80 text-sm">
-              {data.essays.map((e) => (
+            <div className="min-w-0"><ul className="divide-y divide-rule/60 overflow-hidden rounded-2xl border border-rule/70 bg-card/80 text-sm">
+              {data.essays.slice(0, all ? undefined : FIRST).map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-4 px-5 py-3">
                   <div className="min-w-0"><p className="truncate font-medium">{e.title}</p><p className="truncate text-xs text-ink-3">{e.words} words, {CATEGORY_LABELS[e.category]?.toLowerCase() || e.category}, from {e.filename}</p>{e.message && <p className="text-xs text-ochre">{e.message}</p>}</div>
                   <div className="flex shrink-0 items-center gap-3 text-xs font-semibold">
@@ -172,6 +174,7 @@ export default function Supply() {
                     <span className={e.published ? "text-hi" : "text-ink-3"}>{e.published ? "Students can read it" : "Private"}</span></div>
                 </li>))}
             </ul>
+              {data.essays.length > FIRST && <Button size="sm" variant="outline" className="mt-3" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${data.essays.length} essays`}</Button>}</div>
             <Card className="h-fit p-6"><h3 className="font-display text-lg font-bold">What they have in common</h3>
               {data.essay_lessons.length ? <ul className="stagger mt-3 space-y-3 text-sm">{data.essay_lessons.map((l) => <li key={l.name}><p className="font-semibold">{l.name}</p><p className="text-xs text-ink-3">{l.label}</p></li>)}</ul>
                 : <p className="mt-2 text-sm text-ink-2">{studied} read so far. A technique appears here once {data.min_essays} essays share it.</p>}

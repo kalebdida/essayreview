@@ -78,7 +78,7 @@ async def create_review(essay_id: int, body: ReviewIn, user: User = Depends(get_
         raise HTTPException(422, "Prompt Compliance Review needs the exact prompt. Add it in the essay details.")
     u = usage(db, user)
     if u["remaining"] <= 0:
-        raise HTTPException(429, f"You've used all {u['limit']} reviews in the last 30 days for this free beta. Local inference uses real hardware, so reviews are limited.")
+        raise HTTPException(429, f"You've used all {u['limit']} reviews of the last 30 days. The free beta has this limit because everyone shares one AI.")
     active = db.scalar(select(Review).where(Review.user_id == user.id, Review.status.in_(["queued", "running"])).limit(1))
     if active:
         raise HTTPException(409, "You already have a review in progress. Wait for it to finish or cancel it.")

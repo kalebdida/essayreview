@@ -112,6 +112,8 @@ class HostedProvider:
 
     async def list_models(self) -> list[dict]:
         from .registry import hosted_catalog
+        if get_settings().hosted_problem:  # nobody to ask yet
+            raise LLMUnavailable(get_settings().hosted_problem)
         try:
             have = {m["id"] for m in await self._models()}
         except Exception as e:  # noqa: BLE001
@@ -134,7 +136,7 @@ class HostedProvider:
     async def generate(self, system, user, *, model=None, json_schema=None, options=None, cancel_event=None, on_progress=None, on_text=None) -> LLMResult:
         s, opts = get_settings(), options or {}
         if s.hosted_problem:
-            raise LLMUnavailable("Reviews aren't available yet: the AI service still has to be set up by the administrator.")
+            raise LLMUnavailable("Reviews aren't switched on yet: the AI that writes them still has to be connected. Your essay is saved.")
         model = model or s.hosted_model
         most, temperature = int(opts.get("num_predict", s.llm_max_output_tokens)), opts.get("temperature", s.llm_temperature)
         p_in, p_out = self.price(model)

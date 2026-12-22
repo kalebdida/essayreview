@@ -43,7 +43,7 @@ export default function Settings() {
         <Card className="space-y-4 p-6">
           <h2 className="font-display text-xl">Personal writing profile</h2>
           <p className="text-sm text-ink-2">Built only from your own reviews, only with your consent, visible only to you, and never used to train shared models.</p>
-          <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="accent-[#b83a26]" checked={user.profile_consent} onChange={(e) => consent(e.target.checked)} /> Allow MARGIN to build my writing profile</label>
+          <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="accent-hi" checked={user.profile_consent} onChange={(e) => consent(e.target.checked)} /> Allow MARGIN to build my writing profile</label>
           {user.profile_consent && p && (
             <div className="space-y-3 rounded-xl bg-paper-2/60 p-4 text-sm">
               <p>Based on {p.reviews_analysed} review(s){p.avg_sentence_length ? ` · average sentence length ${p.avg_sentence_length} words` : ""}.</p>

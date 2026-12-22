@@ -152,6 +152,11 @@ class Settings(BaseSettings):
             return f"MARGIN doesn't know the service '{self.hosted_service}'. Set MARGIN_HOSTED_URL and MARGIN_HOSTED_MODEL."
         return ""
 
+    @property
+    def ai_to_connect(self) -> bool:
+        """The site is online, but its hosted model has no key or address yet."""
+        return self.hosted and bool(self.hosted_problem)
+
     @model_validator(mode="after")
     def _password(self):
         if self.database_password and self.is_postgres:

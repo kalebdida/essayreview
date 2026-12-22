@@ -280,6 +280,23 @@ def test_a_wrong_key_or_account_is_noticed_before_a_review(client, cloudflare, a
     assert len(Service.seen) == n
 
 
+def test_before_the_ai_is_connected_people_read_plain_words(client, cloudflare, admin_h, user_h, monkeypatch):
+    """The site can be online before its AI: students are told so without setting names, and only the admin pages say what is missing."""
+    ai = client.get("/api/me/dashboard", headers=user_h).json()["ai"]
+    assert ai["ok"] and not ai["waiting"] and ai["message"] is None
+    assert client.get("/api/supply", headers=admin_h).json()["ai_waiting"] is False
+    monkeypatch.setattr(cloudflare, "cloudflare_account_id", "")
+    ai = client.get("/api/me/dashboard", headers=user_h).json()["ai"]
+    assert not ai["ok"] and ai["waiting"] and ai["message"] == "The AI that writes them still has to be connected."
+    with pytest.raises(LLMUnavailable, match="aren't switched on yet") as e:
+        ask()
+    assert "MARGIN_" not in str(e.value) and "Cloudflare" not in str(e.value)
+    assert client.get("/api/supply", headers=admin_h).json()["ai_waiting"] is True
+    n = len(Service.seen)
+    assert "MARGIN_CLOUDFLARE_ACCOUNT_ID" in client.get("/api/admin/models", headers=admin_h).json()["health"]["error"]
+    assert len(Service.seen) == n  # without an account there is nobody to ask
+
+
 def test_the_service_fills_in_what_is_not_set():
     s = Settings(hosted_api_key="k", cloudflare_account_id=" https://dash.cloudflare.com/0123456789ABCDEF0123456789abcdef/ai/workers-ai ")
     assert s.hosted_base == "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1" and not s.hosted_problem

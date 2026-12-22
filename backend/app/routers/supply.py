@@ -209,7 +209,7 @@ def inbox(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
                     "techniques": len(e.techniques or []), "state": {"pending": "waiting", "failed": "failed"}.get(e.study_status, "done"),
                     "message": e.study_note} for e in essays],
         "essay_lessons": [{"name": c.name, "label": c.source_label} for c in db.scalars(select(PrincipleCard).where(PrincipleCard.origin == "essays", PrincipleCard.status == "approved"))],
-        "min_essays": MIN_ESSAYS,
+        "min_essays": MIN_ESSAYS, "ai_waiting": get_settings().ai_to_connect,
         "limits": {"max_mb": get_settings().max_upload_mb, "extensions": sorted(ALLOWED) + [".zip", library.EXT], "ocr": ocr_available()},
         "library_parts": len(library.parts(db)),
         "passages": db.scalar(select(func.count(KnowledgeChunk.id))),

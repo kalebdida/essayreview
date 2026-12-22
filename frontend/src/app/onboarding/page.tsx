@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { useAi } from "@/components/ai";
 import { useAuth, useRequireAuth } from "@/components/auth";
 import { Logo } from "@/components/shell";
 import { Button, Card, Field, Select, Spinner } from "@/components/ui";
@@ -12,6 +14,7 @@ export default function Onboarding() {
   const { user, loading } = useRequireAuth();
   const { refresh } = useAuth();
   const router = useRouter();
+  const ai = useAi();
   const [step, setStep] = React.useState(0);
   const [prefs, setPrefs] = React.useState({ applicant_type: "domestic", grade: "12", tone: "balanced", editing_intensity: "moderate", english_variant: "american" });
   const [consent, setConsent] = React.useState(false);
@@ -44,13 +47,14 @@ export default function Onboarding() {
         </div>)}
         {step === 2 && (<div className="space-y-5">
           <h1 className="font-display text-3xl">Your writing, your data.</h1>
-          <ul className="space-y-2 text-sm text-ink-2">
-            <li>• Your essays are visible only to you.</li>
-            <li>• They are never used to train any shared model.</li>
-            <li>• You can export or delete everything at any time from Settings.</li>
+          <ul className="divide-y divide-rule/60 border-y border-rule/60 text-sm text-ink-2 [&>li]:py-3">
+            <li>No other student can open your essays.</li>
+            {ai?.hosted && <li>When you ask for a review, that draft is sent to {ai.by}, which runs the AI model for MARGIN. <Link href="/privacy" target="_blank" className="underline underline-offset-4 hover:text-ink">What happens to it</Link></li>}
+            <li>MARGIN never uses them to train a model.</li>
+            <li>You can export or delete everything at any time from Settings.</li>
           </ul>
           <label className="flex items-start gap-3 rounded-xl border border-rule p-4">
-            <input type="checkbox" className="mt-1 accent-[#b83a26]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <input type="checkbox" className="mt-1 accent-hi" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span className="text-sm"><span className="font-semibold">Build my personal writing profile (optional).</span><br />
               <span className="text-ink-2">MARGIN will summarise patterns from your own reviews — recurring phrases, sentence length, common issues — visible only to you. Turn it off and delete it any time.</span></span>
           </label>

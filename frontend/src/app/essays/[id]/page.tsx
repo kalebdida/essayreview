@@ -123,7 +123,7 @@ export default function Workspace() {
         <aside className="xl:sticky xl:top-[88px] xl:h-[calc(100vh-6.5rem)] xl:overflow-y-auto">
           <div className="glass mb-4 flex flex-wrap gap-1 rounded-full border border-rule/70 p-1 text-sm" role="tablist">
             {([["review", "Review"], ["suggestions", "Suggestions"], ["history", "History"], ["details", "Details"], ["stats", "Stats"]] as [Tab, string][]).map(([k, l]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("relative flex-1 rounded-full px-3 py-1.5 font-semibold transition-colors", tab === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("relative flex-1 rounded-full px-1 py-1.5 text-[13px] font-semibold transition-colors sm:px-3 sm:text-sm", tab === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
                 {tab === k && <motion.span layoutId="ws-tab" className="absolute inset-0 rounded-full bg-hi" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                 <span className="relative">{l}</span>
               </button>))}
