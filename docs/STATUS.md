@@ -13,7 +13,7 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **The owner's library**: 7 books, a university worksheet, two research reports and 168 accepted essays | In, word for word: 1,768 searchable passages, compared with the originals word by word. Lessons so far from both research reports and 146 essays; **the books have not been read into lessons yet** (reviews already search them) | Counted in the database after loading. Kept outside this repository, because the texts are other people's |
 | **No copying from books**: a note that repeats nine words in a row from a source is dropped | Done | `tests/test_hosted.py`, `tests/test_lessons.py` |
 | **No unsourced figures**: a note or verdict sentence with a percentage or "1 in 100" that isn't in the essay is dropped | Done | `tests/test_grounding.py` |
-| **Hosted model** (Cloudflare's free plan), chosen by a setting, never automatic | In use at Cloudflare. DeepInfra is built but **has never been tried** | 31 reviews of the fictional test essays on the live site; score 0.90 over all eight, against 0.83 for the best local model ([MODEL_COMPARISON.md](MODEL_COMPARISON.md)) |
+| **Hosted model** (Cloudflare's free plan), chosen by a setting, never automatic | In use at Cloudflare. DeepInfra is built but **has never been tried** | 32 reviews of the fictional test essays on the live site; score 0.90 over all eight, against 0.83 for the best local model ([MODEL_COMPARISON.md](MODEL_COMPARISON.md)) |
 | **A review in five parts written at the same time** | In use with the hosted model | Live: 9 to 13 s, also with three students at once. A part that stays silent is asked again from another copy ([PERFORMANCE.md](PERFORMANCE.md)). **Not yet scored on all eight essays** |
 | **Hard stops** ($5 a month, and Cloudflare's free daily allowance) booked before each call | Done | `tests/test_hosted.py`, including parallel calls at the limit and Cloudflare's own refusals. The daily stop has not been reached on the live site |
 | **Supabase**: own schema that its public web API can't read | In use, through a login that can reach only MARGIN's own tables | The live site created its tables and loaded the library (12 MB, 8.5 s); Supabase's security check reports nothing; the fast suite passes on a PostgreSQL laid out the same way |
@@ -160,9 +160,10 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 | Backend, fast, SQLite | **249 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
 | Backend, fast, PostgreSQL 16 laid out like Supabase | **250 passed, 1 skipped** | Run in parallel with the other |
 | Live site: three full reviews at the same moment, twice | **8.6, 11.3, 11.7 s** and **9.1, 9.6, 12.0 s** | Fictional essays; all six read by eye |
-| A student's review in a real browser, local copy of the live server | pass | Notes offered after 3.0 s, finished after about 8 s, no page errors |
+| Live site: a student's review in a real browser at phone size, from sign-in and pasting the draft to the finished report | pass | First note after 1.1 s (a rule found it), report after 8.6 s, no page errors, 2026-12-22. All test accounts were deleted through the app afterwards, and nothing of theirs was left in the database |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
-| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.9 min) | Real local model for one reading and one review, with other work on the same processor |
+| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.2 min) | 2026-12-22, version `42af7fb`; real local models for the reading and one review, with other work on the same processor |
+| Printing a report | pass | Found and fixed on 2026-12-22: notes not yet scrolled into view were blank on paper and the text was pale. Checked on a computer-size and a phone-size window; the E2E review test now checks it too |
 
 ## Test results (2026-12-21)
 

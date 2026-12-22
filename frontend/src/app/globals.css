@@ -91,9 +91,20 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 
 .focus-ring { @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hi; }
 
+/* On paper: dark on white, and nothing that still waits to be scrolled into view. */
 @media print {
-  html, body { background: #fff !important; color: #111 !important; }
+  :root {
+    --color-paper: #fff; --color-card: #fff; --color-paper-2: #f2f2f6; --color-rule: #c4c7d6; --color-ink: #111; --color-ink-2: #2b2e3d; --color-ink-3: #575b6e;
+    --color-hi: #7d6200; --color-margin: #b0125c; --color-sage: #0a704c; --color-ochre: #9c4f00; --color-sky: #0a5a9c;
+  }
+  html, body { background: #fff !important; color: #111 !important; color-scheme: light; }
   .no-print, canvas { display: none !important; }
+  main, main * { animation: none !important; transition: none !important; }
+  main [style*="opacity"], main [style*="transform"], main [style*="filter"] { opacity: 1 !important; transform: none !important; filter: none !important; }
+  main .bg-hi { background: #fff3b0 !important; color: #111 !important; }
+  [data-count] > span { display: none; } [data-count]::after { content: attr(data-count); } /* the number itself, not one on its way up */
+  main article, main li, main p { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; }
 }
 
 @media (prefers-reduced-motion: reduce) {

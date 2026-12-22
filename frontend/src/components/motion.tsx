@@ -15,7 +15,7 @@ export function AnimatedNumber({ value, className, duration = 1.1 }: { value: nu
     const c = animate(0, value, { duration, ease: [0.2, 0.8, 0.2, 1], onUpdate: (v) => setShown(Math.round(v)) });
     return () => c.stop();
   }, [inView, value, duration, reduce]);
-  return <span ref={ref} className={cn("tabular-nums", className)}>{shown}</span>;
+  return <span ref={ref} data-count={value} className={cn("tabular-nums", className)}><span>{shown}</span></span>;
 }
 
 /** Fades content up as it enters the viewport. */

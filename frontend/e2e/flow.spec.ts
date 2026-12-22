@@ -114,6 +114,10 @@ test.describe.serial("MARGIN end-to-end", () => {
     await page.waitForURL(/\/reviews\/\d+/);
     await expect(page.getByText(/quotations verified against your text/)).toBeVisible();
     await expect(page.getByRole("button", { name: /Walk through notes/ })).toBeVisible();
+    // on paper: notes that still wait to be scrolled into view must be there too
+    await page.emulateMedia({ media: "print" });
+    for (const note of await page.locator("main article").all()) await expect(note).toHaveCSS("opacity", "1");
+    await page.emulateMedia({ media: null });
     await page.screenshot({ path: "test-results/report.png", fullPage: true });
     // every highlighted mark text must be in the essay
     const marks = await page.locator("mark").allTextContents();

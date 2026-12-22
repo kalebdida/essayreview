@@ -20,7 +20,7 @@ The same eight fictional essays and the same scorer as below: hosted through the
 | prompt fit | 1.00 | 1.00 |
 | **actionability** | **0.96** | 0.73 |
 
-The score is of the version that writes a review in one answer. **The version with five parts has not been scored on all eight essays yet**, only read by eye on five of them. That reading led to these changes: the parts no longer contradict each other, spelling no longer takes the place of the main advice, and every error that the rules find is listed.
+The score is of the version that writes a review in one answer. **The version with five parts has not been scored on all eight essays yet**, only read by eye on six of them. That reading led to these changes: the parts no longer contradict each other, spelling no longer takes the place of the main advice, and every error that the rules find is listed.
 
 ## December 22: a new default, gemma4:e4b-it-qat
 
