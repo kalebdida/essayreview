@@ -64,15 +64,27 @@ def test_export_and_delete_account(client):
 
 
 def test_on_a_public_address_only_the_owner_can_be_first(client, monkeypatch):
+    import pytest
+    from fastapi import HTTPException, Response
+
     from app.config import get_settings
     from app.db import SessionLocal
     from app.models import User
+    from app.routers.auth import RegisterIn, register
     db = SessionLocal()
     admins = [u.id for u in db.query(User).filter(User.role == "admin")]
     db.query(User).filter(User.role == "admin").update({"role": "student"})
     db.commit()
     made = None
     try:
+        # a public server whose owner forgot to choose a code: nobody gets in, rather than the first stranger becoming the owner
+        monkeypatch.setattr(get_settings(), "env", "production")
+        assert client.get("/api/auth/config").json()["waiting_for_owner"]
+        for code in (None, ""):
+            with pytest.raises(HTTPException) as no:  # called directly: outside tests the request limit would answer first
+                register(RegisterIn(email="stranger@example.com", password="password1234", name="S", setup_code=code), Response(), db)
+            assert no.value.status_code == 403
+        monkeypatch.setattr(get_settings(), "env", "test")
         monkeypatch.setattr(get_settings(), "setup_code", "right-code")
         assert client.get("/api/auth/config").json()["waiting_for_owner"]
         who = {"email": "owner-setup@example.com", "password": "password1234", "name": "O"}

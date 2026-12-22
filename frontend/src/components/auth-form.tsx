@@ -36,17 +36,17 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <Logo />
         <form onSubmit={submit} className="stagger mx-auto w-full max-w-sm space-y-5 py-12">
           <div>
-            <h1 className="font-display text-[2.6rem] font-bold leading-tight tracking-[-.02em]">{mode === "login" ? "Welcome back." : cfg?.waiting_for_owner && form.setup_code ? "Set up your MARGIN." : "Join the free beta."}</h1>
-            <p className="mt-2 text-ink-2">{mode === "login" ? "Sign in to your writing workspace." : cfg?.waiting_for_owner && form.setup_code ? "This first account is the owner's: it can add books, see usage and open sign-ups." : "Create an account to start reviewing your essays."}</p>
+            <h1 className="font-display text-[2.6rem] font-bold leading-tight tracking-[-.02em]">{mode === "login" ? "Welcome back." : cfg?.waiting_for_owner ? "Not open yet." : "Join the free beta."}</h1>
+            <p className="mt-2 text-ink-2">{mode === "login" ? "Sign in to your writing workspace." : cfg?.waiting_for_owner ? "Students can join once the owner has an account. If MARGIN is yours, create that account here." : "Create an account to start reviewing your essays."}</p>
           </div>
           {mode === "register" && cfg && !cfg.registration_open && <ErrorNote error="Registration is currently closed." />}
-          {mode === "register" && cfg?.waiting_for_owner && !form.setup_code && <ErrorNote error="MARGIN isn't open yet. Please come back soon." />}
           {mode === "register" && <Field label="Name"><Input value={form.name} onChange={set("name")} autoComplete="name" /></Field>}
           <Field label="Email"><Input type="email" required value={form.email} onChange={set("email")} autoComplete="email" /></Field>
           <Field label="Password" hint={mode === "register" ? "At least 10 characters with letters and numbers." : undefined}>
             <Input type="password" required value={form.password} onChange={set("password")} autoComplete={mode === "login" ? "current-password" : "new-password"} />
           </Field>
           {mode === "register" && cfg?.invite_required && !cfg.waiting_for_owner && <Field label="Invitation code"><Input required value={form.invite_code} onChange={set("invite_code")} /></Field>}
+          {mode === "register" && cfg?.waiting_for_owner && <Field label="Setup word" hint="The word you chose as MARGIN_SETUP_CODE when you put the site online."><Input required value={form.setup_code} onChange={set("setup_code")} autoComplete="off" /></Field>}
           <ErrorNote error={error} />
           <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</Button>
           <p className="text-center text-sm text-ink-2">

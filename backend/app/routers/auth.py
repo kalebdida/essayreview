@@ -51,7 +51,9 @@ def invites_required(db) -> bool:
 
 
 def waiting_for_owner(db) -> bool:
-    return bool(get_settings().setup_code) and db.scalar(select(User.id).where(User.role == "admin").limit(1)) is None
+    """The first account runs the site. On a public address it must be the owner's: only the setup code opens it, and without one nobody can take it."""
+    s = get_settings()
+    return (bool(s.setup_code) or s.env == "production") and db.scalar(select(User.id).where(User.role == "admin").limit(1)) is None
 
 
 @router.get("/config")
@@ -64,8 +66,9 @@ def register(body: RegisterIn, resp: Response, db: Session = Depends(get_db)):
     if not flag_enabled(db, "registration_open"):
         raise HTTPException(403, "Registration is currently closed.")
     owner = waiting_for_owner(db)
-    if owner and not secrets.compare_digest((body.setup_code or "").encode(), get_settings().setup_code.encode()):
-        raise HTTPException(403, "MARGIN isn't open yet. Its owner needs to sign up first.")
+    code = get_settings().setup_code
+    if owner and not (code and secrets.compare_digest((body.setup_code or "").strip().encode(), code.strip().encode())):
+        raise HTTPException(403, "MARGIN isn't open yet. Its owner needs to sign up first, with the setup word (MARGIN_SETUP_CODE).")
     email = body.email.strip().lower()
     if not EMAIL.match(email):
         raise HTTPException(422, "Enter a valid email address.")
