@@ -123,6 +123,11 @@ def _the_note(db, user: User, rid: int, at: Passage, asks: bool = False) -> tupl
     return r, e, note
 
 
+def _suggestion(db, r: Review, at: Passage) -> Suggestion | None:
+    """The same note as it stands under Suggestions. The main issues have none until a version of an answer needs one."""
+    return db.scalar(select(Suggestion).where(Suggestion.review_id == r.id, Suggestion.start == at.start, Suggestion.end == at.end, Suggestion.kind != "correction"))
+
+
 async def _answered(db, user: User, r: Review, note: dict, name: str, asking, more) -> dict:
     """What the AI says and what `more` adds to it, kept with the review: it is there again when the page is opened later, and in the student's export."""
     rid, uid = r.id, user.id
@@ -153,6 +158,9 @@ def leave(rid: int, body: Leave, user: User = Depends(get_current_user), db: Ses
     r, _, note = _the_note(db, user, rid, body)
     r = db.get(Review, r.id, with_for_update=True, populate_existing=True)
     _keep(r, _place(note["start"], note["end"]), left=body.left)
+    s = _suggestion(db, r, body)
+    if s and s.status in ("pending", "stale", "rejected"):  # both lists say the same
+        s.status = "rejected" if body.left else "pending"
     db.commit()
     return {"left": body.left}
 
@@ -186,7 +194,7 @@ async def answer(rid: int, body: Answer, user: User = Depends(get_current_user),
 
     def more(versions: list[dict]) -> dict:
         """With the suggestion through which a version gets into the essay (POST /suggestions/{id}), like any other."""
-        s = db.scalar(select(Suggestion).where(Suggestion.review_id == rid, Suggestion.start == body.start, Suggestion.end == body.end, Suggestion.kind != "correction"))
+        s = _suggestion(db, r, body)
         if versions and not s:  # the note is one of the main issues: those have no replacement text of their own
             s = Suggestion(review_id=rid, essay_id=eid, original=note["quote"], reason=note["text"], kind="comment", priority=note["priority"], start=body.start, end=body.end)
             db.add(s)

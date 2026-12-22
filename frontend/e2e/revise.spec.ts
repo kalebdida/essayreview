@@ -41,6 +41,7 @@ test("a review is worked through note by note, beside the essay", async ({ page 
   await first.getByRole("button", { name: "Does it work now?" }).click();
   await expect(first).toContainText("Better, but not there yet.");
   await expect(first).toContainText("What did you do with your hands?");
+  await expect.poll(() => first.evaluate((li) => li.contains(document.activeElement))).toBe(true); // the button is gone, but someone using the keyboard is still there
   // changed once more: the answer is about an older version, and MARGIN can be asked again
   now = NEW + MORE;
   await first.getByRole("button", { name: "Show in essay" }).click();

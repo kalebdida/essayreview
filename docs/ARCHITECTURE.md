@@ -80,7 +80,7 @@ Student text, context, research notes and retrieved chunks are wrapped in tags a
 ## When something goes wrong
 - An action whose page doesn't explain a failure is explained in a notice over the page (`components/notice.tsx`). What couldn't be loaded is asked for again when the connection is back; until then a list says that it is waiting, not that it is empty.
 - **A sleeping server.** A free host holds every question until MARGIN is awake, so nothing is lost. A page that has waited 2.5 seconds, or is touched again after ten minutes, finds out whether that is the reason and says so (`components/waking.ts`). Whoever opens a page and has been there before sees MARGIN's own waiting page instead of the host's (`public/sw.js`, `public/waking.html`).
-- The 3D scenes are decoration (`components/three/stage.tsx`): without WebGL, or if a scene can't be fetched, the page shows a flat drawing or goes on without it.
+- The 3D scenes are decoration (`components/three/stage.tsx`): without WebGL, or if a scene can't be fetched, the page shows a flat drawing or goes on without it. The same where 3D would make the pages slow (`components/three/depth.ts`): no graphics chip, or fewer than ten pictures a second for six seconds. The device remembers that for a week; Settings can overrule it.
 - Unforeseen errors in a request and pages that break are listed under **Admin → Errors**: what kind of error and where in the program, never a message or a value, since those could quote an essay. For the same reason failed database statements are logged without their parameters.
 
 ## Security

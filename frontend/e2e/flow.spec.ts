@@ -11,6 +11,10 @@ Then, in ninth-grade chemistry, I cooked forty-two pots of rice over six weeks, 
 
 The data were inconvenient. The knuckle worked in her dented pot and failed in our new one. The rule wasn't wrong; it was local. I still use my knuckle. I just watch the rice.`;
 
+// The test browser has no graphics chip, so it gets flat pictures unless "Pictures in 3D" is set to "Always".
+const always3d = (page: any) => page.addInitScript(() => localStorage.setItem("margin-3d", "always"));
+const choose3d = (page: any, choice: string) => page.evaluate((v: string) => { localStorage.setItem("margin-3d", v); window.dispatchEvent(new Event("storage")); }, choice);
+
 async function register(page: any, u: { email: string; password: string }, name: string) {
   await page.goto("/register");
   await page.getByLabel("Name").fill(name);
@@ -25,6 +29,7 @@ async function register(page: any, u: { email: string; password: string }, name:
 
 test.describe.serial("MARGIN end-to-end", () => {
   test("landing page renders with 3D hero and no fake claims", async ({ page }) => {
+    await always3d(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: /Write with intention/ })).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(2, { timeout: 20000 }); // ambient ink field + 3D hero
@@ -109,11 +114,20 @@ test.describe.serial("MARGIN end-to-end", () => {
     await expect(page.getByText(/which suits this lens/)).toBeVisible();
     await page.getByRole("button", { name: /Run Grammar Review/ }).click();
     await expect(page.getByText(/Reviewing|Queued/)).toBeVisible();
+    // the page being read, in 3D and flat; then the processor belongs to the local model
+    await choose3d(page, "always");
+    await expect(page.locator("aside canvas")).toBeVisible({ timeout: 20_000 });
+    await choose3d(page, "never");
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.locator("aside svg rect.drawn").first()).toBeVisible();
     await expect(page.getByText("Review complete →")).toBeVisible({ timeout: 12 * 60_000 });
     await page.getByText("Review complete →").click();
     await page.waitForURL(/\/reviews\/\d+/);
     await expect(page.getByText(/quotations verified against your text/)).toBeVisible();
     await expect(page.getByRole("button", { name: /Walk through notes/ })).toBeVisible();
+    await choose3d(page, "always");
+    await expect(page.locator("main canvas")).toBeVisible({ timeout: 20_000 }); // the essay's own page with its strokes
+    await choose3d(page, "never");
     // on paper: notes that still wait to be scrolled into view must be there too
     await page.emulateMedia({ media: "print" });
     for (const note of await page.locator("main article").all()) await expect(note).toHaveCSS("opacity", "1");
@@ -183,7 +197,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     await expect.poll(saved).toBe("My grandmother measures rice. Written on the bus. And at school. And at night.");
 
     await write(page, " Written at the desk."); // still showing the text from before
-    await expect(page.getByText(/also changed on another device/)).toBeVisible();
+    await expect(page.getByText(/also changed on another device/)).toBeVisible({ timeout: 20_000 }); // the local model may still be reading, and keeps the processor busy
     await expect.poll(saved).toBe("My grandmother measures rice. Written at the desk.");
     await page.getByRole("tab", { name: "History" }).click();
     await expect(page.getByText("Written on another device or in another window")).toBeVisible();

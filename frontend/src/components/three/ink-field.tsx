@@ -73,7 +73,7 @@ export default function InkField({ intensity = 1 }: { intensity?: number }) {
   React.useEffect(() => { setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   return (
     <div className="no-print pointer-events-none fixed inset-0 -z-10" aria-hidden>
-      <Stage instead={<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_15%,rgb(38_52_130/.55),transparent_55%),radial-gradient(ellipse_at_85%_70%,rgb(70_40_110/.4),transparent_50%)]" />} dpr={0.5} frameloop="demand" gl={{ antialias: false, powerPreference: "low-power", alpha: false }} style={{ position: "absolute", inset: 0 }}>
+      <Stage instead={<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_15%,rgb(38_52_130/.55),transparent_55%),radial-gradient(ellipse_at_85%_70%,rgb(70_40_110/.4),transparent_50%)]" />} dpr={0.5} frameloop="demand" moves={!reduced} gl={{ antialias: false, powerPreference: "low-power", alpha: false }} style={{ position: "absolute", inset: 0 }}>
         <Field intensity={intensity} reduced={reduced} />
       </Stage>
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,transparent_30%,rgb(14_20_51/.55))]" />

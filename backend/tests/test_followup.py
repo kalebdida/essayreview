@@ -183,6 +183,22 @@ def test_a_student_can_leave_a_passage_as_it_is(client, draft):
     assert not draft.notes()[0]["dismissed"]
 
 
+def test_the_list_and_the_suggestions_agree(client, draft):
+    """The same note stands in the list to work through and under Suggestions: whatever is decided or answered in one place is there in the other."""
+    under = lambda: [s for s in client.get(f"/api/essays/{draft.e}/suggestions", headers=draft.h).json() if s["start"] == ASKS["start"]]  # noqa: E731
+    in_list = lambda: next(n for n in draft.notes() if n["start"] == ASKS["start"])  # noqa: E731
+    assert not under() and in_list()["dismissed"]  # resolved under Suggestions
+    draft.ask("leave", ASKS, left=False)  # "Undo" in the list
+    assert not in_list()["dismissed"] and [(s["question"], s["answer"]) for s in under()] == [(RESULT["line_comments"][1]["question"], None)]
+    sid = under()[0]["id"]
+    draft.ask("leave", ASKS)
+    assert not under() and in_list()["dismissed"]
+    draft.ask("leave", ASKS, left=False)
+    draft.model({"instead": WOVEN, "beside": ""})
+    assert draft.ask("answer", ASKS, answer=ANSWER).json()["suggestion"] == sid  # the same row, not a second one
+    assert under()[0]["answer"]["versions"] == [WOVEN] and len(under()) == 1
+
+
 def test_the_database_is_free_while_the_model_writes(client, draft):
     m = draft.model(GOOD)
     before = engine.pool.checkedout() if hasattr(engine.pool, "checkedout") else 0

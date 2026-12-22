@@ -49,7 +49,7 @@ export default function Onboarding() {
           <h1 className="font-display text-3xl">Your writing, your data.</h1>
           <ul className="divide-y divide-rule/60 border-y border-rule/60 text-sm text-ink-2 [&>li]:py-3">
             <li>No other student can open your essays.</li>
-            {ai?.hosted && <li>When you ask for a review, that draft is sent to {ai.by}, which runs the AI model for MARGIN. <Link href="/privacy" target="_blank" className="underline underline-offset-4 hover:text-ink">What happens to it</Link></li>}
+            {ai?.hosted && <li>When you ask for feedback on a draft, that draft is sent to {ai.by}, which runs the AI model for MARGIN. <Link href="/privacy" target="_blank" className="underline underline-offset-4 hover:text-ink">What happens to it</Link></li>}
             <li>MARGIN never uses them to train a model.</li>
             <li>You can export or delete everything at any time from Settings.</li>
           </ul>

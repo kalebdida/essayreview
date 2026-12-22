@@ -23,10 +23,17 @@ function Sent({ button }: { button: string }) {
   return ai?.hosted && !pressed ? <p className="mt-2 text-xs leading-relaxed text-ink-3">“{button}” sends your draft to {ai.by}, like a review.</p> : null;
 }
 
+/** The button that was pressed is gone when the answer comes. With this, people who use a keyboard or a screen reader stay where they were, and hear the answer. */
+function useStay(busy: boolean) {
+  const box = React.useRef<HTMLDivElement>(null), was = React.useRef(false);
+  React.useEffect(() => { if (was.current && !busy && document.activeElement === document.body) box.current?.focus({ preventScroll: true }); was.current = busy; }, [busy]);
+  return { ref: box, tabIndex: -1, "aria-live": "polite" as const };
+}
+
 /** The passage while it is read: a highlighter goes over it, line by line. */
 function Reading({ text, label }: { text: string; label: string }) {
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="status" className="mt-3">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3">
       <p className="text-[13px] text-ink-3">{label}</p>
       <p className="mt-1.5 font-serif text-[15px] leading-[1.75] text-ink-2"><span className="reading">{text}</span></p>
     </motion.div>);
@@ -45,7 +52,7 @@ export function CheckPassage({ rid, at, past, passage, ready, onLooked, onShow }
   const [got, setGot] = React.useState<Looked | null>(past || null);
   const [busy, setBusy] = React.useState(false);
   const [why, setWhy] = React.useState("");
-  const old = !!got && passage !== undefined && passage !== got.passage;
+  const old = !!got && passage !== undefined && passage !== got.passage, stay = useStay(busy);
   const ask = async () => {
     setBusy(true); setWhy("");
     try {
@@ -55,9 +62,8 @@ export function CheckPassage({ rid, at, past, passage, ready, onLooked, onShow }
       setGot(l); onLooked?.(l);
     } catch (e: any) { setWhy(e.message); } finally { setBusy(false); }
   };
-  if (busy) return <Reading text={passage || "Your new version of this passage"} label="Reading your new version next to the note…" />;
   return (
-    <div className="mt-3">
+    <div {...stay} className={cn("outline-none", !busy && "mt-3")}>{busy ? <Reading text={passage || "Your new version of this passage"} label="Reading your new version next to the note…" /> : <>
       <AnimatePresence mode="wait">{got && (
         <motion.div key={got.why} initial={{ opacity: 0, y: 8 }} animate={{ opacity: old ? 0.6 : 1, y: 0 }} exit={{ opacity: 0 }} className="flex gap-3" data-testid="second-look">
           <Sign v={got.verdict} />
@@ -71,7 +77,7 @@ export function CheckPassage({ rid, at, past, passage, ready, onLooked, onShow }
       {why && <p role="alert" className="mb-2 text-[13.5px] leading-relaxed text-margin">{why}</p>}
       {(!got || old) && <>
         <Button size="sm" variant="outline" className={cn(got && "mt-3")} onClick={ask}><PenLine size={13} /> {got ? "Check it again" : "Does it work now?"}</Button>
-        {!got && <Sent button="Does it work now?" />}</>}
+        {!got && <Sent button="Does it work now?" />}</>}</>}
     </div>);
 }
 
@@ -90,13 +96,13 @@ export function AnswerQuestion({ rid, at, quote, past, applied, ready, onUse }: 
   const [busy, setBusy] = React.useState(false);
   const [why, setWhy] = React.useState("");
   const [used, setUsed] = React.useState<string | null>(applied || null);
-  const [copied, setCopied] = React.useState("");
+  const [copied, setCopied] = React.useState(""), stay = useStay(busy);
   const attempt = async (what: () => Promise<void>) => { setBusy(true); setWhy(""); try { if (ready && !(await ready())) throw new Error("Your last changes aren't saved yet. Please try again in a moment."); await what(); } catch (e: any) { setWhy(e.message); } finally { setBusy(false); } };
   const ask = () => attempt(async () => { pressed = true; setGot(await api<Told>(`/reviews/${rid}/answer`, { method: "POST", json: { start: at.start, end: at.end, answer: text } })); });
   const use = (v: string) => attempt(async () => { const r = await api<any>(`/suggestions/${got!.suggestion}`, { method: "POST", json: { action: "edit", text: v } }); setUsed(v); onUse(r.essay, v); });
   if (!open) return <Button size="sm" variant="outline" className="mt-3 print:hidden" onClick={() => setOpen(true)}><PenLine size={13} /> Answer it</Button>;
   return (
-    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-3 print:hidden">
+    <motion.div {...stay} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-3 outline-none print:hidden">
       <Textarea rows={3} maxLength={1500} autoFocus={!got} aria-label="Your answer" value={text} onChange={(e) => setText(e.target.value)} placeholder="What really happened, in a sentence or two. Don’t polish it." disabled={busy} />
       {busy ? <Reading text={quote} label="Fitting your answer into this passage…" /> : !used && (!got || text.trim() !== got.answer) && <>
         <Button size="sm" className="mt-2" disabled={countWords(text) < 3} onClick={ask}><Wand2 size={13} /> Fit it in</Button><Sent button="Fit it in" /></>}

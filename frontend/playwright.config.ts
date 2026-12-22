@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+// The test browser has no graphics chip, so MARGIN shows it flat pictures (components/three/depth.ts). Tests that look at the 3D scenes choose "always" first.
 // Assumes ./start.sh (or dev servers) already running on :3000 with the backend on :8000.
 export default defineConfig({
   testDir: "./e2e",

@@ -67,7 +67,7 @@ export function Revise({ essayId, editor, saved, locate, ready, onEssay, onSugge
   const notes = React.useMemo(() => all.filter((n) => n.kind === "issue" || (n.kind === "line" && n.question)), [all]);
   // What the editor shows: passages that aren't there any more, and whether what the server said about them is out of date.
   const [seen, setSeen] = React.useState<{ gone: Set<number>; old: boolean; text: string[] } | null>(null), gone = seen?.gone;
-  const known = React.useRef<string[] | null>(null); // the paragraphs the server was asked about last
+  const known = React.useRef<string[] | null>(null), asked = React.useRef(""); // the paragraphs as the server knows them, and the last text it was asked about
   React.useEffect(() => {
     if (!editor || !notes.length) return;
     let t: any;
@@ -95,7 +95,10 @@ export function Revise({ essayId, editor, saved, locate, ready, onEssay, onSugge
     window.addEventListener("open-note", go); return () => window.removeEventListener("open-note", go);
   }, []);
   // What stands there now is worked out by the server, once the change is saved. It is asked once about each text.
-  React.useEffect(() => { if (saved && seen?.old && seen.text.join("\n") !== known.current?.join("\n")) { known.current = seen.text; reload(); } }, [saved, seen, reload]);
+  React.useEffect(() => {
+    const text = seen?.text.join("\n") || "";
+    if (saved && seen?.old && text !== asked.current) { asked.current = text; known.current = seen.text; reload(); }
+  }, [saved, seen, reload]);
   if (!notes.length) return null;
   const same = (n: Past) => (gone ? !gone.has(n.start) : n.state === "same"), done = (n: Past) => !same(n) || n.dismissed;
   const count = notes.filter(done).length, lines = all.filter((n) => n.kind === "line" && !n.question && n.state === "same" && !n.dismissed).length;

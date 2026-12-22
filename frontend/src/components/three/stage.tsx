@@ -1,14 +1,8 @@
 "use client";
-import { Canvas, type CanvasProps } from "@react-three/fiber";
+import { Canvas, useFrame, type CanvasProps } from "@react-three/fiber";
 import * as React from "react";
+import { tooSlow, useDepth } from "@/components/three/depth";
 import { cn } from "@/lib/api";
-
-let able: boolean | null = null;
-/** Old phones, and browsers whose graphics are switched off, draw nothing in 3D. */
-function draws3d(): boolean {
-  if (able === null) try { const gl = document.createElement("canvas").getContext("webgl2"); able = !!gl; gl?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { able = false; }
-  return able;
-}
 
 class Guard extends React.Component<{ instead: React.ReactNode; children: React.ReactNode }, { broken: boolean }> {
   state = { broken: false };
@@ -16,9 +10,30 @@ class Guard extends React.Component<{ instead: React.ReactNode; children: React.
   render() { return this.state.broken ? this.props.instead : this.props.children; }
 }
 
-/** A 3D scene, or something flat `instead` where 3D isn't possible. A picture never keeps a page from opening. */
-export function Stage({ instead, ...scene }: CanvasProps & { instead: React.ReactNode }) {
-  return draws3d() ? <Guard instead={instead}><Canvas {...scene} /></Guard> : <>{instead}</>;
+let away = 0; // when someone last left or came back: nothing is drawn while nobody looks
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { away = performance.now(); });
+
+/** Counts the pictures a device manages. Fewer than ten a second for six seconds, and it gets the flat version. */
+function Pace() {
+  const p = React.useRef({ from: 0, last: 0, n: 0, slow: 0 }).current;
+  useFrame(() => {
+    const t = performance.now();
+    if (!p.last || away > p.last) Object.assign(p, { from: t + 1500, n: 0, slow: 0 }); // the first moments don't count
+    p.last = t;
+    if (t < p.from) return;
+    p.n++;
+    if (t - p.from < 3000) return;
+    p.slow = p.n < 30 ? p.slow + 1 : 0;
+    if (p.slow > 1) tooSlow();
+    Object.assign(p, { from: t, n: 0 });
+  });
+  return null;
+}
+
+/** A 3D scene, or something flat `instead` where 3D isn't possible, or too slow. A picture never keeps a page from opening.
+ *  `moves`: it is drawn again and again; one that stands still says nothing about how fast the device is. */
+export function Stage({ instead, moves, children, ...scene }: CanvasProps & { instead: React.ReactNode; moves?: boolean }) {
+  return useDepth().how === "3d" ? <Guard instead={instead}><Canvas {...scene}>{children}{(moves ?? scene.frameloop !== "demand") && <Pace />}</Canvas></Guard> : <>{instead}</>;
 }
 
 const MARKED: Record<number, string> = { 2: "#5fe8b5", 5: "#ffe14d", 9: "#ff6fae" };

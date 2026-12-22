@@ -8,6 +8,8 @@
 
 **"MARGIN is waking up."** On a free server MARGIN sleeps when nobody has used it for a quarter of an hour, and the next visitor waits about half a minute. The page says so. You can go on writing meanwhile; it is saved as soon as MARGIN is awake.
 
+**Old or slow devices.** Some of MARGIN's pictures are drawn in 3D. Where that would make the pages slow, MARGIN shows flat ones by itself. You can decide it yourself under Settings, "This device".
+
 **Forgot your password?** Ask the person who runs the site. They can make you a link for choosing a new one; it works once, within 24 hours. Your essays stay as they are, and devices that were signed in with the old password are signed out. To change a password you still know, open Settings.
 
 ## The workspace (`/essays/:id`)
@@ -20,7 +22,7 @@
   - **Does it work now?** MARGIN reads the new version of just that passage next to its note and answers "Yes, this works now", "Better, but not there yet" or "Not yet", with a reason and, if something is left, the next step. That takes a few seconds and doesn't count as a review.
   - **Answer it**: where MARGIN asked you something, write down what really happened, unpolished. **Fit it in** shows two ways of putting your answer into the sentence, made of your own words and nothing else. Use one, copy it, or write your own.
   - You can ask up to 40 of these small questions in 24 hours.
-- **Suggestions**: line-level comments from reviews. Each one shows the original passage, the suggested revision, the reason, the benefit and the trade-off. **Accept**, **Edit** (apply your own wording) or **Reject**. Nothing changes without your click, and a version is saved before every applied change. If you have already changed the passage, the suggestion is marked *stale* and is never forced in.
+- **Suggestions**: line-level comments from reviews. Each one shows the original passage, the suggested revision, the reason, the benefit and the trade-off. Where MARGIN asked you something, you can answer it here as well. **Accept**, **Edit** (apply your own wording) or **Reject**. Nothing changes without your click, and a version is saved before every applied change. If you have already changed the passage, the suggestion is marked *stale* and is never forced in.
 - **Export**: `.docx` or plain text.
 
 ## Review modes

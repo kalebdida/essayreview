@@ -14,6 +14,7 @@ import { useAuth, useFetch, useLiveReview } from "@/components/auth";
 import { useDraft } from "@/components/draft";
 import { notice } from "@/components/notice";
 import { findRange, OpenNotes, Revise } from "@/components/revise";
+import { AnswerQuestion } from "@/components/second-look";
 import { AppShell } from "@/components/shell";
 import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea } from "@/components/ui";
 import { useAi } from "@/components/ai";
@@ -257,6 +258,8 @@ function SuggestionsPanel({ essayId, locate, beforeAct, onApplied }: { essayId: 
           </button>
           <p className="mt-2 leading-relaxed">{s.reason}</p>
           {s.suggested && editing !== s.id && <p className="mt-2 border-l-2 border-sage pl-3 font-serif text-[15px] text-sage">→ {s.suggested}</p>}
+          {s.question && s.present && editing !== s.id && <><p className="mt-2 leading-relaxed text-sky">{s.question}</p>
+            <AnswerQuestion rid={s.review_id} at={s} quote={s.original} past={s.answer} ready={beforeAct} onUse={(e, v) => { onApplied(e); locate(v); reload(); }} /></>}
           {(s.benefit || s.drawback) && <div className="mt-2 grid gap-1 text-xs text-ink-2">{s.benefit && <p><span className="font-semibold text-sage">Benefit:</span> {s.benefit}</p>}{s.drawback && <p><span className="font-semibold text-margin">Trade-off:</span> {s.drawback}</p>}</div>}
           {editing === s.id && <Textarea className="mt-2 font-serif" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />}
           {s.status === "stale" ? <p className="mt-2 text-xs text-ink-3">The passage changed since this review. <button className="underline" onClick={() => act(s, "reject")}>Dismiss</button></p> : (

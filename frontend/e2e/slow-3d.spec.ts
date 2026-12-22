@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+// A laptop without a graphics chip draws 3D with its processor, and every page becomes slow. The test browser is such a device.
+
+test("a device that would be slow gets flat pictures, until someone asks for 3D", async ({ page }) => {
+  const scenes = page.locator("canvas"), flat = page.locator("svg rect.drawn").first();
+  await page.goto("/");
+  await expect(flat).toBeVisible();
+  await expect(scenes).toHaveCount(0);
+  await page.evaluate(async (email) => {
+    const send = (method: string, url: string, body: object) => fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(url + r.status); });
+    await send("POST", "/api/auth/register", { email, password: "password1234", name: "Slow" });
+    await send("PATCH", "/api/me", { onboarded: true });
+  }, `slow${Date.now()}${Math.random()}@example.com`);
+  await page.goto("/settings");
+  const choice = page.getByLabel("Pictures in 3D");
+  await expect(choice).toHaveValue("auto");
+  await expect(page.getByText(/This device would draw 3D slowly/)).toBeVisible();
+  await choice.selectOption("always");
+  await expect(scenes.first()).toBeVisible();
+  await page.reload();
+  await expect(choice).toHaveValue("always");
+  await expect(scenes.first()).toBeVisible();
+  await choice.selectOption("never");
+  await expect(scenes).toHaveCount(0);
+});
+
+test("3D that turns out to stutter is replaced after a few seconds", async ({ page }) => {
+  await page.addInitScript(() => { // a graphics chip by name, which manages seven pictures a second
+    const real = WebGL2RenderingContext.prototype.getParameter, draw = window.requestAnimationFrame.bind(window);
+    WebGL2RenderingContext.prototype.getParameter = function (p) { return p === 0x1f01 ? "Old chip" : real.call(this, p); };
+    window.requestAnimationFrame = (f) => window.setTimeout(() => draw(f), 140);
+  });
+  await page.goto("/");
+  await expect(page.locator("canvas").first()).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator("svg rect.drawn").first()).toBeVisible();
+  await page.reload(); // and it is remembered
+  await expect(page.locator("svg rect.drawn").first()).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
+});

@@ -57,6 +57,14 @@ def suggestion_out(s: Suggestion) -> dict:
     return {k: getattr(s, k) for k in ["id", "review_id", "original", "suggested", "reason", "benefit", "drawback", "kind", "priority", "start", "end", "status", "final_text"]}
 
 
+def question_about(r: Review, s: Suggestion) -> dict:
+    """What only the student can say about this passage, and what they have answered (routers/revising.py)."""
+    res, at = r.result or {}, (s.start, s.end)
+    notes = [] if s.kind == "correction" else (res.get("line_comments") or []) + (res.get("weaknesses") or [])
+    question = next((n["question"] for n in notes if n.get("question") and (ref := n.get("quote_ref")) and (ref["start"], ref["end"]) == at), "")
+    return {"question": question, "answer": ((res.get("second_looks") or {}).get(f"{s.start}-{s.end}") or {}).get("answer") if question else None}
+
+
 class WarmIn(Input):
     essay_id: int
     mode: str
@@ -203,6 +211,6 @@ def essay_suggestions(essay_id: int, include_resolved: bool = False, user: User 
     for s in db.scalars(q.order_by(Suggestion.review_id.desc(), Suggestion.start)):
         d = suggestion_out(s)
         d["present"] = s.original in e.content_text
-        d["mode"] = (db.get(Review, s.review_id).mode)
-        out.append(d)
+        r = db.get(Review, s.review_id)
+        out.append(d | {"mode": r.mode} | question_about(r, s))
     return out

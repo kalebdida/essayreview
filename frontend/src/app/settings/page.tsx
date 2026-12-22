@@ -3,8 +3,24 @@ import { Download } from "lucide-react";
 import * as React from "react";
 import { useAuth, useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
+import { type Depth, useDepth } from "@/components/three/depth";
 import { Button, Card, ErrorNote, Field, Input, PageHeader, Select } from "@/components/ui";
 import { api } from "@/lib/api";
+
+const DEPTH = { "3d": "They follow your cursor and move while a review is written.", off: "Flat pictures use less battery.",
+  slow: "This device would draw 3D slowly, so MARGIN shows flat pictures. Always turns 3D on anyway.", none: "This browser can’t draw 3D, so MARGIN shows flat pictures." };
+
+/** Kept on this device and not in the account: a phone and a computer can differ. */
+function ThisDevice() {
+  const { choice, how, choose } = useDepth();
+  return (
+    <Card className="space-y-4 p-6">
+      <h2 className="font-display text-xl">This device</h2>
+      <Field label="Pictures in 3D" hint={DEPTH[how]}>
+        <Select value={choice} onChange={(e) => choose(e.target.value as Depth)}><option value="auto">When the device is fast enough</option><option value="always">Always</option><option value="never">Never</option></Select>
+      </Field>
+    </Card>);
+}
 
 export default function Settings() {
   const { user, refresh } = useAuth();
@@ -71,11 +87,14 @@ export default function Settings() {
           <Button type="submit" variant="outline">Change password</Button>
           {note("password")}
         </form></Card>
-        <Card className="space-y-4 p-6">
-          <h2 className="font-display text-xl">Your data</h2>
-          <Button variant="outline" onClick={() => exportData()}><Download size={15} /> Export everything (JSON)</Button>
-          {note("data")}
-          <div className="border-t border-rule pt-4">
+        <ThisDevice />
+        <Card className="grid gap-6 p-6 lg:col-span-2 lg:grid-cols-2">
+          <div className="space-y-4">
+            <h2 className="font-display text-xl">Your data</h2>
+            <Button variant="outline" onClick={() => exportData()}><Download size={15} /> Export everything (JSON)</Button>
+            {note("data")}
+          </div>
+          <div className="border-t border-rule pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-1">
             <p className="text-sm font-semibold text-margin">Delete account</p>
             <p className="mt-1 text-sm text-ink-2">Permanently deletes your essays, versions, reviews, projects and profile.</p>
             <form onSubmit={leave} className="mb-3 mt-3 flex gap-2"><Input type="password" required autoComplete="current-password" placeholder="Confirm password" value={del} onChange={(e) => setDel(e.target.value)} />

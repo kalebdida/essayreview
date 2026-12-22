@@ -124,7 +124,7 @@ export default function Landing() {
           {[
             ["Bring your draft", "Paste or upload a personal statement or supplement. Add the exact prompt, word limit and any research you've verified."],
             ["Choose a lens", "Run a full review or a focused pass on structure, reflection, authenticity, grammar, prompt compliance and more."],
-            ["Revise on your terms", "Accept, edit or reject each suggestion. Nothing is overwritten without your click, and every version is kept."],
+            ["Revise on your terms", "Work through the notes beside your essay, and ask whether a rewritten passage works now. Nothing is overwritten without your click, and your earlier versions are kept."],
           ].map(([t, d], i) => (
             <Reveal key={t} delay={i * 0.12}>
               <Tilt className="h-full">
@@ -160,7 +160,7 @@ export default function Landing() {
             [Quote, "Grounded in your words", "Feedback must quote your essay verbatim. Quotes that can't be found in your text are discarded automatically.", "#ffe14d"],
             [Feather, "Your voice stays yours", "MARGIN critiques and coaches. It doesn't ghostwrite. Suggestions are short, targeted and optional.", "#5fe8b5"],
             [Cpu, "Open-weight AI", ai?.hosted ? `Reviews are written by an openly published model that runs on ${ai.by}'s servers. Every note passes MARGIN's own checks before you see it.` : "Reviews run on openly published models on owner-controlled hardware.", "#7cc4ff"],
-            [ShieldCheck, "Private by design", "Other students can't see your essays, and MARGIN never uses them to train a model. " + (ai?.hosted ? `A draft goes to ${ai.by} only when you ask for a review. ` : ai || PREVIEW ? "They stay on our own server. " : "") + "Export or delete them any time.", "#ff6fae"],
+            [ShieldCheck, "Private by design", "Other students can't see your essays, and MARGIN never uses them to train a model. " + (ai?.hosted ? `A draft goes to ${ai.by} only when you ask for feedback on it. ` : ai || PREVIEW ? "They stay on our own server. " : "") + "Export or delete them any time.", "#ff6fae"],
           ].map(([I, t, d, c]: any, i) => (
             <Reveal key={t} delay={i * 0.08}>
               <div className="lift group h-full rounded-3xl border border-rule/70 bg-card/70 p-6">
