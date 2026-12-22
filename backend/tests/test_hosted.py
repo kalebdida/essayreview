@@ -7,9 +7,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from sqlalchemy import text
 
-from app.config import get_settings
+from app.config import HOSTED_SERVICES, Settings, get_settings
 from app.db import engine
-from app.llm import budget, registry
+from app.llm import budget, hosted as hosted_mod, registry
 from app.llm.base import LLMUnavailable
 from app.llm.hosted import HostedProvider, embed_hosted
 
@@ -17,7 +17,8 @@ from app.llm.hosted import HostedProvider, embed_hosted
 class Service(BaseHTTPRequestHandler):
     """Speaks the part of the OpenAI-compatible API that MARGIN uses."""
     seen: list = []
-    script: list = []  # status codes to answer with first
+    script: list = []  # status codes to answer with first, or (code, body)
+    refuses = staticmethod(lambda body: False)  # forms of request this service answers with 400
     answer = '{"ok": true, "word": "margin"}'
     usage = {"prompt_tokens": 1000, "completion_tokens": 100}
     cut = False
@@ -33,6 +34,11 @@ class Service(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_GET(self):
+        if "/models/search" in self.path:  # Cloudflare
+            Service.seen.append((self.path, self.headers["Authorization"], None))
+            if Service.script:
+                return self._json({"success": False, "errors": [{"code": 10000, "message": "Authentication error"}]}, Service.script.pop(0))
+            return self._json({"success": True, "result": [{"id": "0a1b", "name": "@cf/google/gemma-4-26b-a4b-it"}]})
         self._json({"data": [{"id": "google/gemma-4-26B-A4B-it", "metadata": {"pricing": {"input_tokens": 0.07, "output_tokens": 0.34}}}]})
 
     def do_POST(self):
@@ -40,12 +46,18 @@ class Service(BaseHTTPRequestHandler):
         Service.seen.append((self.path, self.headers["Authorization"], body))
         if Service.script:
             code = Service.script.pop(0)
+            code, says = code if isinstance(code, tuple) else (code, {"error": "secret request text"})
             if code != 200:
-                return self._json({"error": "secret request text"}, code)
+                return self._json(says, code)
+        if Service.refuses(body):
+            return self._json({"error": {"message": "secret request text"}}, 400)
         if self.path.endswith("/embeddings"):
             rows = [{"index": i, "embedding": [float(len(t)), 1.0]} for i, t in enumerate(body["input"])]
             return self._json({"data": rows[::-1], "usage": {"prompt_tokens": 50}})
+        if not body.get("stream"):
+            return self._json({"choices": [{"message": {"content": self.answer}, "finish_reason": "stop"}], "usage": self.usage})
         self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
         for i in range(0, len(self.answer), 5):
             self._send({"choices": [{"delta": {"content": self.answer[i:i + 5]}, "finish_reason": None}]})
@@ -58,18 +70,33 @@ class Service(BaseHTTPRequestHandler):
         self.wfile.write(b"data: " + json.dumps(d).encode() + b"\n\n")
 
 
-@pytest.fixture
-def hosted(monkeypatch):
+def _use(monkeypatch, service: str, base: str = "", **more):
+    s = get_settings()
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Service)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    s = get_settings()
-    for k, v in dict(llm_provider="hosted", hosted_url=f"http://127.0.0.1:{srv.server_port}", hosted_api_key="k-123", ai_monthly_budget_usd=5.0).items():
+    known = {"ai_daily_budget_usd": 0.0, "hosted_extra": {}} | HOSTED_SERVICES[service]
+    for k, v in (known | dict(llm_provider="hosted", hosted_service=service, hosted_api_key="k-123", ai_monthly_budget_usd=5.0,
+                              hosted_url=f"http://127.0.0.1:{srv.server_port}{base}") | more).items():
         monkeypatch.setattr(s, k, v)
     monkeypatch.setattr(registry, "_provider", None)
     monkeypatch.setattr("app.llm.hosted.RETRY_WAITS", (0.01, 0.01))
-    Service.seen, Service.script, Service.cut = [], [], False
+    monkeypatch.setattr(hosted_mod, "_allowance_used_on", "")
+    Service.seen, Service.script, Service.cut, Service.refuses = [], [], False, staticmethod(lambda body: False)
     with engine.begin() as c:
         c.execute(text("DELETE FROM ai_spend"))
+    return s, srv
+
+
+@pytest.fixture
+def cloudflare(monkeypatch):
+    s, srv = _use(monkeypatch, "cloudflare", "/accounts/{account}/ai/v1", cloudflare_account_id="0123456789abcdef" * 2)
+    yield s
+    srv.shutdown()
+
+
+@pytest.fixture
+def hosted(monkeypatch):
+    s, srv = _use(monkeypatch, "deepinfra")
     yield s
     srv.shutdown()
 
@@ -172,6 +199,96 @@ def test_the_site_says_who_runs_the_model(client, hosted, admin_h):
     assert m["health"]["ok"] and m["health"]["budget"]["limit_usd"] == 5.0 and [c["installed"] for c in m["catalog"]] == [True, False]
 
 
+WAYS_SEEN = {"stream": lambda b: b.get("stream") and "response_format" in b, "whole": lambda b: not b.get("stream") and "response_format" in b,
+             "words": lambda b: b.get("stream") and "response_format" not in b and "JSON schema" in b["messages"][0]["content"]}
+
+
+def test_cloudflare_is_asked_in_its_own_way(cloudflare):
+    r = ask(json_schema={"type": "object"})
+    assert json.loads(r.text)["ok"]
+    path, auth, body = Service.seen[0]
+    assert path == "/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions" and auth == "Bearer k-123"
+    assert body["model"] == "@cf/google/gemma-4-26b-a4b-it" and body["max_completion_tokens"] == 200
+    assert body["chat_template_kwargs"] == {"enable_thinking": False} and WAYS_SEEN["stream"](body)
+    embed_hosted(["a"])
+    assert Service.seen[1][0].endswith("/ai/v1/embeddings") and Service.seen[1][2] == {"model": "@cf/baai/bge-m3", "input": ["a"]}
+
+
+@pytest.mark.parametrize("ways", [["stream"], ["stream", "whole"], ["stream", "whole", "words"]])
+def test_a_service_that_refuses_one_way_of_asking_is_asked_another_way(cloudflare, ways):
+    """Cloudflare's guide says that answers in a fixed form can't be streamed; its description of this model says they can."""
+    Service.refuses = staticmethod(lambda b: any(WAYS_SEEN[w](b) for w in ways[:-1]))
+    p = HostedProvider()
+    for _ in range(2):
+        r = asyncio.run(p.generate("system", "essay", options={"num_predict": 200}, json_schema={"type": "object"}))
+        assert json.loads(r.text)["word"] == "margin" and r.raw["done_reason"] == "stop"
+    assert [next(w for w, f in WAYS_SEEN.items() if f(b)) for _, _, b in Service.seen] == ways + ways[-1:]  # remembered the second time
+    assert budget.status()["calls"] == 2 and budget.status()["input_tokens"] == 2000
+
+
+def test_the_day_has_its_own_limit(cloudflare, monkeypatch):
+    ask()
+    today = budget.status()["today"]
+    assert today["share_used"] == pytest.approx((1000 * .10 + 100 * .30) / 1e6 / 0.11, abs=1e-3) and not today["used_up"]
+    budget.settle(budget.reserve(0.04), 0.04, 0.044)
+    with budget.background(), pytest.raises(budget.BudgetReached, match="00:00 UTC"):  # reading books may use 40% of the day
+        budget.reserve(0.001)
+    budget.settle(budget.reserve(0.06), 0.06, 0.0659)
+    n = len(Service.seen)
+    with pytest.raises(budget.BudgetReached, match="today's allowance.*00:00 UTC"):
+        ask()
+    assert len(Service.seen) == n  # nothing was sent
+    with engine.begin() as c:  # and the refused call isn't left on the month's bill
+        assert c.execute(text("SELECT max(reserved) FROM ai_spend")).scalar() == pytest.approx(0, abs=1e-12)
+    monkeypatch.setattr(budget, "day", lambda: "2031-01-02")
+    budget.reserve(0.05)
+
+
+@pytest.mark.parametrize("says", [{"errors": [{"code": 4006, "message": "secret"}]}, {"error": {"code": "3036", "message": "secret"}},
+                                  {"message": "4006: you have used up your daily free allocation of 10,000 neurons"}])
+def test_the_companys_own_daily_allowance_is_explained(cloudflare, says):
+    Service.script = [(429, says)]
+    with pytest.raises(budget.BudgetReached, match="paused.*00:00 UTC") as e:
+        ask()
+    assert "secret" not in str(e.value) and len(Service.seen) == 1
+    p = HostedProvider()
+    assert "00:00 UTC" in asyncio.run(p.health())["error"]
+    ask()  # it answers again: the notice goes
+    assert asyncio.run(p.health())["ok"]
+
+
+def test_a_wrong_key_or_account_is_noticed_before_a_review(client, cloudflare, admin_h, monkeypatch):
+    m = client.get("/api/admin/models", headers=admin_h).json()
+    assert m["health"]["ok"] and m["catalog"][0]["installed"] and m["health"]["budget"]["today"]["share_used"] == 0
+    assert client.get("/api/live").json()["ai"] == {"hosted": True, "by": "Cloudflare"}
+    Service.script = [403]
+    assert "refused MARGIN's key or the account ID" in asyncio.run(HostedProvider().health())["error"]
+    monkeypatch.setattr(cloudflare, "cloudflare_account_id", "")
+    assert "MARGIN_CLOUDFLARE_ACCOUNT_ID" in asyncio.run(HostedProvider().health())["error"]
+    n = len(Service.seen)
+    for call in (ask, lambda: embed_hosted(["a"])):
+        with pytest.raises(LLMUnavailable):
+            call()
+    assert len(Service.seen) == n
+
+
+def test_the_service_fills_in_what_is_not_set():
+    s = Settings(hosted_api_key="k", cloudflare_account_id=" https://dash.cloudflare.com/0123456789ABCDEF0123456789abcdef/ai/workers-ai ")
+    assert s.hosted_base == "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1" and not s.hosted_problem
+    assert (s.hosted_name, s.hosted_price_out, s.ai_daily_budget_usd) == ("Cloudflare", 0.30, 0.11)
+    assert Settings(hosted_api_key="k", cloudflare_account_id="my account").hosted_problem.startswith("Cloudflare's account ID is missing")
+    d = Settings(hosted_service="deepinfra", hosted_price_in=0.09)
+    assert (d.hosted_name, d.hosted_price_in, d.ai_daily_budget_usd, d.hosted_extra) == ("DeepInfra", 0.09, 0.0, {})
+    own = Settings(hosted_url="https://ai.example.org/v1", hosted_model="m", hosted_api_key="k")
+    assert (own.hosted_name, own.ai_daily_budget_usd, own.hosted_extra, own.hosted_problem) == ("ai.example.org", 0.0, {}, "")
+    assert "doesn't know" in Settings(hosted_service="typo", hosted_api_key="k").hosted_problem
+
+
+def test_long_texts_are_sent_in_smaller_groups(cloudflare):
+    n = 5
+    assert len(embed_hosted(["x" * 40_000] * n)) == n and [len(b["input"]) for _, _, b in Service.seen] == [2, 2, 1]
+
+
 def test_a_local_installation_never_uses_the_hosted_model(client):
     s = get_settings()
     assert s.llm_provider == "ollama" and s.embedder == ("ollama", "nomic-embed-text")
@@ -193,7 +310,6 @@ def test_a_note_that_repeats_a_book_is_dropped():
     ("postgresql://margin:pw@db:5432/margin", "", ""), ("sqlite:///data/margin.db", "", ""),
     ("postgresql://u:pw@supabase.com.example.org/x", "", "")])
 def test_a_hosted_database_is_named_and_kept_apart(monkeypatch, url, schema, storage):
-    from app.config import Settings
     monkeypatch.delenv("MARGIN_DATABASE_SCHEMA", raising=False)  # set when the suite itself runs in its own schema
     s = Settings(database_url=url)
     assert (s.schema, s.storage_name) == (schema, storage)
@@ -206,7 +322,6 @@ POOLER = "postgresql://postgres.abc:{}@aws-0-eu-central-1.pooler.supabase.com:54
 def test_the_password_can_be_given_on_its_own(url):
     """Pasted as Supabase hands it out: nobody has to edit an address, and no character in a password can break it."""
     from sqlalchemy.engine import make_url
-    from app.config import Settings
     s = Settings(database_url=url, database_password=" a@b#c/d:e% \n")
     u = make_url(s.database_url)
     assert (u.username, u.password, u.host, u.port) == ("postgres.abc", "a@b#c/d:e%", "aws-0-eu-central-1.pooler.supabase.com", 5432)
@@ -218,7 +333,6 @@ def test_the_password_can_be_given_on_its_own(url):
     ("postgresql://postgres:secretpw@db.abc.supabase.co:5432/postgres", "direct address"), ("not an address", "isn't a database address"),
     ("postgresql://u:secretpw@127.0.0.1:1/x", "could not be reached")])
 def test_a_wrong_address_is_explained_without_repeating_it(monkeypatch, capsys, url, says):
-    from app.config import Settings
     from app.services import database_ready
     monkeypatch.setattr(database_ready, "get_settings", lambda: Settings(database_url=url))
     assert database_ready.main(tries=2, pause=0) == 1
@@ -228,7 +342,6 @@ def test_a_wrong_address_is_explained_without_repeating_it(monkeypatch, capsys, 
 
 def test_a_refused_password_is_tried_only_once(monkeypatch, capsys):
     from sqlalchemy.exc import OperationalError
-    from app.config import Settings
     from app.services import database_ready
     tried = []
 

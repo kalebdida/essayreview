@@ -1,12 +1,30 @@
 """Central configuration. All values can be overridden by environment variables or backend/.env."""
+import re
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Companies MARGIN knows the settings of (MARGIN_HOSTED_SERVICE). Prices are in dollars per million tokens.
+HOSTED_SERVICES = {
+    # Free up to 10,000 "neurons" a day, which are worth $0.11 at its own prices; after that it refuses until 00:00 UTC. No bank card.
+    # The model thinks before it answers unless told not to, which would use up the day's allowance several times faster.
+    "cloudflare": {
+        "hosted_name": "Cloudflare", "hosted_url": "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1",
+        "hosted_model": "@cf/google/gemma-4-26b-a4b-it", "hosted_embedding_model": "@cf/baai/bge-m3",
+        "hosted_price_in": 0.10, "hosted_price_out": 0.30, "hosted_price_embed": 0.012, "ai_daily_budget_usd": 0.11,
+        "hosted_extra": {"chat_template_kwargs": {"enable_thinking": False}},
+    },
+    "deepinfra": {
+        "hosted_name": "DeepInfra", "hosted_url": "https://api.deepinfra.com/v1/openai",
+        "hosted_model": "google/gemma-4-26B-A4B-it", "hosted_embedding_model": "BAAI/bge-m3",
+        "hosted_price_in": 0.07, "hosted_price_out": 0.34, "hosted_price_embed": 0.01,
+    },
+}
 
 
 class Settings(BaseSettings):
@@ -39,20 +57,24 @@ class Settings(BaseSettings):
     # How long Ollama keeps a model in memory after a request. Reloading costs 10-60 s on CPU.
     llm_keep_alive: str = "30m"
 
-    # Hosted model: any OpenAI-compatible service. Used only with MARGIN_LLM_PROVIDER=hosted.
-    hosted_url: str = "https://api.deepinfra.com/v1/openai"
-    hosted_name: str = "DeepInfra"
+    # Hosted model. Used only with MARGIN_LLM_PROVIDER=hosted. "cloudflare" and "deepinfra" fill in what isn't set below;
+    # any other OpenAI-compatible service works too when its address, model, name and prices are given.
+    hosted_service: str = "cloudflare"
     hosted_api_key: str = ""
-    hosted_model: str = "google/gemma-4-26B-A4B-it"
-    hosted_embedding_model: str = "BAAI/bge-m3"
+    cloudflare_account_id: str = ""  # takes the place of {account} in the address
+    hosted_url: str = ""
+    hosted_name: str = ""
+    hosted_model: str = ""
+    hosted_embedding_model: str = ""
     hosted_extra: dict = {}  # extra fields for every request, as JSON
     hosted_timeout_seconds: int = 120  # longest silence, not the longest review
     hosted_concurrency: int = 8  # reviews at the same time, unless an administrator sets a number
     # Dollars per million tokens. The company's listed price is used when it is higher.
-    hosted_price_in: float = 0.07
-    hosted_price_out: float = 0.34
-    hosted_price_embed: float = 0.01
+    hosted_price_in: float = 0.10
+    hosted_price_out: float = 0.40
+    hosted_price_embed: float = 0.02
     ai_monthly_budget_usd: float = 5.0  # hard stop: a call that could pass this isn't made
+    ai_daily_budget_usd: float = 0.0  # the same for one day (UTC); 0 = none
 
     # Embeddings
     embedding_provider: str = "auto"  # auto (follows llm_provider) | ollama | hosted | sentence-transformers
@@ -94,6 +116,39 @@ class Settings(BaseSettings):
         """These are pasted into a form. A stray space, line break or pair of quotes around them isn't part of the value."""
         v = v.strip() if isinstance(v, str) else v
         return v[1:-1].strip() if isinstance(v, str) and len(v) > 1 and v[0] == v[-1] and v[0] in "\"'" else v
+
+    @field_validator("cloudflare_account_id", mode="before")
+    @classmethod
+    def _account(cls, v):
+        """32 letters and digits. It is also part of every address in Cloudflare's dashboard, so a pasted link works as well."""
+        found = re.search(r"(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])", str(v or "").lower())
+        return found.group() if found else ""
+
+    @model_validator(mode="after")
+    def _service(self):
+        given = set(self.model_fields_set)
+        if "hosted_url" in given and "hosted_service" not in given:  # an address of its own: nothing is known about that company
+            self.hosted_service = "other"
+        for k, v in HOSTED_SERVICES.get(self.hosted_service, {}).items():
+            if k not in given:
+                setattr(self, k, v)
+        self.hosted_name = self.hosted_name or urlparse(self.hosted_url).hostname or self.hosted_service
+        return self
+
+    @property
+    def hosted_base(self) -> str:
+        return self.hosted_url.replace("{account}", self.cloudflare_account_id).rstrip("/")
+
+    @property
+    def hosted_problem(self) -> str:
+        """What still has to be set before the hosted model can be used. Empty when nothing is missing."""
+        if not self.hosted_api_key:
+            return f"No key is set for {self.hosted_name} (MARGIN_HOSTED_API_KEY)."
+        if "{account}" in self.hosted_url and not self.cloudflare_account_id:
+            return "Cloudflare's account ID is missing (MARGIN_CLOUDFLARE_ACCOUNT_ID). It is 32 letters and digits."
+        if not (self.hosted_url and self.hosted_model):
+            return f"MARGIN doesn't know the service '{self.hosted_service}'. Set MARGIN_HOSTED_URL and MARGIN_HOSTED_MODEL."
+        return ""
 
     @model_validator(mode="after")
     def _password(self):

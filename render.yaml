@@ -1,4 +1,4 @@
-# MARGIN AI on Render, with the database on Supabase and the language model on DeepInfra. See docs/DEPLOYMENT.md.
+# MARGIN AI on Render, with the database on Supabase and the language model at Cloudflare. See docs/DEPLOYMENT.md.
 services:
   - type: web
     name: margin-ai
@@ -8,9 +8,12 @@ services:
     healthCheckPath: /api/live
     envVars:
       - { key: MARGIN_LLM_PROVIDER, value: hosted }
-      - { key: MARGIN_HOSTED_API_KEY, sync: false }          # typed in on Render, never stored here
+      - { key: MARGIN_HOSTED_SERVICE, value: cloudflare }
+      - { key: MARGIN_CLOUDFLARE_ACCOUNT_ID, sync: false }   # typed in on Render, never stored here
+      - { key: MARGIN_HOSTED_API_KEY, sync: false }
       - { key: MARGIN_AI_MONTHLY_BUDGET_USD, value: "5" }
       - { key: MARGIN_DATABASE_URL, sync: false }
+      - { key: MARGIN_DATABASE_PASSWORD, sync: false }
       - { key: MARGIN_SECRET_KEY, generateValue: true }
       - { key: MARGIN_SETUP_CODE, generateValue: true }
       - { key: MARGIN_CLIENT_IP_HEADER, value: cf-connecting-ip }

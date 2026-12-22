@@ -1,9 +1,11 @@
-"""An open-weight model run by a hosting company through the OpenAI-compatible API most of them offer (DeepInfra by default).
+"""An open-weight model run by a hosting company through the OpenAI-compatible API most of them offer (Cloudflare by default).
 
 Used only when the owner sets MARGIN_LLM_PROVIDER=hosted: MARGIN never changes from a local model to this one by itself.
-Every call goes through the monthly budget first. Essays are sent to the company for the review and are never logged here."""
+Every call goes through the monthly and daily budget first. Essays are sent to the company for the review and are never logged here."""
 import asyncio
 import json
+import logging
+import re
 import time
 
 import httpx
@@ -12,8 +14,18 @@ from ..config import get_settings
 from . import budget
 from .base import LLMResult, LLMUnavailable
 
-RETRY_WAITS = (1.0, 3.0)  # a busy or restarting service, before any text has arrived
+log = logging.getLogger("margin.hosted")
+RETRY_WAITS = (1.0, 3.0, 8.0)  # a busy or restarting service, before any text has arrived
 TEXT_EVERY = 0.35  # seconds between previews; each one is checked in full, which costs processor time
+EMBED_CHARS = 90_000  # per request; Cloudflare takes at most 60,000 tokens at once
+# How to ask for an answer that follows a JSON schema, best first. A service that refuses one way is asked the next way, and that is remembered.
+WAYS = ("stream", "whole", "words")  # schema + streaming, schema without streaming, the schema written into the instructions
+
+_allowance_used_on = ""  # the day (UTC) on which the service last said its own allowance is used up
+
+
+class _NotLikeThis(LLMUnavailable):
+    """The service refuses the form of the request, not what is in it."""
 
 
 def _tokens(chars: int) -> int:
@@ -22,13 +34,25 @@ def _tokens(chars: int) -> int:
 
 def _refusal(status: int, body: str) -> LLMUnavailable | None:
     """What went wrong, in words a student can read; None if trying again may help. The company's own text goes to nobody: it can quote the request."""
+    global _allowance_used_on
+    codes = set(re.findall(r'"(?:internal)?_?code"\s*:\s*"?(\d+)', body, re.I))
+    if status == 429 and (codes & {"3036", "4006"} or "free allocation" in body.lower()):  # Cloudflare's daily allowance
+        _allowance_used_on = budget.day()
+        return budget.BudgetReached(budget.paused_message(today=True))
+    if "5035" in codes:
+        return LLMUnavailable("The AI service no longer offers this model on its free plan. The administrator needs to choose another one.")
     if status in (401, 403):
         return LLMUnavailable("The AI service refused MARGIN's key. The administrator needs to check it.")
     if status == 402 or "balance" in body.lower():
         return LLMUnavailable("Reviews are paused: MARGIN's account with the AI service has run out of credit.")
-    if status == 429 or status >= 500:
+    if status in (408, 429) or status >= 500:
         return None
-    return LLMUnavailable(f"The AI service could not handle this request (error {status}). Please try again later.")
+    return _NotLikeThis(f"The AI service could not handle this request (error {status}). Please try again later.")
+
+
+def _content(message: dict) -> str:
+    c = message.get("content")
+    return c if isinstance(c, str) else json.dumps(c) if c else ""  # some models hand back the object itself
 
 
 class HostedProvider:
@@ -36,17 +60,24 @@ class HostedProvider:
 
     def __init__(self):
         s = get_settings()
-        self.base_url = s.hosted_url.rstrip("/")
+        self.base_url = s.hosted_base
         self.headers = {"Authorization": f"Bearer {s.hosted_api_key}"}
         self._listed: tuple[float, list[dict]] = (0.0, [])
+        self._way = 0  # index in WAYS: the first one this service hasn't refused
 
     async def _models(self) -> list[dict]:
         at, rows = self._listed
         if not rows or time.monotonic() - at > 600:
-            async with httpx.AsyncClient(timeout=10) as c:
-                r = await c.get(f"{self.base_url}/models", headers=self.headers)
-                r.raise_for_status()
-                rows = r.json()["data"]
+            s = get_settings()
+            async with httpx.AsyncClient(timeout=10, headers=self.headers) as c:
+                if s.hosted_service == "cloudflare":  # its OpenAI-compatible address has no list of models
+                    r = await c.get(f"{self.base_url.removesuffix('/v1')}/models/search", params={"search": s.hosted_model.rpartition("/")[2], "per_page": 50})
+                    r.raise_for_status()
+                    rows = [{"id": m["name"]} for m in r.json()["result"]]
+                else:
+                    r = await c.get(f"{self.base_url}/models")
+                    r.raise_for_status()
+                    rows = r.json()["data"]
             self._listed = (time.monotonic(), rows)
         return rows
 
@@ -60,107 +91,184 @@ class HostedProvider:
     async def health(self) -> dict:
         s = get_settings()
         out = {"ok": False, "label": s.hosted_name, "version": "", "loaded": [], "budget": budget.status()}
-        if not s.hosted_api_key:
-            return out | {"error": f"No key is set for {s.hosted_name} (MARGIN_HOSTED_API_KEY)."}
+        if s.hosted_problem:
+            return out | {"error": s.hosted_problem}
         try:
             models = [m["id"] for m in await self._models()]
+        except httpx.HTTPStatusError as e:
+            code = e.response.status_code
+            if code == 429 or code >= 500:
+                return out | {"error": f"{s.hosted_name} is busy right now (error {code})."}
+            what = "key or the account ID" if s.hosted_service == "cloudflare" else "key"
+            return out | {"error": f"{s.hosted_name} refused MARGIN's {what} (error {code}). The administrator needs to check it."}
         except Exception as e:  # noqa: BLE001
             return out | {"error": f"{s.hosted_name} can't be reached right now ({type(e).__name__})."}
+        today = out["budget"]["today"]
         if out["budget"]["used_up"]:
             return out | {"models": models, "error": budget.paused_message()}
+        if (today and today["used_up"]) or _allowance_used_on == budget.day():
+            return out | {"models": models, "error": budget.paused_message(today=True)}
         return out | {"ok": True, "models": models}
 
     async def list_models(self) -> list[dict]:
-        from .registry import HOSTED_CATALOG
+        from .registry import hosted_catalog
         try:
             have = {m["id"] for m in await self._models()}
         except Exception as e:  # noqa: BLE001
             raise LLMUnavailable(f"The model list can't be read right now ({type(e).__name__}).") from e
-        return [{"name": m["name"], "size": 0, "details": {}} for m in HOSTED_CATALOG if m["name"] in have]
+        return [{"name": m["name"], "size": 0, "details": {}} for m in hosted_catalog() if m["name"] in have]
 
     async def pull(self, model: str) -> dict:
         raise LLMUnavailable("Hosted models don't need downloading.")
 
+    def _body(self, way: str, system: str, user: str, model: str, most: int, temperature: float, schema: dict | None) -> dict:
+        s = get_settings()
+        if schema and way == "words":
+            system += ("\n\nAnswer with one JSON object and nothing else: no introduction, no code fence. It must follow this JSON schema:\n" + json.dumps(schema))
+        body = {"model": model, "temperature": temperature, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                "max_completion_tokens" if s.hosted_service == "cloudflare" else "max_tokens": most, **s.hosted_extra}
+        if schema and way != "words":
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}
+        return body if way == "whole" else body | {"stream": True, "stream_options": {"include_usage": True}}
+
     async def generate(self, system, user, *, model=None, json_schema=None, options=None, cancel_event=None, on_progress=None, on_text=None) -> LLMResult:
         s, opts = get_settings(), options or {}
+        if s.hosted_problem:
+            raise LLMUnavailable("Reviews aren't available yet: the AI service still has to be set up by the administrator.")
         model = model or s.hosted_model
-        most = int(opts.get("num_predict", s.llm_max_output_tokens))
-        body = {"model": model, "stream": True, "stream_options": {"include_usage": True}, "max_tokens": most, "temperature": opts.get("temperature", s.llm_temperature),
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], **s.hosted_extra}
-        if json_schema:
-            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": json_schema}}
+        most, temperature = int(opts.get("num_predict", s.llm_max_output_tokens)), opts.get("temperature", s.llm_temperature)
         p_in, p_out = self.price(model)
         guess_in = _tokens(len(system) + len(user) + len(json.dumps(json_schema or "")))
         held = guess_in * p_in + most * p_out
         booked = await asyncio.to_thread(budget.reserve, held)
         t0 = time.monotonic()
-        parts, usage, why, sent = [], {}, None, False
+        a = _Answer(cancel_event, on_progress, on_text)
         try:
-            for wait in (*RETRY_WAITS, None):
+            for n in range(self._way if json_schema else 0, len(WAYS) if json_schema else 1):
+                body = self._body(WAYS[n], system, user, model, most, temperature, json_schema)
                 try:
-                    async with httpx.AsyncClient(timeout=httpx.Timeout(s.hosted_timeout_seconds, connect=10)) as c:
-                        async with c.stream("POST", f"{self.base_url}/chat/completions", json=body, headers=self.headers) as r:
-                            if r.status_code >= 400:
-                                refused = _refusal(r.status_code, (await r.aread()).decode(errors="ignore"))
-                                if refused:
-                                    raise refused
-                                raise httpx.TransportError(f"status {r.status_code}")
-                            sent = True
-                            first, last_text = None, 0.0
-                            async for line in r.aiter_lines():
-                                if cancel_event is not None and cancel_event.is_set():
-                                    raise asyncio.CancelledError("Review cancelled")
-                                if not line.startswith("data:") or line.strip() == "data: [DONE]":
-                                    continue
-                                chunk = json.loads(line[5:])
-                                usage = chunk.get("usage") or usage
-                                if chunk.get("error"):
-                                    raise httpx.TransportError("the service stopped mid-answer")
-                                for ch in chunk.get("choices") or []:
-                                    why = ch.get("finish_reason") or why
-                                    piece = (ch.get("delta") or {}).get("content") or ""
-                                    if not piece:
-                                        continue
-                                    first = first or time.monotonic()
-                                    parts.append(piece)
-                                    if on_progress is not None and len(parts) % 40 == 0:
-                                        await on_progress(len(parts))
-                                    if on_text is not None and time.monotonic() - last_text >= TEXT_EVERY:
-                                        await on_text("".join(parts))
-                                        last_text = time.monotonic()
-                    break
-                except httpx.TransportError as e:
-                    if parts or wait is None:
-                        raise LLMUnavailable("The AI service is busy or stopped while it was answering. Please try again in a minute.") from e
-                    await asyncio.sleep(wait)
+                    await self._ask(body, a)
+                except _NotLikeThis:
+                    if not json_schema or n + 1 == len(WAYS):
+                        raise
+                    log.warning("the AI service refused a request sent as '%s'; asking as '%s'", WAYS[n], WAYS[n + 1])
+                    continue
+                if json_schema:
+                    self._way = n
+                break
         finally:
-            text = "".join(parts)
-            i, o = usage.get("prompt_tokens") or (guess_in if sent else 0), usage.get("completion_tokens") or (_tokens(len(text)) if text else 0)
-            cost = max(float(usage.get("estimated_cost") or 0), i * p_in + o * p_out)
+            i, o = a.usage.get("prompt_tokens") or (guess_in if a.sent else 0), a.usage.get("completion_tokens") or (_tokens(len(a.text)) if a.text else 0)
+            cost = max(float(a.usage.get("estimated_cost") or 0), i * p_in + o * p_out)
             await asyncio.shield(asyncio.to_thread(budget.settle, booked, held, cost, i, o))
         done = time.monotonic()
-        raw = {"done_reason": why, "cost_usd": cost}
-        if first:
-            raw |= {"prompt_eval_duration": (first - t0) * 1e9, "eval_duration": max(1e-3, done - first) * 1e9}
-        return LLMResult(text=text, model=model, prompt_tokens=i, output_tokens=o, duration_ms=int((done - t0) * 1000), raw=raw)
+        raw = {"done_reason": a.why, "cost_usd": cost}
+        if a.first and a.streamed:
+            raw |= {"prompt_eval_duration": (a.first - t0) * 1e9, "eval_duration": max(1e-3, done - a.first) * 1e9}
+        return LLMResult(text=a.text, model=model, prompt_tokens=i, output_tokens=o, duration_ms=int((done - t0) * 1000), raw=raw)
+
+    async def _ask(self, body: dict, a: "_Answer") -> None:
+        global _allowance_used_on
+        for wait in (*RETRY_WAITS, None):
+            try:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(get_settings().hosted_timeout_seconds, connect=10), headers=self.headers) as c:
+                    async with c.stream("POST", f"{self.base_url}/chat/completions", json=body) as r:
+                        if r.status_code >= 400:
+                            refused = _refusal(r.status_code, (await r.aread()).decode(errors="ignore"))
+                            if refused:
+                                raise refused
+                            raise httpx.TransportError(f"status {r.status_code}")
+                        a.sent, _allowance_used_on = True, ""
+                        if not body.get("stream") or "json" in r.headers.get("content-type", ""):  # one whole answer, asked for or not
+                            await a.take_whole(json.loads(await r.aread()))
+                        else:
+                            async for line in r.aiter_lines():
+                                await a.take_line(line)
+                if not a.text and body.get("response_format"):  # accepted, but nothing came back in this form
+                    raise _NotLikeThis("The AI service sent an empty answer. Please try again.")
+                return
+            except httpx.TransportError as e:
+                if a.text or wait is None:
+                    raise LLMUnavailable("The AI service is busy or stopped while it was answering. Please try again in a minute.") from e
+                await asyncio.sleep(wait)
 
     async def embed(self, texts, *, model=None):
         return await asyncio.to_thread(embed_hosted, texts, model)
 
 
+class _Answer:
+    """What has arrived so far, and who wants to hear about it."""
+
+    def __init__(self, cancel_event, on_progress, on_text):
+        self.cancel_event, self.on_progress, self.on_text = cancel_event, on_progress, on_text
+        self.parts, self.usage, self.why = [], {}, None
+        self.sent = self.streamed = False
+        self.first, self.last_text = None, 0.0
+
+    @property
+    def text(self) -> str:
+        return "".join(self.parts)
+
+    def _check_cancelled(self):
+        if self.cancel_event is not None and self.cancel_event.is_set():
+            raise asyncio.CancelledError("Review cancelled")
+
+    async def take_whole(self, answer: dict) -> None:
+        answer = answer.get("result") or answer  # Cloudflare's own form wraps it once more
+        self.usage = answer.get("usage") or {}
+        for ch in (answer.get("choices") or [])[:1]:
+            self.why = ch.get("finish_reason")
+            self.parts.append(_content(ch.get("message") or {}))
+        self._check_cancelled()
+
+    async def take_line(self, line: str) -> None:
+        self._check_cancelled()
+        if not line.startswith("data:") or line.strip() == "data: [DONE]":
+            return
+        chunk = json.loads(line[5:])
+        self.usage = chunk.get("usage") or self.usage
+        if chunk.get("error") or chunk.get("errors"):
+            raise httpx.TransportError("the service stopped mid-answer")
+        for ch in chunk.get("choices") or []:
+            self.why = ch.get("finish_reason") or self.why
+            piece = _content(ch.get("delta") or {})
+            if not piece:
+                continue
+            self.first, self.streamed = self.first or time.monotonic(), True
+            self.parts.append(piece)
+            if self.on_progress is not None and len(self.parts) % 40 == 0:
+                await self.on_progress(len(self.parts))
+            if self.on_text is not None and time.monotonic() - self.last_text >= TEXT_EVERY:
+                text = self.text
+                await self.on_text(text[max(0, text.find("{")):])  # without a code fence, if there is one
+                self.last_text = time.monotonic()
+
+
+def _batches(texts: list[str]):
+    batch, size = [], 0
+    for t in texts:
+        if batch and (len(batch) == 64 or size + len(t) > EMBED_CHARS):
+            yield batch
+            batch, size = [], 0
+        batch.append(t)
+        size += len(t)
+    if batch:
+        yield batch
+
+
 def embed_hosted(texts: list[str], model: str | None = None) -> list[list[float]]:
     """Meaning vectors for library search. Small and cheap (about a cent for twenty books), but still counted."""
     s = get_settings()
+    if s.hosted_problem:
+        raise LLMUnavailable(s.hosted_problem)
     out: list[list[float]] = []
     with httpx.Client(timeout=60, headers={"Authorization": f"Bearer {s.hosted_api_key}"}) as c:
-        for n in range(0, len(texts), 64):
-            batch = texts[n:n + 64]
+        for batch in _batches(texts):
             held = sum(_tokens(len(t)) for t in batch) * s.hosted_price_embed / 1e6
             booked, i = budget.reserve(held), 0
             try:
                 for wait in (*RETRY_WAITS, None):
                     try:
-                        r = c.post(f"{s.hosted_url.rstrip('/')}/embeddings", json={"model": model or s.hosted_embedding_model, "input": batch, "encoding_format": "float"})
+                        r = c.post(f"{s.hosted_base}/embeddings", json={"model": model or s.hosted_embedding_model, "input": batch})
                         if r.status_code >= 400:
                             refused = _refusal(r.status_code, r.text)
                             if refused:
@@ -173,7 +281,10 @@ def embed_hosted(texts: list[str], model: str | None = None) -> list[list[float]
                         time.sleep(wait)
                 d = r.json()
                 i = (d.get("usage") or {}).get("prompt_tokens") or sum(_tokens(len(t)) for t in batch)
-                out += [row["embedding"] for row in sorted(d["data"], key=lambda row: row["index"])]
+                rows = sorted(enumerate(d["data"]), key=lambda nr: nr[1].get("index", nr[0]))
+                if len(rows) != len(batch):
+                    raise LLMUnavailable("The embedding model sent back an incomplete answer.")
+                out += [row["embedding"] for _, row in rows]
             finally:
                 budget.settle(booked, held, i * s.hosted_price_embed / 1e6, i)
     return out

@@ -30,10 +30,24 @@ MODEL_CATALOG = [
      "notes": "Capable; community license with attribution and acceptable-use terms."},
 ]
 # Open-weight models run by a hosting company (MARGIN_LLM_PROVIDER=hosted). Not yet measured on the review suite: see docs/MODELS.md.
-HOSTED_CATALOG = [
-    {"name": "google/gemma-4-26B-A4B-it", "family": "Gemma 4", "params": "26B (4B active)", "license": "Apache-2.0", "approx_ram_gb": 0, "notes": "Hosted default. The bigger sibling of the local default."},
-    {"name": "google/gemma-4-31B-it-turbo", "family": "Gemma 4", "params": "31B", "license": "Apache-2.0", "approx_ram_gb": 0, "notes": "Largest Gemma 4, for almost the same price."},
-]
+_GEMMA26 = {"family": "Gemma 4", "params": "26B (4B active)", "license": "Apache-2.0", "approx_ram_gb": 0, "notes": "Hosted default. The bigger sibling of the local default."}
+HOSTED_CATALOG = {
+    "cloudflare": [_GEMMA26 | {"name": "@cf/google/gemma-4-26b-a4b-it"}],
+    "deepinfra": [
+        _GEMMA26 | {"name": "google/gemma-4-26B-A4B-it"},
+        {"name": "google/gemma-4-31B-it-turbo", "family": "Gemma 4", "params": "31B", "license": "Apache-2.0", "approx_ram_gb": 0, "notes": "Largest Gemma 4, for almost the same price."},
+    ],
+}
+
+
+def hosted_catalog() -> list[dict]:
+    """What the chosen company offers, plus the model set by the owner if it isn't in the list."""
+    s = get_settings()
+    known = HOSTED_CATALOG.get(s.hosted_service, [])
+    own = {"name": s.hosted_model, "family": "", "params": "", "license": "See its model card", "approx_ram_gb": 0, "notes": "Set by the owner. Not evaluated by MARGIN."}
+    return known if s.hosted_model in [m["name"] for m in known] else [own, *known]
+
+
 EMBEDDING_CATALOG = [
     {"name": "nomic-embed-text", "license": "Apache-2.0", "dims": 768, "notes": "Default local embedding model (~275 MB)."},
 ]
@@ -77,7 +91,7 @@ LIGHT_MODES = ["grammar", "proofread"]
 def model_info(name: str) -> dict:
     """Catalog entry for a model; unknown models are treated as full-tier but unverified."""
     base = name if ":" in name else f"{name}:latest"
-    for m in MODEL_CATALOG + HOSTED_CATALOG:
+    for m in MODEL_CATALOG + [m for models in HOSTED_CATALOG.values() for m in models]:
         if m["name"] in (name, base):
             return {"name": name, "tier": m.get("tier", "full"), "verified": "tier" in m, "notes": m["notes"], "light_modes": LIGHT_MODES}
     return {"name": name, "tier": "full", "verified": False, "notes": "Not evaluated by MARGIN.", "light_modes": LIGHT_MODES}
@@ -88,6 +102,7 @@ def active_model(db=None) -> str:
         from ..models import AppSetting
         row = db.get(AppSetting, "llm")
         chosen = row.value.get("model") if row else None
-        if chosen and ("/" in chosen) == get_settings().hosted:  # a choice made for the other kind of provider doesn't apply
+        # A choice made for another company, or for the other kind of provider, doesn't apply.
+        if chosen and (chosen in [m["name"] for m in hosted_catalog()] if get_settings().hosted else "/" not in chosen):
             return chosen
     return get_settings().hosted_model if get_settings().hosted else get_settings().llm_model

@@ -7,6 +7,8 @@ if [ -z "${MARGIN_DATABASE_URL:-}" ]; then
 fi
 if [ "${MARGIN_LLM_PROVIDER:-}" = hosted ] && [ -z "${MARGIN_HOSTED_API_KEY:-}" ]; then
   echo "MARGIN_HOSTED_API_KEY is not set yet: the site works, but reviews can't be written."
+elif [ "${MARGIN_LLM_PROVIDER:-}" = hosted ] && [ "${MARGIN_HOSTED_SERVICE:-cloudflare}" = cloudflare ] && [ -z "${MARGIN_HOSTED_URL:-}${MARGIN_CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+  echo "MARGIN_CLOUDFLARE_ACCOUNT_ID is not set yet: the site works, but reviews can't be written."
 fi
 # Updating the tables signs nothing, so it may run before there is a signing key ("setup"). The website itself still refuses to start without one.
 MARGIN_ENV=setup python -m app.services.database_ready

@@ -38,7 +38,7 @@ export default function Knowledge() {
   return (
     <AppShell admin>
       <PageHeader eyebrow="Administration" title="Knowledge base" actions={<Button variant="outline" onClick={async () => { await api("/knowledge/reindex", { method: "POST" }); reload(); }}><RefreshCw size={14} /> Re-index all</Button>}>
-        Upload writing guides, articles and excerpts you have the right to use. Text is extracted, chunked, embedded locally and indexed automatically.
+        Upload writing guides, articles and excerpts you have the right to use. Text is extracted, split into passages and indexed automatically.
       </PageHeader>
       <Card className="mb-10 p-6">
         <div className="mb-5 flex gap-1 text-sm">{(["file", "url"] as const).map((k) => <button key={k} onClick={() => setMode(k)} className={cn("rounded-full px-4 py-1.5", mode === k ? "bg-hi text-paper" : "hover:bg-paper-2")}>{k === "file" ? "Upload file" : "Article URL"}</button>)}</div>

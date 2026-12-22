@@ -769,7 +769,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
                 if progress:
                     await progress("The model's output didn't pass checks; retrying once")
     else:
-        raise ReviewError("The local model didn't produce a valid report after two attempts (" + _describe_error(last_err) +
+        raise ReviewError("The model didn't produce a valid report after two attempts (" + _describe_error(last_err) +
                           "). Nothing was saved as a result and this review isn't counted against your quota. Your essay is unchanged; you can run the review again.")
     timings["llm_calls"] = calls
     t = time.perf_counter()

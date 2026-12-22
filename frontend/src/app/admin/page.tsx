@@ -4,16 +4,18 @@ import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Badge, Card, PageHeader, Spinner, Stat } from "@/components/ui";
 
-/** What the hosted model has cost this month, against the hard limit. */
-function Budget({ b }: { b: { spent_usd: number; limit_usd: number; calls: number } }) {
-  const share = Math.min(1, b.spent_usd / Math.max(b.limit_usd, 0.01));
+type Spent = { spent_usd: number; limit_usd: number; calls: number; today: { share_used: number; calls: number } | null };
+
+/** What the hosted model has used, against the limit that comes first: today's free allowance, or this month's amount. */
+function Budget({ b }: { b: Spent }) {
+  const share = b.today ? b.today.share_used : Math.min(1, b.spent_usd / Math.max(b.limit_usd, 0.01));
   return (
     <div className="mt-3">
-      <p className="flex justify-between"><span>${b.spent_usd.toFixed(2)} of ${b.limit_usd.toFixed(2)} this month</span><span className="text-ink-3">{b.calls.toLocaleString()} calls</span></p>
-      <div role="meter" aria-label="Share of this month's AI budget used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} className="mt-1.5 h-2 overflow-hidden rounded-sm bg-paper-2">
+      <p className="flex justify-between"><span>{b.today ? `${Math.round(share * 100)}% of today's allowance` : `$${b.spent_usd.toFixed(2)} of $${b.limit_usd.toFixed(2)} this month`}</span><span className="text-ink-3">{(b.today ?? b).calls.toLocaleString()} calls</span></p>
+      <div role="meter" aria-label={b.today ? "Share of today's AI allowance used" : "Share of this month's AI budget used"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} className="mt-1.5 h-2 overflow-hidden rounded-sm bg-paper-2">
         <div className="h-full" style={{ width: `${share * 100}%`, background: share > 0.85 ? "#ff6fae" : "#5fe8b5" }} />
       </div>
-      <p className="mt-1.5 text-xs text-ink-3">At the limit, reviews pause until next month. Nothing more is charged.</p>
+      <p className="mt-1.5 text-xs text-ink-3">{b.today ? "At the limit, reviews pause until 00:00 UTC." : "At the limit, reviews pause until next month."} Nothing more is sent.</p>
     </div>
   );
 }

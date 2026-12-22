@@ -7,11 +7,18 @@ export const dynamic = "force-dynamic"; // the contact address is set on the ser
 
 const H = ({ children, id }: { children: React.ReactNode; id?: string }) => <h2 id={id} className="mt-10 scroll-mt-8 font-display text-2xl font-bold">{children}</h2>;
 
+// What each company says about the text it is sent. Checked on December 22, 2026; the names match HOSTED_SERVICES in the backend.
+const SAYS: Record<string, { name: string; says: string; page: string; link: string }> = {
+  cloudflare: { name: "Cloudflare", says: "keeps the text only as long as it takes to answer, apart from what the law requires, and doesn\u2019t use it to train AI models", page: "data usage page", link: "https://developers.cloudflare.com/workers-ai/platform/data-usage/" },
+  deepinfra: { name: "DeepInfra", says: "processes such requests in memory, doesn\u2019t keep them afterwards and doesn\u2019t train on them", page: "data privacy page", link: "https://docs.deepinfra.com/account/data-privacy" },
+};
+
 export default function Privacy() {
   const contact = process.env.MARGIN_CONTACT_EMAIL;
   // The company that keeps the database, if it isn't on this server. Same rule as Settings.storage_name in the backend.
   const storage = process.env.MARGIN_DATABASE_HOST_NAME || (/@[^/]*\.supabase\.(com|co)[:/]/.test(process.env.MARGIN_DATABASE_URL || "") ? "Supabase" : "");
-  const host = process.env.MARGIN_LLM_PROVIDER === "hosted" ? process.env.MARGIN_HOSTED_NAME || "DeepInfra" : null;
+  const service = process.env.MARGIN_LLM_PROVIDER === "hosted" ? process.env.MARGIN_HOSTED_SERVICE || (process.env.MARGIN_HOSTED_URL ? "other" : "cloudflare") : null;
+  const host = service && (process.env.MARGIN_HOSTED_NAME || SAYS[service]?.name || (process.env.MARGIN_HOSTED_URL ? new URL(process.env.MARGIN_HOSTED_URL).hostname : "another company"));
   return (
     <main className="mx-auto max-w-2xl px-6 py-10 text-[15px] leading-relaxed text-ink-2 [&_p]:mt-3 [&_strong]:text-ink">
       <Logo />
@@ -22,7 +29,7 @@ export default function Privacy() {
       <p>Essays, drafts, application notes and reviews are stored in MARGIN&rsquo;s database{storage ? <>, which is kept by <strong>{storage}</strong>, a company that hosts databases</> : host ? "" : <> on the server that runs this site</>}. Other students can&rsquo;t see them, and the administration pages don&rsquo;t show them. As with any website, whoever operates the server and its database could technically reach the data stored there.</p>
       {host ? <>
       <p>Reviews are written by an open-weight language model that runs on the servers of <strong>{host}</strong>, a company that hosts AI models. When you ask for a review, your draft, the essay prompt and any notes you added to the essay are sent there, without your name or email address. (If your essay itself contains your name, that is part of the draft.) Nothing is sent before you press Run.</p>
-      <p>{host === "DeepInfra" ? <>DeepInfra states that it processes such requests in memory, doesn&rsquo;t keep them afterwards and doesn&rsquo;t train on them; see its <a className="font-semibold text-hi underline" href="https://docs.deepinfra.com/account/data-privacy">data privacy page</a>. </> : null}MARGIN itself never uses your essay to train a model, and never uses it in anyone else&rsquo;s review.</p>
+      <p>{service && SAYS[service] ? <>{SAYS[service].name} states that it {SAYS[service].says}; see its <a className="font-semibold text-hi underline" href={SAYS[service].link}>{SAYS[service].page}</a>. </> : null}MARGIN itself never uses your essay to train a model, and never uses it in anyone else&rsquo;s review.</p>
       </> : <p>Reviews are written by an open-weight language model running on MARGIN&rsquo;s own server. <strong>Your essay is not sent to an outside AI company.</strong> It is never used to train a model, and it is never used in anyone else&rsquo;s review. When you open the review panel, the model reads your draft in advance so the review can start sooner; nothing is written or kept unless you ask for the review.</p>}
 
       <H>Your account</H>

@@ -33,7 +33,7 @@ const NAV = [
 ];
 const ADMIN_NAV = [
   ["/admin/supply", "Send files"], ["/admin", "Overview"], ["/admin/knowledge", "Knowledge base"], ["/admin/principles", "Principle Cards"], ["/admin/examples", "Example essays"],
-  ["/admin/academy", "Academy content"], ["/admin/models", "Local AI & models"], ["/admin/users", "Users & quotas"], ["/admin/settings", "Settings & flags"],
+  ["/admin/academy", "Academy content"], ["/admin/models", "AI model"], ["/admin/users", "Users & quotas"], ["/admin/settings", "Settings & flags"],
   ["/admin/quality", "Review quality"], ["/admin/dataset", "Annotation dataset"], ["/admin/errors", "Errors"],
 ];
 

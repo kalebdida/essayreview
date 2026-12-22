@@ -2,7 +2,7 @@
 
 Last updated 2026-12-22. This file records what has been built, how it was checked, and what is still open. Where something has not been tested, it says so. Numbers come from the stored files in `docs/evals/` and `docs/perf/`, or from the runs described here.
 
-**MARGIN is not online yet.** Everything that could be prepared is: the database project (Supabase) and the website service (Render, paused) exist. The beta, with three or four testers, will run on Render's free plan. It waits for the owner to type in the database address and password, the DeepInfra key and a setup word ([DEPLOYMENT.md](DEPLOYMENT.md)).
+**MARGIN is not online yet.** Everything that could be prepared is: the database project (Supabase) and the website service (Render, paused) exist. The beta, with three or four testers, will run on Render's free plan. It waits for the owner to type in the database address and password, the Cloudflare account ID and key, and a setup word ([DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ## Phase 4: fast reviews, the real library, hosted services
 
@@ -12,8 +12,8 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **Notes appear while the review is written**, each checked first | Done | First problem 6 s after pressing Run in the real app with the local model; `tests/test_live_review.py` |
 | **The owner's library**: 7 books, a university worksheet, two research reports and 164 accepted essays | In, word for word: 1,685 searchable passages. **Not yet read into lessons**, except the two research reports | Counted in the database after loading. Kept outside this repository, because the texts are other people's |
 | **No copying from books**: a note that repeats nine words in a row from a source is dropped | Done | `tests/test_hosted.py`, `tests/test_lessons.py` |
-| **Hosted model** (DeepInfra), chosen by a setting, never automatic | Built, **not yet run against the real service** | 12 tests against a stand-in server |
-| **Hard monthly stop** ($5 by default) booked before each call | Done | `tests/test_hosted.py`, including parallel calls at the limit |
+| **Hosted model** (Cloudflare's free plan; DeepInfra also works), chosen by a setting, never automatic | Built, **not yet run against the real services** | `tests/test_hosted.py`, against a stand-in server that answers the way their documentation describes |
+| **Hard stops** ($5 a month, and Cloudflare's free daily allowance) booked before each call | Done | `tests/test_hosted.py`, including parallel calls at the limit and Cloudflare's own refusals |
 | **Supabase**: own schema that its public web API can't read | Built and tested on a local PostgreSQL laid out the same way; the project exists, **the app has not connected to it yet** | Fast suite passes in that layout |
 | **A 512 MB server with a tenth of a processor** | Works with the stand-in model | Starts in 60 s; whole library loads in 33 s; eight reviews at once finish in 30 to 35 s; under 300 MB |
 | **Northflank's free size** (half a processor, 1 GB) | Works in a local container of that size, with the stand-in model. **Not yet run at Northflank** | Starts in 13 s; eight reviews at once finish in about 20 s; 309 MB |
@@ -28,7 +28,7 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 - The container couldn't start without a signing key even when it was meant to make one.
 
 **Not tested in this phase**
-- The real DeepInfra service: speed, quality, and how many reviews $5 buys.
+- The real Cloudflare service: speed, quality, how many reviews a day's allowance gives, and whether notes can appear while they are written.
 - The real Supabase connection, and the whole site on the internet.
 
 ## Phase 3: send files, and get off localhost
@@ -146,8 +146,9 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **183 passed, 1 skipped** | One of them needs a local embedding model and was run on its own. The skipped test needs PostgreSQL |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **183 passed, 1 skipped** | Run in parallel with the other |
+| Backend, fast, SQLite | **193 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **194 passed, 1 skipped** | Run in parallel with the other |
+| Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
 | Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.9 min) | Real local model for one reading and one review, with other work on the same processor |
 
 ## Test results (2026-12-21)

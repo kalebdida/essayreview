@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ..config import get_settings
 from ..llm.base import LLMUnavailable
+from ..llm.budget import BudgetReached
 from ..models import ErrorLog, KnowledgeChunk, KnowledgeSource, SourceFile
 from .chunk import chunk_blocks
 from .embed import embed_sync
@@ -77,9 +78,9 @@ def process_source(db, src: KnowledgeSource) -> None:
         _set(db, src, status=status, progress=100, stage="Indexed" + (" (incomplete extraction; see warnings)" if status == "partial" else ""),
              embedding_model=get_settings().embedder[1], processed_at=datetime.now(timezone.utc), read_pos=0,
              warnings=warn + ([f"Extracted {ex.char_count:,} characters ({raw_chars - ex.char_count:,} removed as artifacts)."] if raw_chars else []))
-    except LLMUnavailable:  # the embedding model is restarting or missing: keep the file queued
+    except LLMUnavailable as e:  # the embedding model is restarting or missing, or its allowance is used up: keep the file queued
         db.rollback()
-        _set(db, src, status="pending", progress=0, stage="Waiting for the language model to start")
+        _set(db, src, status="pending", progress=0, stage="Waiting for the next AI allowance" if isinstance(e, BudgetReached) else "Waiting for the language model to start")
         raise
     except Exception as e:  # noqa: BLE001
         db.rollback()

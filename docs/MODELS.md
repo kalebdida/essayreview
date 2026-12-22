@@ -3,12 +3,19 @@
 MARGIN has two ways to run a model (`backend/app/llm`), chosen by `MARGIN_LLM_PROVIDER`:
 
 - `ollama` (the default): a model on your own machine or server. Drafts stay there.
-- `hosted`: an open model run by a company with an OpenAI-compatible service (DeepInfra unless you change the address), with a hard monthly stop. Drafts are sent there to be reviewed, and the site says so.
+- `hosted`: an open model run by a company with an OpenAI-compatible service (Cloudflare unless you choose another), with hard daily and monthly stops. Drafts are sent there to be reviewed, and the site says so.
 
-**Neither ever switches to the other.** If the chosen one is unavailable, or the month's amount is used up, reviews stop with a clear message.
+**Neither ever switches to the other.** If the chosen one is unavailable, or its amount for the day or the month is used up, reviews stop with a clear message.
 
-## Hosted: `google/gemma-4-26B-A4B-it` (Apache-2.0)
-Settings: `MARGIN_HOSTED_API_KEY`, `MARGIN_AI_MONTHLY_BUDGET_USD` (5), and if you want another service or model `MARGIN_HOSTED_URL`, `MARGIN_HOSTED_NAME`, `MARGIN_HOSTED_MODEL`, `MARGIN_HOSTED_EMBEDDING_MODEL`, `MARGIN_HOSTED_PRICE_IN`, `MARGIN_HOSTED_PRICE_OUT` (US dollars per million tokens). Setup: [DEPLOYMENT.md](DEPLOYMENT.md).
+## Hosted: Gemma 4 26B A4B (Apache-2.0)
+| `MARGIN_HOSTED_SERVICE` | Also set | Model | Price per million tokens in / out |
+|---|---|---|---|
+| `cloudflare` (default) | `MARGIN_CLOUDFLARE_ACCOUNT_ID`, `MARGIN_HOSTED_API_KEY` | `@cf/google/gemma-4-26b-a4b-it` | $0.10 / $0.30, the first $0.11 a day free; without a paid plan it stops there |
+| `deepinfra` | `MARGIN_HOSTED_API_KEY` | `google/gemma-4-26B-A4B-it` | $0.07 / $0.34, always billed |
+
+The model can "think" before it answers. MARGIN turns that off at Cloudflare, where it is on by default and would use up the day's allowance several times faster.
+
+Limits: `MARGIN_AI_MONTHLY_BUDGET_USD` (5) and `MARGIN_AI_DAILY_BUDGET_USD`. For another service or model: `MARGIN_HOSTED_URL`, `MARGIN_HOSTED_NAME`, `MARGIN_HOSTED_MODEL`, `MARGIN_HOSTED_EMBEDDING_MODEL`, `MARGIN_HOSTED_PRICE_IN`, `MARGIN_HOSTED_PRICE_OUT` (US dollars per million tokens). Setup: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 A hosted review reads up to 10 full passages and 12 lessons from the library, against 2 short passages and 5 lessons on a CPU, where reading more would add minutes. Eight reviews run at the same time.
 

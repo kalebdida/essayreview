@@ -19,7 +19,9 @@ from ..models import ErrorLog, ExampleEssay, KnowledgeSource, Review
 log = logging.getLogger("margin.worker")
 IDLE_SECONDS = 5
 WAITING = "Waiting for the language model to start"
+PAUSED = "Paused: the share of the AI allowance for reading is used up for now. The rest is kept for students' reviews. Reading goes on by itself."
 RETRY_SECONDS = 20  # when the model server can't be reached
+BUDGET_SECONDS = 600  # when the day's or the month's amount is used up
 _wake = threading.Event()
 _stop = threading.Event()
 reviews_first = threading.Event()  # set by the review queue; a model call in progress here is abandoned and retried later
@@ -71,7 +73,7 @@ def _model_step(db, row, fn, status_col, note_col, where) -> bool:
         return False
     except LLMUnavailable as e:  # model not running or not installed: keep the work queued (/admin/models shows the technical reason)
         db.rollback()
-        setattr(row, note_col, "Paused: this month's budget for reading is used up. The rest is kept for students' reviews." if isinstance(e, BudgetReached) else WAITING)
+        setattr(row, note_col, PAUSED if isinstance(e, BudgetReached) else WAITING)
         db.commit()
         raise
     except Exception as e:  # noqa: BLE001
@@ -93,8 +95,8 @@ def _loop():
             db = SessionLocal()
             try:
                 did = step(db)
-            except LLMUnavailable:
-                wait = RETRY_SECONDS
+            except LLMUnavailable as e:
+                wait = BUDGET_SECONDS if isinstance(e, BudgetReached) else RETRY_SECONDS
             finally:
                 db.close()
         except Exception:  # noqa: BLE001  e.g. the database restarting: try again shortly

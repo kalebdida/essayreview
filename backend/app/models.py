@@ -311,7 +311,7 @@ class AppSetting(Base):
 class AiSpend(Base):
     """What the hosted model has cost. `reserved` is the most that calls under way could still add (see llm/budget.py)."""
     __tablename__ = "ai_spend"
-    month: Mapped[str] = mapped_column(String(7), primary_key=True)  # "2027-01", UTC
+    period: Mapped[str] = mapped_column(String(10), primary_key=True)  # a month "2027-01" or a day "2027-01-31", UTC
     usd: Mapped[float] = mapped_column(Float, default=0.0)
     reserved: Mapped[float] = mapped_column(Float, default=0.0)
     calls: Mapped[int] = mapped_column(default=0)
