@@ -96,30 +96,29 @@ def search(db, query: str, k: int = 6, include_private: bool = False, semantic: 
     return out
 
 
-def principles_for(db, categories: list[str], query: str, k: int = 4) -> list[dict]:
-    cards = list(db.scalars(select(PrincipleCard).where(PrincipleCard.status == "approved")))
-    if not cards:
-        return []
-    ranked = bm25(query + " " + " ".join(categories), [(c.id, f"{c.name} {c.category} {c.description} {c.problem}") for c in cards], k * 2)
+def principles_for(db, queries: list[str], categories: list[str], k: int = 5, skip: str = "") -> list[dict]:
+    """The best lesson for each query in turn, most specific query first, then second-best ones until there are `k`."""
+    cards = list(db.scalars(select(PrincipleCard).where(PrincipleCard.status == "approved", PrincipleCard.category != skip).order_by(PrincipleCard.id)))
     byid = {c.id: c for c in cards}
-    chosen = [byid[i] for i, _ in ranked]
-    for c in cards:
-        if c.category in categories and c not in chosen:
-            chosen.append(c)
+    docs = [(c.id, f"{c.name} {c.category.replace('_', ' ')} {c.description} {c.problem}") for c in cards]
+    ranked = [[i for i, _ in bm25(q, docs, k)] for q in queries]
+    chosen = list(dict.fromkeys(r[n] for n in range(k) for r in ranked if n < len(r)))
+    chosen += [c.id for c in cards if c.category in categories and c.id not in chosen]
     return [{"id": f"C{c.id}", "card_id": c.id, "name": c.name, "category": c.category, "guidance": c.guidance or c.description,
-             "source_label": c.source_label, "source_ref": c.source_ref, "confidence": c.confidence, "kind": "principle"} for c in chosen[:k]]
+             "source_label": c.source_label, "source_ref": c.source_ref, "confidence": c.confidence, "kind": "principle"} for c in (byid[i] for i in chosen[:k])]
 
 
 def make_review_retriever(db):
-    from ..analysis.modes import MODES
+    from ..analysis.modes import ESSAY_TOPICS, MODES
+    from ..analysis.signals import signals
 
     async def retrieve(mode, essay, text):
         import asyncio
         m = MODES[mode]
-        # Focused query: mode topic + category + the essay's opening/closing (topic signal) — not the whole essay.
-        opening = " ".join(text.split()[:40])
-        q = f"{m['query']} {essay.category.replace('_', ' ')} {opening}"
-        refs = await asyncio.to_thread(search, db, q, 4, craft_only=True)
-        principles = await asyncio.to_thread(principles_for, db, m["dims"], m["query"], 4)
+        # What this draft seems to need first, then its kind of essay, then the lens. Never the essay's own words: they find passages on the same subject, not advice.
+        topics = signals(text, essay.category) + ([ESSAY_TOPICS[essay.category]] if essay.category in ESSAY_TOPICS else []) + [m["query"]]
+        refs = await asyncio.to_thread(search, db, " ".join(topics[:3]), 2, craft_only=True)
+        principles = await asyncio.to_thread(principles_for, db, topics, m["dims"], 5,
+                                             "" if essay.category in ("why_college", "scholarship", "other") else "institutional_fit")
         return refs, principles
     return retrieve

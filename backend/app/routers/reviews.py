@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..analysis.modes import MODES, SCORE_RUBRIC
+from ..analysis.signals import glance
 from ..analysis.text_stats import html_to_text, word_count
 from ..db import get_db
 from ..deps import get_current_user
@@ -39,6 +40,7 @@ def review_out(db, r: Review) -> dict:
     if r.version_id:
         v = db.get(EssayVersion, r.version_id)
         d["reviewed_text"] = v.content_text if v else ""
+        d["glance"] = glance(d["reviewed_text"])
     d["suggestions"] = [suggestion_out(s) for s in db.scalars(select(Suggestion).where(Suggestion.review_id == r.id).order_by(Suggestion.start))]
     # hide excerpts of reference-only sources from students
     if d["sources"]:

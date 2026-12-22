@@ -8,6 +8,8 @@ for i in $(seq 1 30); do
   echo "Waiting for the database ($i/30)"; sleep 2
 done
 # One API process on purpose: the review queue and the reading worker live inside it.
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log &
+# The private ranges are Docker's own network: without them every visitor would seem to come from the web server's address and share one request limit.
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log \
+  --forwarded-allow-ips "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16" &
 (cd /app/web && HOSTNAME=0.0.0.0 exec node server.js) &
 wait -n

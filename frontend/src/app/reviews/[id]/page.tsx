@@ -294,6 +294,33 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
 const SECTIONS = [["issues", "Issues"], ["lines", "Line notes"], ["fixes", "Fixes"], ["plan", "Revision plan"], ["strengths", "Strengths"], ["scores", "Scores"], ["analysis", "Analysis"], ["prompt", "Prompt"], ["sources", "Sources"]] as const;
 
 /* ---------- live view: verified notes arrive while the rest is still being written ---------- */
+type GlanceData = { paragraphs: { first: string; sentences: number; thinking: number; words: number }[]; sentences: number; thinking: number; you: number; others: number };
+
+/** Measured the moment a review starts, without the model: the essay as a skimming reader meets it. */
+function Glance({ g }: { g: GlanceData }) {
+  const ps = g.paragraphs;
+  const at = ps.flatMap((p, i) => (p.thinking ? [i] : []));
+  const where = !at.length ? "" : at.length === 1 ? (at[0] === ps.length - 1 && ps.length > 1 ? ", all in the last paragraph" : `, all in paragraph ${at[0] + 1}`) : ` across ${at.length} of ${ps.length} paragraphs`;
+  return (
+    <div className="rounded-3xl border border-rule/70 bg-card/60 p-5 md:p-6">
+      <h2 className="font-display text-xl font-bold tracking-[-.01em]">If someone only skims</h2>
+      <p className="mt-1 text-sm text-ink-3">The first sentence of each paragraph. Do these lines alone tell your story?</p>
+      <ol className="mt-4 space-y-3.5">
+        {ps.map((p, i) => (
+          <motion.li key={i} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.12 + i * 0.09, type: "spring", stiffness: 260, damping: 28 }}>
+            <p className="font-serif text-[15.5px] leading-relaxed text-ink">{p.first}</p>
+            <div className="mt-1.5 flex gap-[3px]" role="img" aria-label={`Paragraph ${i + 1}: ${p.thinking} of ${p.sentences} sentences show your thinking`}>
+              {Array.from({ length: Math.min(p.sentences, 24) }, (_, k) => (
+                <motion.span key={k} className={cn("h-1.5 max-w-8 flex-1 rounded-sm", k < p.thinking ? "bg-hi" : "bg-rule")} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ originX: 0 }} transition={{ delay: 0.25 + i * 0.09 + k * 0.03 }} />))}
+            </div>
+          </motion.li>))}
+      </ol>
+      <p className="mt-5 text-sm leading-relaxed text-ink-2">
+        <span className="font-semibold text-hi">Your own thinking</span> shows in {g.thinking} of {g.sentences} sentences{where}. {g.others > g.you ? "More sentences follow someone else than follow you. " : ""}
+        <span className="text-ink-3">This is a quick count of phrases like “I wondered” or “I used to”, so trust your own reading over it.</span></p>
+    </div>);
+}
+
 function LiveReview({ r }: { r: any }) {
   const [active, setActive] = React.useState<string | null>(null);
   // Keyed by passage, because the order of notes can change as more arrive.
@@ -336,7 +363,8 @@ function LiveReview({ r }: { r: any }) {
                   <NoteCard n={n} active={active === n.id} onLocate={() => show(n.id, "span")} onAct={() => {}} busy writing={n.id === lastIssue} />
                 </motion.div>))}
             </AnimatePresence>
-            {!notes.length && <div className="space-y-3"><div className="skeleton h-28 rounded-2xl" /><div className="skeleton h-28 rounded-2xl" /></div>}
+            {!notes.length && <div className="skeleton h-28 rounded-2xl" />}
+            {r.glance?.paragraphs.length > 1 && <motion.div layout><Glance g={r.glance} /></motion.div>}
           </section>
         </div>
       </div>
@@ -450,6 +478,16 @@ export default function ReviewReport() {
               className="mt-5 max-w-3xl font-serif text-[1.15rem] leading-[1.6] text-ink sm:text-[1.4rem] md:text-[1.65rem]">{res.verdict}</motion.p>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-2">
               <span className="font-semibold text-ink">Before you submit: </span>{res.readiness.explanation}</motion.p>
+            {res.remembered?.length > 0 && (
+              <div className="mt-7 max-w-3xl">
+                <p className="text-sm font-semibold text-ink">What a reader will remember about you</p>
+                <ul className="mt-2.5 flex flex-wrap gap-2.5">
+                  {res.remembered.map((t: string, i: number) => (
+                    <motion.li key={t} initial={{ opacity: 0, y: 12, rotate: -1.5 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: 0.5 + i * 0.15, type: "spring", stiffness: 240, damping: 18 }}
+                      className="rounded-xl bg-hi px-3.5 py-2 text-[15px] font-semibold leading-snug text-paper">{t}</motion.li>))}
+                </ul>
+                <p className="mt-2 text-xs text-ink-3">Is that what you want to be remembered for? If not, that is your next revision.</p>
+              </div>)}
             <div className="stagger mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {(["issue", "line", "fix", "strength"] as Kind[]).map((k) => (
                 <motion.button key={k} whileHover={{ y: -4, scale: 1.02 }} whileTap={{ scale: 0.96 }} onClick={() => counts[k] && scrollTo(SEC_OF[k])}
@@ -547,6 +585,7 @@ export default function ReviewReport() {
                   </motion.li>))}</ol>
               </Section>}
               {counts.strength > 0 && <Section id="strengths" title="What’s working" sub="Keep these as you revise.">{byKind("strength").map(card)}</Section>}
+              {r.glance?.paragraphs.length > 1 && <Glance g={r.glance} />}
               {res.scores?.length > 0 && <Section id="scores" title="Diagnostic scores" sub="A rough 1–5 diagnostic from a local model, not a grade or a measurement. Scores don't predict admission and can't be compared across essays; read the reasons, not the numbers.">
                 {res.scores.map((s: any, i: number) => { const q = res.analyses.find((a: any) => a.dimension === s.dimension)?.quote; return (
                   <div key={i} className="rounded-2xl border border-rule/70 bg-card/80 p-4">

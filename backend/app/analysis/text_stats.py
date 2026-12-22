@@ -22,7 +22,7 @@ CLICHES = [
     "passion for helping", "i have always been passionate", "i realized that", "little did i know", "the rest is history",
     "a whole new world", "i learned so much", "it was a learning experience", "blood, sweat, and tears", "the light at the end of the tunnel",
     "only time will tell", "push myself to the limit", "achieve my goals", "become the best version of myself",
-    "it is important to", "since the dawn of time", "throughout history", "i want to help people",
+    "it is important to", "as long as i can remember", "global perspective", "broadened my horizons", "opened my eyes", "anything is possible", "failure is part of success", "believe in myself", "found my voice", "finding my voice", "leverage my education", "blessing in disguise", "stepping stone", "since the dawn of time", "throughout history", "i want to help people",
 ]
 INTENSIFIERS = ["very", "really", "extremely", "truly", "incredibly", "absolutely", "totally", "basically", "actually", "literally", "just", "quite"]
 ABBREV = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|e\.g|i\.e|U\.S|Mt)\.$", re.I)

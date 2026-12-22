@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     review_concurrency: int = 1
     default_review_quota: int = 30  # reviews per rolling 30 days, per user
     require_invite_code: bool = False
-    rate_limit_per_minute: int = 120
+    rate_limit_per_minute: int = 240  # per signed-in user, or per address; a page following a review asks about 50 times a minute
 
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: str | None = None

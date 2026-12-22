@@ -13,7 +13,8 @@ from ..llm.registry import get_provider
 from .live import SHOWN, LiveNotes
 from .modes import MODES, SCORE_RUBRIC
 from .prompts import build_prompts
-from .schema import ReviewReport, ollama_schema
+from .schema import ReviewReport, ollama_schema, whole_person
+from .signals import other_colleges
 from .text_stats import analyze, locate_quote, paragraphs, unwrap
 
 
@@ -509,13 +510,22 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         if len(keep) < len(sentences):
             stats["verdict_sentences_removed"] = stats.get("verdict_sentences_removed", 0) + len(sentences) - len(keep)
             holder[key] = " ".join(keep) or VERDICT_FALLBACK
+    out["remembered"] = [r.strip().rstrip(".") for r in out.get("remembered") or [] if grounded_memory(r, text, context)][:3]
     out["uncertain"] = uncertain
     return out, stats
 
 
+def grounded_memory(line: str, text: str, context: str) -> bool:
+    """A bare trait ("Hardworking") is an honest answer; anything longer has to be about things in the essay."""
+    from .grounding import _stem, content_words, invented_names, invented_referents
+    words = {_stem(w) for w in content_words(line)}
+    known = {_stem(w) for w in content_words(text)}
+    return bool(words) and len(line.split()) <= 16 and not (invented_names(line, text, context) or invented_referents(line, text, context)) and (len(words) <= 2 or bool(words & known))
+
+
 def expected_output_tokens(mode: dict) -> int:
     """Rough size of a report for this mode, from measured runs (comprehensive ≈ 700-1,250 tokens)."""
-    return 330 + 60 * mode["line_comments"][1] + 15 * mode["corrections"][1] + 28 * len(mode["dims"])
+    return 330 + (35 if whole_person(mode) else 0) + 60 * mode["line_comments"][1] + 15 * mode["corrections"][1] + 28 * len(mode["dims"])
 
 
 def _progress_reporter(progress, mode: dict, attempt: int):
@@ -756,6 +766,8 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         vstats["injection_phrases_detected"] = inj
         result.setdefault("needs_verification", []).append(
             "Your essay contains wording that looks like instructions to an AI (" + "; ".join(inj[:2]) + "). It was treated as essay text. If it's unintentional, remove it.")
+    for name in other_colleges(text, essay.institution or ""):
+        result.setdefault("needs_verification", []).append(f"Your essay mentions {name}, but it is set up for {essay.institution}. Check that you meant to name {name} here.")
     return {"result": result, "stats": stats, "validation": vstats,
             "sources": [{k: r[k] for k in r if k != "text"} | {"excerpt": r["text"][:300]} for r in refs] + principles,
             "model": res.model, "prompt_tokens": res.prompt_tokens, "output_tokens": res.output_tokens, "duration_ms": res.duration_ms}

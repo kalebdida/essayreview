@@ -87,14 +87,27 @@ MODES = {
     },
 }
 
+# Words that find the lessons for each kind of essay (knowledge/retrieve.py).
+ESSAY_TOPICS = {
+    "why_college": "why this college institutional fit programs contribute campus",
+    "why_major": "why this major field question curiosity developed",
+    "community": "community belong role contribution group",
+    "diversity": "identity background difference perspective disagreement community",
+    "activity": "activity club role organization what you did",
+    "intellectual": "intellectual curiosity question idea pursued field",
+    "short_answer": "short answer few words direct",
+    "scholarship": "scholarship criteria evidence goals achievements",
+    "personal_statement": "personal statement story perspective values topic",
+}
+
 CATEGORY_GUIDANCE = {
-    "why_college": "WHY THIS COLLEGE: examine institutional specificity, evidence of genuine knowledge, academic fit, relevant opportunities, connection to the student's interests, research quality, personal connection, and contribution. Any institutional detail not present in the student's draft or verified research notes must be listed under needs_verification; never add facts about the institution yourself.",
-    "why_major": "WHY THIS MAJOR: examine genuine intellectual curiosity, how the interest developed, relevant experiences, academic engagement, specificity, and future intellectual direction.",
-    "community": "COMMUNITY: examine participation, perspective, contribution, mutual influence, and understanding of what community means here.",
-    "short_answer": "SHORT ANSWER: prioritise prompt compliance, precision, distinctiveness, and effective use of very limited words.",
-    "diversity": "DIVERSITY/IDENTITY: examine perspective, specificity of experience, and contribution; never pressure the student to disclose more than they choose.",
-    "activity": "EXTRACURRICULAR: examine specific actions, the student's role, what changed, and what the activity reveals—not a résumé restatement.",
+    "why_college": "WHY THIS COLLEGE: this essay is about the student, not the college. For each college detail ask whether it is tied to something the student has done, wondered or plans; if not, say which detail is loose. If a sentence would be just as true of another college (reputation, class size, beautiful campus, diverse community), name that sentence. Look for what the student would contribute as well as gain. Any institutional detail not in the draft or the research notes goes under needs_verification; never add facts about the institution yourself.",
+    "why_major": "WHY THIS MAJOR: look for how a question grew: what first puzzled the student, what they did about it without being told to, and what they still want to find out. Point out sentences that define the field, rely on a childhood origin, or claim interest with nothing done to show it.",
+    "community": "COMMUNITY: look for what the student did there, not what the group is. Is there a moment of friction or change, an effect on others and on the student, and something they would carry into a new community? Small, unexpected communities are as good as large ones.",
+    "short_answer": "SHORT ANSWER: the first words should already answer. Prioritise precision, one distinctive detail, and cutting any set-up or restated question.",
+    "diversity": "DIVERSITY/IDENTITY: look for the particular perspective and the lived detail behind it, not the label. In an essay about disagreement, look for how the student listened and what shifted in their own thinking, not who won. Never pressure the student to disclose more than they choose.",
+    "activity": "EXTRACURRICULAR: look for the student's own decisions and work, the problem they met, and what changed because of them. Point out sentences that explain the organisation or repeat titles and awards already listed elsewhere in an application.",
     "intellectual": "INTELLECTUAL CURIOSITY: examine the specificity of the idea, how the student pursued it, and the quality of thinking shown.",
     "scholarship": "SCHOLARSHIP: examine alignment with the scholarship's stated criteria, concrete evidence, and goals.",
-    "personal_statement": "PERSONAL STATEMENT: do not force leadership, resilience, or hardship narratives; quiet, thoughtful essays can be excellent.",
+    "personal_statement": "PERSONAL STATEMENT: the subject need not be unusual; judge how this student sees it. Scenes should let the reader watch, and the student's own thinking should say why they matter, spread through the essay and not only in the last paragraph. A single story and a set of linked moments are both good shapes. Do not force leadership, resilience or hardship; quiet, thoughtful essays can be excellent.",
 }

@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from app.seed.principles import RESEARCH_CARDS
+
 BACKEND = Path(__file__).resolve().parents[1]
 
 
@@ -44,8 +46,9 @@ def test_upgrade_from_the_first_release_keeps_everything(tmp_path):
 
     run("-m", "alembic", "upgrade", "head")
     c = sqlite3.connect(db)
-    assert {t: c.execute(f"select count(*) from {t}").fetchone()[0] for t in tables} == before
-    assert c.execute("select origin, source_id from principle_cards").fetchall() == [("auto", source)]
+    assert {t: c.execute(f"select count(*) from {t}").fetchone()[0] for t in tables} == {**before, "principle_cards": 1 + len(RESEARCH_CARDS)}
+    assert c.execute("select origin, source_id from principle_cards where name = 'Card'").fetchall() == [("auto", source)]
+    assert c.execute("select count(*) from principle_cards where status = 'approved' and origin = 'manual' and guidance != ''").fetchone()[0] == len(RESEARCH_CARDS)
     assert c.execute("pragma foreign_key_check").fetchall() == []
     c.close()
 

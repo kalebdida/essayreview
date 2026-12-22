@@ -91,6 +91,7 @@ class ReviewReport(BaseModel):
     scores: list[Score] = Field(default_factory=list)
     prompt_analysis: PromptAnalysis | None = None
     needs_verification: list[str] = Field(default_factory=list)
+    remembered: list[str] = Field(default_factory=list)
 
     @model_validator(mode="before")
     @classmethod
@@ -119,6 +120,11 @@ def _items(low: int, high: int, **fields) -> dict:
             "items": {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}}
 
 
+def whole_person(mode: dict) -> bool:
+    """Lenses that look at the writer, not only at the sentences."""
+    return bool({"authenticity", "character", "reflection"} & set(mode["dims"]))
+
+
 def ollama_schema(mode: dict, include_prompt: bool, has_sources: bool = True) -> dict:
     """The shape the model must write (constrained decoding). ReviewReport above is what the rest of the app reads.
 
@@ -136,6 +142,8 @@ def ollama_schema(mode: dict, include_prompt: bool, has_sources: bool = True) ->
     if mode["corrections"][1]:
         props["corrections"] = _items(0, mode["corrections"][1], quote=STR, corrected=STR, explanation=STR)
     props["strengths"] = _items(1, 3, quote=STR, point=STR)
+    if whole_person(mode):
+        props["remembered"] = {"type": "array", "minItems": 1, "maxItems": 3, "items": STR}
     if include_prompt:
         props["prompt_analysis"] = {
             "type": "object", "required": ["central_question", "requirements", "incomplete_answer_would_miss"], "additionalProperties": False,

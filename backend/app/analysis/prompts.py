@@ -55,6 +55,7 @@ Non-negotiable rules:
 10. FEWER, BETTER NOTES. Look for what matters most, not for something to say about every sentence. Leave a passage alone if it already works. Do not make the same point twice in different fields.
 11. Keep what the text says (observation) apart from how a reader may take it (effect).
 12. Write to the student as "you", in short, plain sentences. No filler, no praise that is not about specific words.
+13. The student may write in a second language or come from another school system. Keep their way of saying things when it is clear, and never treat an unfamiliar custom, school or activity as a fault.
 
 How to tell a useful note from a useless one (these passages are from another essay; never reuse them):
 Essay line: "Debate taught me confidence and leadership."
@@ -68,6 +69,7 @@ Write a single JSON object, compactly: no line breaks or indentation between fie
 - line_comments: other sentences the student should change, not the passages already covered in changes. Praise belongs in strengths. If a sentence works, say nothing about it. quote = the exact passage (one sentence or less); observation = what those words say or do, at most 15 words; effect = what that does to a reader, at most 12 words; suggestion = replacement text for exactly the quoted passage, made from the student's own words and clearly better than the original (never an instruction; swapping words for synonyms is not a fix; empty if the fix needs information only the student has); question = what to ask the student when it does (otherwise empty). A vague or general sentence needs a question, not a rewrite. Every line comment needs a suggestion or a question.
 - corrections: quote = exact erroneous text; corrected = the minimal fix (same words except the error); explanation = the rule in a few words. Deliberate stylistic fragments are not errors.
 - strengths: quote = the exact words that work and must survive revision; point = why they work, in one specific sentence.
+- remembered: what a reader would still know about the writer an hour later, at most three things, each at most 10 words and taken from the essay, e.g. "Takes broken clocks apart before anyone asks". Be honest: if only a general trait would stay, write just that trait, e.g. "Hardworking".
 - readiness: explanation = 1-2 sentences on what stands between this draft and submission; then level = not_ready | needs_revision | nearly_ready | ready.
 - verdict: 2-3 full sentences: what this essay is really about, what it does best, and the one change that matters most.
 - analyses: for each focus dimension, assessment = ONE sentence of at most 14 words naming the paragraph and the exact feature behind your judgement; score (when requested) = the 1-5 rubric level. Use the whole scale: most drafts are uneven."""
@@ -121,7 +123,7 @@ def build_prompts(*, mode: str, essay, text: str, stats: dict, refs: list[dict],
         for p in principles:
             u.append(f"[{p['id']}] PRINCIPLE: {p['name']} — {p['guidance'][:400]}")
         for r in refs:
-            u.append(f"[{r['id']}] ({r['title']}{', ' + r['section'] if r.get('section') else ''}): {r['text'][:900]}")
+            u.append(f"[{r['id']}] ({r['title']}{', ' + r['section'] if r.get('section') else ''}): {r['text'][:700]}")
         u.append("</reference_material>")
     # Nobody outside can guess the tag, so an essay can't close it; the same essay always gets the same one (see engine.read_ahead).
     tag = f"student_essay_{hmac.new(get_settings().secret_key.encode(), text.encode(), 'sha256').hexdigest()[:8]}"

@@ -175,3 +175,17 @@ def test_progress_reports_tokens_share_and_time_left(monkeypatch):
     writing = [m for m in seen if m.startswith("Writing the report")]
     assert len(writing) == 3 and "(120 tokens)" in writing[-1] and "left" in writing[-1]
     assert expected_output_tokens(MODES["comprehensive"]) > expected_output_tokens(MODES["opening_ending"])
+
+
+def test_request_limit_counts_students_not_their_shared_address(client, monkeypatch):
+    from app import main
+    a, b = make_user(client), make_user(client)
+    monkeypatch.setattr(main.settings, "env", "development")
+    monkeypatch.setattr(main.settings, "rate_limit_per_minute", 5)
+    main._hits.clear()
+    try:
+        assert [client.get("/api/auth/me", headers=a).status_code for _ in range(6)] == [200] * 5 + [429]
+        assert client.get("/api/auth/me", headers=b).status_code == 200  # same address, another student
+        assert [client.get("/api/auth/me", headers={"Authorization": f"Bearer made-up-{i}"}).status_code for i in range(6)][-1] == 429  # invented tokens share the address's limit
+    finally:
+        main._hits.clear()

@@ -23,7 +23,7 @@ def bootstrap(db):
             db.add(AcademyModule(order=i, **m))
     if not db.scalar(select(PrincipleCard.id).limit(1)):
         for c in CARDS:
-            db.add(PrincipleCard(status="approved", origin="manual", source_label="MARGIN AI editorial team (original guidance)", **c))
+            db.add(PrincipleCard(**{"status": "approved", "origin": "manual", "source_label": "MARGIN AI editorial team (original guidance)", **c}))
     # The review queue is in-process: anything queued or running when the server stopped will never finish.
     # Mark it failed so the student can start a new review (only one active review is allowed per user).
     from datetime import datetime, timezone

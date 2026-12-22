@@ -9,7 +9,9 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .db import SessionLocal
+from .deps import COOKIE_NAME
 from .routers import admin, auth, content, essays, knowledge, me, principles, projects, reviews, supply, system
+from .security import decode_token
 from .services import queue, worker
 
 
@@ -43,8 +45,11 @@ STRICT = ("/api/auth/login", "/api/auth/register")
 async def security_mw(request: Request, call_next):
     ip = request.client.host if request.client else "?"
     path = request.url.path
+    # Signed-in students are counted one by one: a whole classroom can share one address.
+    token = None if path in STRICT else (request.headers.get("authorization", "")[7:] or request.cookies.get(COOKIE_NAME))
+    user = decode_token(token) if token else None
     limit = 10 if path in STRICT else settings.rate_limit_per_minute
-    key = f"{ip}:{'auth' if path in STRICT else 'api'}"
+    key = f"user:{user['sub']}" if user else f"{ip}:{'auth' if path in STRICT else 'api'}"
     now = time.monotonic()
     q = _hits[key]
     while q and now - q[0] > 60:
