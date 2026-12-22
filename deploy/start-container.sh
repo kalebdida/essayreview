@@ -9,11 +9,8 @@ if [ "${MARGIN_LLM_PROVIDER:-}" = hosted ] && [ -z "${MARGIN_HOSTED_API_KEY:-}" 
   echo "MARGIN_HOSTED_API_KEY is not set yet: the site works, but reviews can't be written."
 fi
 # Updating the tables signs nothing, so it may run before there is a signing key ("setup"). The website itself still refuses to start without one.
-for i in $(seq 1 30); do
-  MARGIN_ENV=setup alembic upgrade head && break
-  [ "$i" = 30 ] && { echo "The database could not be reached or updated. Check MARGIN_DATABASE_URL."; exit 1; }
-  echo "Waiting for the database ($i/30)"; sleep 2
-done
+MARGIN_ENV=setup python -m app.services.database_ready
+MARGIN_ENV=setup alembic upgrade head || { echo "The database's tables could not be updated."; exit 1; }
 # No MARGIN_SECRET_KEY given: make one the first time and keep it in the database.
 if [ -z "${MARGIN_SECRET_KEY:-}" ]; then
   MARGIN_SECRET_KEY=$(MARGIN_ENV=setup python -m app.services.signing_key)

@@ -197,3 +197,44 @@ def test_a_hosted_database_is_named_and_kept_apart(monkeypatch, url, schema, sto
     monkeypatch.delenv("MARGIN_DATABASE_SCHEMA", raising=False)  # set when the suite itself runs in its own schema
     s = Settings(database_url=url)
     assert (s.schema, s.storage_name) == (schema, storage)
+
+
+POOLER = "postgresql://postgres.abc:{}@aws-0-eu-central-1.pooler.supabase.com:5432/postgres"
+
+
+@pytest.mark.parametrize("url", [POOLER.format("[YOUR-PASSWORD]"), f'  "{POOLER.format("old")}" ', POOLER.format("p@ss/word")])
+def test_the_password_can_be_given_on_its_own(url):
+    """Pasted as Supabase hands it out: nobody has to edit an address, and no character in a password can break it."""
+    from sqlalchemy.engine import make_url
+    from app.config import Settings
+    s = Settings(database_url=url, database_password=" a@b#c/d:e% \n")
+    u = make_url(s.database_url)
+    assert (u.username, u.password, u.host, u.port) == ("postgres.abc", "a@b#c/d:e%", "aws-0-eu-central-1.pooler.supabase.com", 5432)
+    assert s.database_problem == "" and s.schema and s.storage_name == "Supabase"
+
+
+@pytest.mark.parametrize("url, says", [
+    (POOLER.format("[YOUR-PASSWORD]"), "password is missing"), (POOLER.format("secretpw").replace("5432", "6543"), "transaction pooler"),
+    ("postgresql://postgres:secretpw@db.abc.supabase.co:5432/postgres", "direct address"), ("not an address", "isn't a database address"),
+    ("postgresql://u:secretpw@127.0.0.1:1/x", "could not be reached")])
+def test_a_wrong_address_is_explained_without_repeating_it(monkeypatch, capsys, url, says):
+    from app.config import Settings
+    from app.services import database_ready
+    monkeypatch.setattr(database_ready, "get_settings", lambda: Settings(database_url=url))
+    assert database_ready.main(tries=2, pause=0) == 1
+    out = capsys.readouterr().out
+    assert says in out and "secretpw" not in out and "abc" not in out
+
+
+def test_a_refused_password_is_tried_only_once(monkeypatch, capsys):
+    from sqlalchemy.exc import OperationalError
+    from app.config import Settings
+    from app.services import database_ready
+    tried = []
+
+    def refuse(*a, **k):
+        tried.append(1)
+        raise OperationalError("connect", {}, Exception('FATAL: password authentication failed for user "postgres"'))
+    monkeypatch.setattr(database_ready, "create_engine", refuse)
+    monkeypatch.setattr(database_ready, "get_settings", lambda: Settings(database_url=POOLER.format("pw")))
+    assert database_ready.main(pause=0) == 1 and len(tried) == 1 and "refused" in capsys.readouterr().out

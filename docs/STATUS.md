@@ -2,7 +2,7 @@
 
 Last updated 2026-12-22. This file records what has been built, how it was checked, and what is still open. Where something has not been tested, it says so. Numbers come from the stored files in `docs/evals/` and `docs/perf/`, or from the runs described here.
 
-**MARGIN is not online yet.** Everything that could be prepared is: the database project (Supabase) and the website service (Render, paused) exist. It waits for the owner to choose where the website runs and to type in three values: the database address, the DeepInfra key and a setup word ([DEPLOYMENT.md](DEPLOYMENT.md)).
+**MARGIN is not online yet.** Everything that could be prepared is: the database project (Supabase) and the website service (Render, paused) exist. It will run on Northflank's free plan. It waits for the owner to sign up there and to type in the database address and password, the DeepInfra key and a setup word ([DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ## Phase 4: fast reviews, the real library, hosted services
 
@@ -16,6 +16,8 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **Hard monthly stop** ($5 by default) booked before each call | Done | `tests/test_hosted.py`, including parallel calls at the limit |
 | **Supabase**: own schema that its public web API can't read | Built and tested on a local PostgreSQL laid out the same way; the project exists, **the app has not connected to it yet** | Fast suite passes in that layout |
 | **A 512 MB server with a tenth of a processor** | Works with the stand-in model | Starts in 60 s; whole library loads in 33 s; eight reviews at once finish in 30 to 35 s; under 300 MB |
+| **Northflank's free size** (half a processor, 1 GB) | Works in a local container of that size, with the stand-in model. **Not yet run at Northflank** | Starts in 13 s; eight reviews at once finish in about 20 s; 309 MB |
+| **A database address that is hard to get wrong** | Done | The password is given on its own; a wrong address or password is explained in one sentence in the log and never repeated there; `tests/test_hosted.py` |
 | **Render** | Image builds there in about 90 s; the service refuses to start without a database, as intended | Deploy log, 2026-12-22 |
 | **Owner first**: on a public address nobody can sign up without the setup word until the owner has | Done | `tests/test_auth_isolation.py` |
 | **Report opens with the student's own page**, a stroke for each note | Done | Checked by eye on desktop and phone; choosing a stroke opens its note |
@@ -144,8 +146,8 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **174 passed, 1 skipped** (30 s) | The skipped test needs PostgreSQL |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **175 passed** (35 s) | Run in parallel with the other |
+| Backend, fast, SQLite | **183 passed, 1 skipped** | One of them needs a local embedding model and was run on its own. The skipped test needs PostgreSQL |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **183 passed, 1 skipped** | Run in parallel with the other |
 | Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **9 passed** (14.9 min) | Real local model for one reading and one review, with other work on the same processor |
 
 ## Test results (2026-12-21)

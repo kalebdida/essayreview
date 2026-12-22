@@ -4,26 +4,53 @@ There are two ways. Both run the same code.
 
 | | A. Hosted services | B. Your own server |
 |---|---|---|
-| Website | Render, $7 a month, or free if no other free site there stays awake | A rented server, 16 GB of memory |
+| Website | Northflank, free plan (or Render, $7 a month) | A rented server, 16 GB of memory |
 | Database | Supabase, free plan | On that server |
 | Language model | DeepInfra, paid per use, **hard stop at a monthly amount you set** | On that server, no bill per review |
 | Where a draft goes | To DeepInfra while it is reviewed; stored in Supabase | Stays on the server |
 | A full review | Not measured yet with the real service | About 2 to 3 minutes on 4 CPU cores, one at a time |
 
-## A. Hosted: Render + Supabase + DeepInfra
+## A. Hosted: Northflank + Supabase + DeepInfra
 
-`render.yaml` describes the website. It needs three values that are typed into Render (**Environment** page of the service) and never stored in the code:
+Any host that builds a Dockerfile will do. The values below are typed into the host's own settings and never stored in the code:
 
 | Name | Value |
 |---|---|
-| `MARGIN_DATABASE_URL` | Supabase → your project → **Connect** → **Session pooler**, with the database password filled in. Not the direct connection: that is IPv6 only on the free plan, and Render can't reach it. |
+| `MARGIN_DATABASE_URL` | Supabase → your project → **Connect** → **Session pooler**, exactly as it is shown, with `[YOUR-PASSWORD]` still in it. Not the direct connection: that is IPv6 only on the free plan, and most hosts can't reach it. |
+| `MARGIN_DATABASE_PASSWORD` | The password of that database. MARGIN puts it into the address itself, so characters like `@` or `#` can't break it. |
 | `MARGIN_HOSTED_API_KEY` | An API key from deepinfra.com |
 | `MARGIN_SETUP_CODE` | Any word you choose. Until the owner's account exists, only someone with this word can sign up. |
 
-Then open `/register`, enter the setup word, and you are the owner. After that, students can join without it. Books and lessons go in on **Admin → Send files**.
+### On Northflank's free plan
+No monthly cost, and it [doesn't sleep](https://northflank.com/pricing). A bank card is needed to [prove who you are](https://northflank.com/docs/v1/application/billing/pricing-on-northflank).
+
+1. Sign up at northflank.com, choose the free **Sandbox** plan, add the card, and link your GitHub account.
+2. Create a project. Region: **Europe West Frankfurt**, next to the database.
+3. In the project: **Create new → Service → Combined**. Name `marginai`, your copy of this repository and its branch, build with the **Dockerfile**.
+4. **Environment variables:** switch the editor to **ENV** and paste this, with your own values after the four empty names:
+   ```
+   MARGIN_LLM_PROVIDER=hosted
+   MARGIN_AI_MONTHLY_BUDGET_USD=5
+   MARGIN_CLIENT_IP_HEADER=x-envoy-external-address
+   MARGIN_DATABASE_URL=
+   MARGIN_DATABASE_PASSWORD=
+   MARGIN_HOSTED_API_KEY=
+   MARGIN_SETUP_CODE=
+   ```
+5. **Networking:** port 3000, HTTP, public. It is found in the Dockerfile by itself.
+6. **Resources:** `nf-compute-50` (half a processor, 1 GB, listed at $12 a month, inside the $20 a month the free plan covers), **one** instance.
+7. **Create service.** The first build takes a few minutes. The address ends in `.code.run`.
+
+If something is wrong with the database address or its password, the service's log says what, in one sentence. Set a [billing alert](https://northflank.com/docs/v1/application/billing/monitor-spending) as well. Northflank says its free plan is for trying things out and [not for production](https://northflank.com/docs/v1/application/billing/pricing-on-northflank), so plan to pay for hosting once many students depend on it.
+
+### On Render
+`render.yaml` describes the website. The values are typed in on the **Environment** page of the service.
+
+### First sign-in
+Open `/register`, enter the setup word, and you are the owner. After that, students can join without it. Books and lessons go in on **Admin → Send files**.
 
 **What the code takes care of**
-- **The monthly stop.** `MARGIN_AI_MONTHLY_BUDGET_USD` (5 by default). The highest possible price of a call is booked in the database *before* the call is made, and corrected afterwards. When the month's amount is used up, nothing more is sent: students are told that reviews are paused until the 1st, and everything else keeps working. Reading books may use at most 40% of the amount, so a big book can't use up the students' reviews. Admin → Overview shows what has been spent. As a second lock, use prepaid credit at DeepInfra with automatic top-up off.
+- **The monthly stop.** `MARGIN_AI_MONTHLY_BUDGET_USD` (5 by default). The highest possible price of a call is booked in the database *before* the call is made, and corrected afterwards. When the month's amount is used up, nothing more is sent: students are told that reviews are paused until the 1st, and everything else keeps working. Reading books may use at most 40% of the amount, so a big book can't use up the students' reviews. Admin → Overview shows what has been spent. As a second lock, use prepaid credit at DeepInfra with automatic top-up off, and set a [monthly limit on the key](https://docs.deepinfra.com/api-reference/billing/set-key-limit).
 - **The database.** On Supabase the tables are kept in a schema called `margin`, which Supabase's public web API can't read. Tables are created and updated when the site starts.
 - **The signing key.** Made once and kept in the database if `MARGIN_SECRET_KEY` isn't set.
 - **Honesty.** The landing page, the review panel and the privacy page say that drafts are sent to DeepInfra to be reviewed, and that they are stored with the hosting company.
@@ -34,15 +61,15 @@ Then open `/register`, enter the setup word, and you are the owner. After that, 
 - Supabase's free database holds 500 MB and is paused after a week without use.
 - `deploy/backup.sh` doesn't cover Supabase, and its free plan has no backups. Keep the file from **Save everything** for the library. For accounts and essays, use `pg_dump` with the same address.
 
-**Measured** in a container held to 512 MB and a tenth of a processor, with PostgreSQL laid out like Supabase and a stand-in for DeepInfra that writes 60 tokens a second: starts in about 60 seconds; the whole library (10 sources, 1,685 passages, 164 essays, 12 MB) loads in 33 seconds and is searchable within 3 minutes; eight students starting a review together all have it in 30 to 35 seconds; memory stays under 300 MB.
+**Measured** in a container held to 512 MB and a tenth of a processor, with PostgreSQL laid out like Supabase and a stand-in for DeepInfra that writes 60 tokens a second: starts in about 60 seconds; the whole library (10 sources, 1,685 passages, 164 essays, 12 MB) loads in 33 seconds and is searchable within 3 minutes; eight students starting a review together all have it in 30 to 35 seconds; memory stays under 300 MB. With half a processor and 1 GB (Northflank's free size): starts in 13 seconds, eight reviews in about 20 seconds, 309 MB.
 
-**Another host.** Anything that runs a Dockerfile with 512 MB of memory and one open port (3000, or the one in `PORT`) will do, with the same three values. [Northflank's free plan](https://northflank.com/pricing) says it doesn't sleep; [Koyeb's](https://www.koyeb.com/docs/reference/instances) sleeps after an hour. Both ask for a bank card. Neither has been tried with MARGIN. `MARGIN_CLIENT_IP_HEADER` names the header in which the host passes on the visitor's address; it is `cf-connecting-ip` on Render, and must be left out unless the host overwrites that header itself, or visitors could get around the request limits.
+**Another host.** Anything that runs a Dockerfile with 512 MB of memory and one open port (3000, or the one in `PORT`) will do, with the same values. `MARGIN_CLIENT_IP_HEADER` names the header in which the host passes on the visitor's address; it is `cf-connecting-ip` on Render and [`x-envoy-external-address`](https://northflank.com/docs/v1/application/network/networking-on-northflank) on Northflank, and must be left out unless the host overwrites that header itself, or visitors could get around the request limits.
 
 **When it grows**, in the order you will probably need it:
 1. Raise `MARGIN_AI_MONTHLY_BUDGET_USD` (and the credit at DeepInfra) when students meet the monthly stop.
-2. Render's `0.5c-512mb` plan ($7 a month), if you are still on the free one: no sleeping, five times the processor.
+2. A paid plan for the website: pay as you go on Northflank, or Render's `0.5c-512mb` ($7 a month).
 3. Supabase Pro (from $25 a month): 8 GB, daily backups, never paused.
-4. Bigger Render plans. Keep **one** instance: the review queue lives inside it, and several would need a shared queue first.
+4. A bigger plan for the website. Keep **one** instance: the review queue lives inside it, and several would need a shared queue first.
 
 Prices are from December 2026; check them on [render.com/pricing](https://render.com/pricing), [supabase.com/pricing](https://supabase.com/pricing) and [deepinfra.com/pricing](https://deepinfra.com/pricing).
 

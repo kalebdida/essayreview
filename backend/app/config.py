@@ -1,8 +1,9 @@
 """Central configuration. All values can be overridden by environment variables or backend/.env."""
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -15,6 +16,9 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-in-production"
     access_token_minutes: int = 60 * 24 * 7
     database_url: str = f"sqlite:///{BASE_DIR / 'data' / 'margin.db'}"
+    # Optional. Takes the place of the password in database_url, or of "[YOUR-PASSWORD]" as Supabase hands the address out,
+    # so neither has to be edited by hand and characters like @ or # in a password can't break the address.
+    database_password: str = ""
     # PostgreSQL schema for MARGIN's tables. On Supabase it is "margin" unless set: its "public" schema can be read through Supabase's own web API.
     database_schema: str = ""
     database_host_name: str = ""  # the company keeping the database, named on the privacy page; Supabase is recognised by itself
@@ -69,7 +73,7 @@ class Settings(BaseSettings):
     setup_code: str = ""  # on a public address: nobody can sign up until the owner has, with this code (/register?setup=CODE)
     rate_limit_per_minute: int = 240  # per signed-in user, or per address; a page following a review asks about 50 times a minute
 
-    # Header in which the hosting platform puts the visitor's own address (Render: cf-connecting-ip). Set it only if the platform always overwrites it.
+    # Header in which the hosting platform puts the visitor's own address (Render: cf-connecting-ip, Northflank: x-envoy-external-address). Set it only if the platform always overwrites it.
     client_ip_header: str = ""
 
     bootstrap_admin_email: str | None = None
@@ -83,6 +87,34 @@ class Settings(BaseSettings):
             if v.startswith(prefix):
                 return "postgresql+psycopg://" + v[len(prefix):]
         return v
+
+    @field_validator("database_url", "database_password", "hosted_api_key", "setup_code", mode="before")
+    @classmethod
+    def _pasted(cls, v):
+        """These are pasted into a form. A stray space, line break or pair of quotes around them isn't part of the value."""
+        v = v.strip() if isinstance(v, str) else v
+        return v[1:-1].strip() if isinstance(v, str) and len(v) > 1 and v[0] == v[-1] and v[0] in "\"'" else v
+
+    @model_validator(mode="after")
+    def _password(self):
+        if self.database_password and self.is_postgres:
+            scheme, _, rest = self.database_url.partition("://")
+            who, at, where = rest.rpartition("@")
+            if at:
+                self.database_url = f"{scheme}://{who.partition(':')[0]}:{quote(self.database_password, safe='')}@{where}"
+        return self
+
+    @property
+    def database_problem(self) -> str:
+        """What is wrong with the database address, in words for the person who pasted it. Empty when nothing is. Never repeats the address."""
+        host, _, port = self.database_url.rpartition("@")[2].partition("/")[0].partition(":")
+        if "[YOUR-PASSWORD]" in self.database_url:
+            return "The database password is missing. Set MARGIN_DATABASE_PASSWORD to the password of the Supabase database."
+        if host.startswith("db.") and host.endswith(".supabase.co"):
+            return "This is Supabase's direct address, which most hosts can't reach. Use the one under Connect > Session pooler."
+        if host.endswith(".pooler.supabase.com") and port == "6543":
+            return "This is Supabase's transaction pooler (port 6543). MARGIN needs the one under Connect > Session pooler (port 5432)."
+        return ""
 
     @property
     def hosted(self) -> bool:
