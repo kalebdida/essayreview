@@ -464,6 +464,22 @@ def test_when_the_reason_for_the_level_fails_its_check_the_main_problem_is_the_r
     assert out["readiness"] == {"explanation": out["weaknesses"][0]["point"], "level": "needs_revision"} and stats["verdict_sentences_removed"] == 1
 
 
+def test_a_score_does_not_praise_what_the_advice_wants_changed():
+    """Seen on 2026-12-22: "The definition of community in P4 feels earned", 4 of 5, below a main issue that called this definition too general."""
+    def scored(**says):
+        out, stats = _finish(analyses=REPORT["analyses"] | {d: {"assessment": a, "score": n} for d, (n, a) in says.items()})
+        assert all(a["score"] == s["score"] and a["assessment"] == s["rationale"] for a, s in zip(out["analyses"], out["scores"]))
+        return {s["dimension"]: s for s in out["scores"]}, out["weaknesses"][0]["point"], stats.get("scores_follow_advice", 0)
+    s, issue, n = scored(reflection=(4, "The lesson named in P2 feels earned."), ending=(5, "P2 ends on a lesson with a clear name, well named."))
+    assert (s["reflection"]["score"], s["reflection"]["rationale"]) == (3, issue) and s["reflection"]["rubric"].startswith("Functional")
+    assert (s["ending"]["score"], s["ending"]["rationale"], n) == (3, "The same problem in P2 holds this back.", 2)
+    for fine in ("The forty-two pots in P2 are a clear, funny test.",  # the same paragraph, something else
+                 "The lesson named in P1 feels earned.",  # another paragraph
+                 "The lesson named in P2 is there, though it comes late."):  # says itself what is missing
+        s, _, n = scored(reflection=(4, fine))
+        assert (s["reflection"]["score"], s["reflection"]["rationale"], n) == (4, fine, 0), fine
+
+
 def test_a_shorter_version_keeps_the_words_that_must_survive(monkeypatch):
     monkeypatch.setitem(Several.WRITES, "tighten", {"line_comments": [TIGHTER | {"suggestion": "I cooked rice to test the rule."}]})
     out, _, _ = _several(monkeypatch, Several())

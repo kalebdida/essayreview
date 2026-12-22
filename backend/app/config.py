@@ -153,6 +153,11 @@ class Settings(BaseSettings):
         return ""
 
     @property
+    def free_daily_allowance(self) -> bool:
+        """The day's limit is a free allowance of the service: what isn't used by 00:00 UTC is lost."""
+        return "ai_daily_budget_usd" in HOSTED_SERVICES.get(self.hosted_service, {})
+
+    @property
     def ai_to_connect(self) -> bool:
         """The site is online, but its hosted model has no key or address yet."""
         return self.hosted and bool(self.hosted_problem)

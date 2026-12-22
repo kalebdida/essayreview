@@ -3,6 +3,7 @@ import asyncio
 import json
 import threading
 import time
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -92,9 +93,14 @@ def _use(monkeypatch, service: str, base: str = "", **more):
     return s, srv
 
 
+def _set_clock(monkeypatch, day: int, time: str):
+    monkeypatch.setattr(budget, "_now", lambda: datetime.fromisoformat(f"2031-01-{day:02}T{time}:00").replace(tzinfo=timezone.utc))
+
+
 @pytest.fixture
 def cloudflare(monkeypatch):
     s, srv = _use(monkeypatch, "cloudflare", "/accounts/{account}/ai/v1", cloudflare_account_id="0123456789abcdef" * 2)
+    _set_clock(monkeypatch, 1, "12:00")  # the last part of the day has a rule of its own
     yield s
     srv.shutdown()
 
@@ -347,6 +353,29 @@ def test_a_service_that_refuses_one_way_of_asking_is_asked_another_way(cloudflar
         assert json.loads(r.text)["word"] == "margin" and r.raw["done_reason"] == "stop"
     assert [next(w for w, f in WAYS_SEEN.items() if f(b)) for _, _, b in Service.seen] == ways + ways[-1:]  # remembered the second time
     assert budget.status()["calls"] == 2 and budget.status()["input_tokens"] == 2000
+
+
+def test_what_nobody_used_of_the_day_goes_to_reading(cloudflare, monkeypatch):
+    """A free allowance starts again at 00:00 UTC, and what is left of the old one is lost."""
+    def reading_may(usd: float = 0.001) -> bool:
+        try:
+            with budget.background():
+                budget.settle(budget.reserve(usd), usd, usd)
+            return True
+        except budget.BudgetReached:
+            return False
+    budget.settle(budget.reserve(0.05), 0.05, 0.05)  # 45% of the day
+    _set_clock(monkeypatch, 1, "22:29")
+    assert not reading_may()
+    _set_clock(monkeypatch, 1, "22:30")
+    assert reading_may(0.04) and not reading_may(0.004)  # up to 85%: whoever writes late still gets a review
+    budget.reserve(0.01)
+    _set_clock(monkeypatch, 2, "00:00")
+    assert reading_may(0.04) and not reading_may(0.005)  # a new day, and most of it is for students again
+    # At a service that costs money nothing is lost, so a daily limit of the owner's own keeps the usual share.
+    monkeypatch.setattr(cloudflare, "hosted_service", "deepinfra")
+    _set_clock(monkeypatch, 2, "23:00")
+    assert not reading_may(0.005)
 
 
 def test_the_day_has_its_own_limit(cloudflare, monkeypatch):

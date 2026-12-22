@@ -15,6 +15,8 @@ from .base import LLMUnavailable
 
 # Reading supplied books must not use up the month, or the day, before students get to it.
 BACKGROUND_SHARE = 0.4
+# What nobody has used of a free allowance is lost at 00:00 UTC, so shortly before that reading may have most of it. Some stays for whoever writes late.
+LEFTOVER_SHARE, LEFTOVER_FROM = 0.85, "22:30"
 _background: ContextVar[bool] = ContextVar("margin_background", default=False)
 
 
@@ -32,8 +34,12 @@ def background():
         _background.reset(token)
 
 
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 def day() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return f"{_now():%Y-%m-%d}"
 
 
 def month() -> str:
@@ -41,13 +47,13 @@ def month() -> str:
 
 
 def next_month() -> str:
-    d = datetime.now(timezone.utc)
+    d = _now()
     return f"1 {datetime(d.year + (d.month == 12), d.month % 12 + 1, 1):%B}"
 
 
 def paused_message(today: bool = False) -> str:
     if today:
-        now = datetime.now(timezone.utc)
+        now = _now()
         left = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0) - now
         hours = max(1, round(left.total_seconds() / 3600))
         return (f"Reviews are paused: today's allowance for the AI model is used up. They start again at 00:00 UTC, in about {hours} hour{'s' if hours > 1 else ''}. "
@@ -55,14 +61,21 @@ def paused_message(today: bool = False) -> str:
     return f"Reviews are paused: this month's budget for the AI model is used up. They start again on {next_month()}. Your essays are safe and you can keep editing."
 
 
+def _share(lost_at_midnight: bool = False) -> float:
+    """How much of an amount the caller may use: students all of it, reading a part."""
+    if not _background.get():
+        return 1
+    return LEFTOVER_SHARE if lost_at_midnight and f"{_now():%H:%M}" >= LEFTOVER_FROM else BACKGROUND_SHARE
+
+
 def reserve(usd: float) -> str:
     """Set `usd` aside. Returns the day it was booked on, which settle() needs."""
-    s, share, d = get_settings(), BACKGROUND_SHARE if _background.get() else 1, day()
-    limits = [(d[:7], s.ai_monthly_budget_usd)] + ([(d, s.ai_daily_budget_usd)] if s.ai_daily_budget_usd else [])
+    s, d = get_settings(), day()
+    limits = [(d[:7], s.ai_monthly_budget_usd * _share())] + ([(d, s.ai_daily_budget_usd * _share(s.free_daily_allowance))] if s.ai_daily_budget_usd else [])
     with engine.begin() as c:  # a refusal by either limit undoes both bookings
         for period, limit in limits:
             c.execute(text("INSERT INTO ai_spend (period, usd, reserved, calls, input_tokens, output_tokens) VALUES (:p, 0, 0, 0, 0, 0) ON CONFLICT (period) DO NOTHING"), {"p": period})
-            ok = c.execute(text("UPDATE ai_spend SET reserved = reserved + :r WHERE period = :p AND usd + reserved + :r <= :limit"), {"r": usd, "p": period, "limit": limit * share}).rowcount
+            ok = c.execute(text("UPDATE ai_spend SET reserved = reserved + :r WHERE period = :p AND usd + reserved + :r <= :limit"), {"r": usd, "p": period, "limit": limit}).rowcount
             if not ok:
                 raise BudgetReached(paused_message(today=period == d))
     return d

@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from ..llm.base import LLMUnavailable
 from ..llm.registry import get_provider
-from .grounding import copied_run, plain_words
+from .grounding import _stem, content_words, copied_run, plain_words
 from .live import SHOWN, LiveNotes
 from .modes import MODES, SCORE_RUBRIC
 from .prompts import about_errors, build_part, build_prompts
@@ -754,9 +754,38 @@ def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mod
     add_rule_corrections(result, text, mechanics, mode, stats)
     content_first(result, mode, stats)
     _cap(result, mode, stats)
+    scores_follow_the_advice(result, stats)
     if result["readiness"]["explanation"] == VERDICT_FALLBACK and result["weaknesses"]:
         result["readiness"]["explanation"] = result["weaknesses"][0]["point"]  # checked, and it says what stands in the way
     return result, stats
+
+
+MIXED_RE = re.compile(r"\b(but|though|although|however|yet|while|could|slightly|rather|instead|too|not|lacks?|lacking|without|needs?|fails?|never)\b|n['’]t\b", re.I)
+
+
+def scores_follow_the_advice(result: dict, stats: dict) -> None:
+    """Scores and advice may be written by parts that can't see each other. A high score with only praise for the very thing the advice wants changed
+    would give the student two opposite answers. The advice has a quotation behind it, so the score takes its reason from there and goes down to 3:
+    4 stands for "only minor revisions"."""
+    def about(s: str) -> set[str]:
+        return {_stem(w) for w in content_words(re.sub(r"\bP\d+\b", " ", s))}
+    used: set[int] = set()
+    for s in result.get("scores") or []:
+        if s["score"] < 4 or MIXED_RE.search(s["rationale"]):
+            continue
+        praised = about(s["rationale"])
+        for w in result.get("weaknesses") or []:
+            p = (w.get("quote_ref") or {}).get("paragraph")
+            if w["priority"] == "optional" or not re.search(rf"\bP{p}\b", s["rationale"]) or len(praised & about(f"{w['point']} {w['quote']}")) < 2:
+                continue
+            why = f"The same problem in P{p} holds this back." if id(w) in used else w["point"]
+            used.add(id(w))
+            for a in result.get("analyses") or []:
+                if a["dimension"] == s["dimension"]:
+                    a["score"], a["assessment"] = 3, why
+            s.update(score=3, rationale=why, rubric=SCORE_RUBRIC[3])
+            stats["scores_follow_advice"] = stats.get("scores_follow_advice", 0) + 1
+            break
 
 
 def drop_borrowed(result: dict, books: str, text: str, stats: dict) -> None:

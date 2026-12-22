@@ -58,6 +58,17 @@ If something is wrong with the database address or its password, the service's l
 
 The free plan is enough for a beta with a handful of people. MARGIN sleeps after 15 minutes without visitors and takes about a minute to wake; an open page with nothing running doesn't keep it awake, and books that were being read continue at the next visit. **Mind the hours:** all free sites of a workspace share 750 a month (see below). Another site that keeps itself awake has to sleep part of the day: 8 hours a night leaves MARGIN about 8 hours a day.
 
+### Reading at night
+A site that sleeps doesn't read. On Supabase a timer can open it at night, but only while something is waiting to be read. In the SQL editor, once, with the address of your site (it needs the extensions `pg_cron` and `pg_net`):
+```sql
+select cron.schedule('margin-reads-at-night', '*/10 23,0 * * *', $$
+  select net.http_get(url := 'https://YOUR-SITE/api/live', timeout_milliseconds := 90000)
+  where exists (select 1 from margin.knowledge_sources where status = 'pending' or read_status = 'pending')
+     or exists (select 1 from margin.example_essays where study_status = 'pending')
+$$);
+```
+It runs from 23:00 to 00:50 UTC: the end of one day's free allowance and the start of the next. That is up to about two hours of the host's free time a night.
+
 ### A database login of MARGIN's own
 Better than handing the site Supabase's main password: a user that can only reach MARGIN's own tables. In Supabase's SQL editor, once:
 
@@ -82,7 +93,7 @@ Make a long random token, set `MARGIN_LIBRARY_TOKEN_SHA256` to its SHA-256, and 
 Open `/register`, enter the setup word, and you are the owner. After that, students can join without it. Books and lessons go in on **Admin → Send files**.
 
 **What the code takes care of**
-- **The stops.** `MARGIN_AI_MONTHLY_BUDGET_USD` (5 by default), and with Cloudflare also its daily allowance. The highest possible price of a call is booked in the database *before* the call is made, and corrected afterwards. When an amount is used up, nothing more is sent: students are told when reviews start again (at 00:00 UTC, or on the 1st), and everything else keeps working. Reading books may use at most 40% of either amount, so a big book can't use up the students' reviews. Admin → Overview shows what has been used. As a second lock at DeepInfra, use prepaid credit at DeepInfra with automatic top-up off, and set a [monthly limit on the key](https://docs.deepinfra.com/api-reference/billing/set-key-limit).
+- **The stops.** `MARGIN_AI_MONTHLY_BUDGET_USD` (5 by default), and with Cloudflare also its daily allowance. The highest possible price of a call is booked in the database *before* the call is made, and corrected afterwards. When an amount is used up, nothing more is sent: students are told when reviews start again (at 00:00 UTC, or on the 1st), and everything else keeps working. Reading books pauses when 40% of either amount is used, so a big book can't use up the students' reviews. From 22:30 UTC it may go on until 85% of Cloudflare's daily allowance is used, because what is left at 00:00 UTC is lost. Admin → Overview shows what has been used. As a second lock at DeepInfra, use prepaid credit at DeepInfra with automatic top-up off, and set a [monthly limit on the key](https://docs.deepinfra.com/api-reference/billing/set-key-limit).
 - **The database.** On Supabase the tables are kept in a schema called `margin`, which Supabase's public web API can't read. Tables are created and updated when the site starts.
 - **The signing key.** Made once and kept in the database if `MARGIN_SECRET_KEY` isn't set.
 - **Honesty.** The landing page, the review panel and the privacy page say that drafts are sent to Cloudflare (or the company you chose) to be reviewed, and that they are stored with the hosting company.

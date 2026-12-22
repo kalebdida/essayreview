@@ -23,6 +23,8 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **Render** | Online | Built and started in 90 s; pages answer in 0.2 to 1.1 s; sign-up without the setup word, private pages without a login and the library address without its token are all refused; phone view checked by eye, 2026-12-22 |
 | **A door to Cloudflare's AI without copying any token** (`deploy/cloudflare-worker.js`) | In use | `node --test deploy/cloudflare-worker.test.mjs` (5 passed); every live review goes through it |
 | **Owner first**: on a public address nobody can sign up without the setup word until the owner has | Done | `tests/test_auth_isolation.py` |
+| **Reading with what the day left over**: from 22:30 UTC reading may use up to 85% of Cloudflare's daily allowance instead of 40%, because the rest is lost at 00:00 UTC. A timer in Supabase opens the site for it | Rule tested; the first real night is still to come | `test_what_nobody_used_of_the_day_goes_to_reading` |
+| **A score never praises what the main advice wants changed** | Done | Seen once in 33 stored reviews, none caught by mistake; `test_a_score_does_not_praise_what_the_advice_wants_changed` |
 | **Online before the AI is connected**: everyone reads that reviews aren't switched on yet, in plain words; only the admin pages name the missing setting | Done | `tests/test_hosted.py`; the owner's link, sign-up, welcome steps, desk, library page and a review attempt walked through in a browser |
 | **Every page fits a phone** | Done | Every page measured at 412 pixels wide, a finished report included; at 360 pixels all but sign-up and the welcome steps, 2026-12-22 |
 | **Report opens with the student's own page**, a stroke for each note | Done | Checked by eye on desktop and phone; choosing a stroke opens its note |
@@ -157,8 +159,8 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **249 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **250 passed, 1 skipped** | Run in parallel with the other |
+| Backend, fast, SQLite | **251 passed, 2 skipped** | One skipped test needs PostgreSQL, the other a local embedding model |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **252 passed, 1 skipped** | Run in parallel with the other |
 | Live site: three full reviews at the same moment, twice | **8.6, 11.3, 11.7 s** and **9.1, 9.6, 12.0 s** | Fictional essays; all six read by eye |
 | Live site: a student's review in a real browser at phone size, from sign-in and pasting the draft to the finished report | pass | First note after 1.1 s (a rule found it), report after 8.6 s, no page errors, 2026-12-22. All test accounts were deleted through the app afterwards, and nothing of theirs was left in the database |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
