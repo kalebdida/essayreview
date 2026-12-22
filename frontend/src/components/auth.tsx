@@ -50,3 +50,20 @@ export function useFetch<T>(path: string | null, deps: unknown[] = []) {
   React.useEffect(() => { load(); }, [load]);
   return { data, error, loading, reload: load, setData };
 }
+
+const FORGOTTEN = 5 * 60_000;
+
+/** Ask again every few seconds, but only while someone is looking. A forgotten tab would keep a free server awake all day, on hours it shares with other sites. */
+export function usePoll(ask: () => void, on: boolean, every = 4000) {
+  React.useEffect(() => {
+    if (!on) return;
+    let seen = Date.now();
+    const back = () => { const away = Date.now() - seen > FORGOTTEN; seen = Date.now(); if (away) ask(); };
+    const shown = () => { if (!document.hidden) { seen = Date.now(); ask(); } };
+    const t = setInterval(() => { if (!document.hidden && Date.now() - seen < FORGOTTEN) ask(); }, every);
+    const signs = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+    signs.forEach((e) => window.addEventListener(e, back, { passive: true }));
+    document.addEventListener("visibilitychange", shown);
+    return () => { clearInterval(t); signs.forEach((e) => window.removeEventListener(e, back)); document.removeEventListener("visibilitychange", shown); };
+  }, [ask, on, every]);
+}

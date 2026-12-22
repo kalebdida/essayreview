@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BookOpen, Download, FileCheck2, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
-import { useFetch } from "@/components/auth";
+import { useFetch, usePoll } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Button, Card, Empty, ErrorNote, PageHeader, Spinner } from "@/components/ui";
 import { api, CATEGORY_LABELS, cn } from "@/lib/api";
@@ -86,7 +86,7 @@ export default function Supply() {
   const queue = React.useRef<{ key: number; file: File; kind: Kind; mayShow: boolean }[]>([]);
   const running = React.useRef(false);
   const busy = !!data && (data.sources.some((s) => s.state === "working" || s.state === "waiting") || data.essays.some((e) => e.state === "waiting"));
-  React.useEffect(() => { if (!busy) return; const t = setInterval(reload, 4000); return () => clearInterval(t); }, [busy, reload]);
+  usePoll(reload, busy);
 
   const patch = (key: number, p: Partial<Sent>) => setSent((l) => l.map((x) => (x.key === key ? { ...x, ...p } : x)));
   const drain = async () => {
