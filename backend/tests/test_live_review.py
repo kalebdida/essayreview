@@ -286,7 +286,7 @@ class Two:
             while len(set(self.begun)) < 2:
                 await asyncio.sleep(0.001)
         try:
-            for i in range(0, len(text), 40):
+            for i in (*range(0, len(text), 40), len(text)):
                 await on_text(text[:i])
                 await on_progress(i)
                 await asyncio.sleep(0)

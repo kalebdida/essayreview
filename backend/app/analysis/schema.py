@@ -120,10 +120,10 @@ def _items(low: int, high: int, **fields) -> dict:
             "items": {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}}
 
 
-# A hosted model can write both halves of a report at the same time. The first holds what the student works through, the second the view of the whole
-# draft; there the judgement by dimension comes before readiness and verdict, so that they follow from it.
-HALVES = (("changes", "line_comments", "corrections"),
-          ("strengths", "remembered", "prompt_analysis", "needs_verification", "analyses", "readiness", "verdict"))
+# A hosted model can write both halves of a report at the same time: they are about equally long. The first holds the advice, the second the view of the
+# whole draft; there the judgement by dimension comes before readiness and verdict, so that they follow from it.
+HALVES = (("changes", "line_comments"),
+          ("strengths", "corrections", "remembered", "prompt_analysis", "needs_verification", "analyses", "readiness", "verdict"))
 
 
 def halves(schema: dict) -> list[dict]:

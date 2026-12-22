@@ -232,7 +232,7 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
     context: other student-written text (prompt, institution, notes) whose names are not invented.
     Items that survive get confidence "high" or "medium". Items with low confidence are moved to
     result["uncertain"] so they are never presented as authoritative."""
-    from .grounding import (vocab, adds_unsupported_detail, correction_is_minimal, is_style_explanation, fix_paragraph_ref, foreign_figure, inner_quotes, invented_names, invented_referents,
+    from .grounding import (vocab, adds_unsupported_detail, correction_is_minimal, is_style_explanation, without_doubled_end, fix_paragraph_ref, foreign_figure, inner_quotes, invented_names, invented_referents,
                             misquotes, strip_invented_examples)
     from .prompts import strip_labels
     stats = {"quotes_checked": 0, "quotes_verified": 0, "quotes_removed": [], "items_dropped": 0, "source_ids_removed": [], "generic_dropped": 0,
@@ -443,6 +443,8 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         r = check(item["quote"])
         if r and r["text"][:1] not in "'‘\"“":
             item["corrected"] = unwrap(item["corrected"])
+        if r:
+            item["corrected"] = without_doubled_end(r["text"], item["corrected"], text[r["end"]:])
         if not r or item["corrected"].strip() == r["text"].strip():
             stats["items_dropped"] += 1
             continue

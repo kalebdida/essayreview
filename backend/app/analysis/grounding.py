@@ -142,6 +142,8 @@ def adds_unsupported_detail(candidate: str, quote: str, essay: str, extra_contex
 
 def correction_is_minimal(quote: str, corrected: str) -> bool:
     """A grammar correction may change spelling, punctuation, agreement, or a word or two, but not add content."""
+    if bool(re.search(r"\d", quote)) != bool(re.search(r"\d", corrected)):  # "forty-one" or "41" is a choice
+        return False
     qv = vocab(quote)
     added = [w for w in content_words(corrected) if _stem(w) not in qv]
     removed = [w for w in content_words(quote) if _stem(w) not in vocab(corrected)]
@@ -168,11 +170,19 @@ whose who's who whom than then your you're a an the of to too two lot which that
 
 # Explanations that justify a "correction" on style grounds: those belong in line comments, not corrections.
 STYLE_EXPLANATION_RE = re.compile(r"\b(vague|specific|specificity|concrete|vivid|impact|impactful|engaging|compelling|flow|stronger|"
-                                  r"more powerful|clarity of (?:the )?(?:idea|point)|show(?:s|ing)? rather)\b", re.I)
+                                  r"more powerful|clarity of (?:the )?(?:idea|point)|show(?:s|ing)? rather|"
+                                  r"stylistic(?:ally)?|(?:many|some|most|formal) styles?|style (?:choice|guides?)|prefer(?:red|able|ence)?|optional|smoother|"
+                                  r"more (?:formal|natural|concise)|(?:would|could|might|may) (?:better|be (?:better|clearer)|read|help|improve))\b", re.I)
 
 
 def is_style_explanation(explanation: str) -> bool:
     return bool(STYLE_EXPLANATION_RE.search(explanation or ""))
+
+
+def without_doubled_end(quote: str, corrected: str, after: str) -> str:
+    """The model often ends its version with a full stop that the essay already has right after the quoted words."""
+    end = re.search(r"[.,;:!?…]+[\"”'’]?$", corrected)
+    return corrected[:end.start()] if end and after.startswith(end.group()) and not quote.endswith(end.group()) else corrected
 
 
 def inner_quotes(text: str) -> list[tuple[str, bool]]:

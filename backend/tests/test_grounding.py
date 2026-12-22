@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.analysis.engine import run_review, validate_report
+from app.analysis.engine import finish, run_review, validate_report
 from app.analysis.grounding import adds_unsupported_detail, correction_is_minimal, invented_names, misquotes
 from app.analysis.modes import MODES
 from app.analysis.prompts import build_prompts
@@ -281,6 +281,19 @@ def test_correction_that_rewrites_with_words_from_elsewhere_is_not_minimal():
     assert not correction_is_minimal(q, c)
     assert correction_is_minimal("We would of won the game.", "We would have won the game.")
     assert correction_is_minimal("I think their are three reasons.", "I think there are three reasons.")
+
+
+def test_a_choice_is_not_an_error():
+    """The first three were made up by the hosted model on 2026-12-22, for sentences without a fault."""
+    text = "By spring it had forty-one entries. My grandmother read it one evening and added a forty-second, one of her own. I should of asked. She was their, too."
+    made_up = [("forty-one", "41", "In many styles, numbers over ten are written as numerals, though this is a stylistic choice."),
+               ("forty-second, one of her own", "forty-second—one of her own.", "A dash or colon would better connect these related thoughts than a comma."),
+               ("one of her own", "one of her own.", "Missing punctuation at the end of the sentence."),
+               ("forty-one entries", "41 entries", "Use numerals.")]
+    real = [("I should of asked", "I should have asked.", "'Should have', not 'should of'."), ("She was their", "She was there", "Homophone error.")]
+    report = ReviewReport(verdict="v", readiness={"level": "needs_revision", "explanation": ""}, corrections=[dict(zip(("quote", "corrected", "explanation"), c)) for c in made_up + real])
+    out, _ = finish(report, text, set(), "", MODES["comprehensive"], [])
+    assert [(c["quote"], c["corrected"]) for c in out["corrections"]] == [("I should of asked", "I should have asked"), ("She was their", "She was there")]
 
 
 def test_style_explanations_are_not_corrections():
