@@ -4,6 +4,7 @@ import * as React from "react";
 import { api, ApiError } from "@/lib/api";
 import { saveDrafts } from "./draft";
 import { couldNotLoad, Notices } from "./notice";
+import { keepInTouch } from "./waking";
 
 export type User = { id: number; email: string; name: string; role: string; onboarded: boolean; profile_consent: boolean; preferences: Record<string, string>; usage: { used: number; limit: number; remaining: number } };
 type Ctx = { user: User | null; loading: boolean; refresh: () => Promise<void>; logout: () => Promise<void> };
@@ -19,6 +20,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     catch (e) { if (lost(e)) couldNotLoad(refresh, (e as Error).message); else { setUser(null); setLoading(false); } } // no connection doesn't mean signed out
   }, []);
   React.useEffect(() => { refresh(); }, [refresh]);
+  React.useEffect(() => process.env.NEXT_PUBLIC_PREVIEW === "1" ? undefined : keepInTouch(), []);
   React.useEffect(() => { // installable app + offline page; the worker caches no private data (see public/sw.js)
     if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_PREVIEW !== "1" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);

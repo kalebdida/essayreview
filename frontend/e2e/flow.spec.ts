@@ -171,6 +171,17 @@ test.describe.serial("MARGIN end-to-end", () => {
     await phone.unroute(`**/api/essays/${id}`);
     await expect.poll(saved, { timeout: 20_000 }).toBe("My grandmother measures rice. Written on the bus. And at school.");
 
+    // the server has fallen asleep: its host holds the question, and says at once to a page that MARGIN is still starting
+    let asleep = true;
+    await phone.route(`**/api/essays/${id}`, async (r) => { while (asleep) await new Promise((f) => setTimeout(f, 200)); await r.continue(); });
+    await phone.route("**/api/live", (r) => (asleep ? r.fulfill({ status: 503, contentType: "text/html", headers: { "x-render-routing": "hibernate-pending-wake" }, body: "Loading" }) : r.continue()));
+    await write(phone, " And at night.");
+    const waking = phone.getByText("MARGIN was asleep and is waking up.");
+    await expect(waking).toBeVisible();
+    asleep = false;
+    await expect(waking).toBeHidden();
+    await expect.poll(saved).toBe("My grandmother measures rice. Written on the bus. And at school. And at night.");
+
     await write(page, " Written at the desk."); // still showing the text from before
     await expect(page.getByText(/also changed on another device/)).toBeVisible();
     await expect.poll(saved).toBe("My grandmother measures rice. Written at the desk.");
@@ -187,7 +198,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     await write(page, "Something else entirely.");
     await expect.poll(saved).toBe("Something else entirely.");
     const texts = await page.evaluate(async (id) => Promise.all((await (await fetch(`/api/essays/${id}/versions`)).json()).map(async (v: any) => (await (await fetch(`/api/essays/${id}/versions/${v.id}`)).json()).content_text)), id);
-    for (const t of ["And at school.", "Written at the desk."]) expect(texts.some((x: string) => x.endsWith(t))).toBe(true);
+    for (const t of ["And at night.", "Written at the desk."]) expect(texts.some((x: string) => x.endsWith(t))).toBe(true);
   });
 
   test("a forgotten password: the owner makes a link, it works once, and other devices are signed out", async ({ page, browser }) => {

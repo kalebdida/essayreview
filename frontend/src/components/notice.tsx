@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import * as React from "react";
 import { ApiError, cn } from "@/lib/api";
 
-type Notice = { text: string; good?: boolean; link?: [string, string]; again?: () => void; stay?: boolean };
+type Notice = { text: string; good?: boolean; link?: [string, string]; again?: () => void; stay?: boolean; busy?: boolean };
 const shown = new Map<string, Notice>();
 const ears = new Set<() => void>();
 const changed = () => ears.forEach((f) => f());
@@ -27,7 +27,8 @@ function One({ name, n }: { name: string; n: Notice }) {
   React.useEffect(() => { if (n.stay) return; const t = setTimeout(() => notice(name, null), 7000); return () => clearTimeout(t); }, [name, n]);
   return (
     <motion.div layout role={n.good ? "status" : "alert"} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
-      className={cn("pointer-events-auto flex items-center gap-3 rounded-2xl border bg-paper/95 py-2.5 pl-4 pr-2.5 text-sm font-medium shadow-2xl backdrop-blur", n.good ? "border-sage/50 text-sage" : "border-margin/50 text-margin")}>
+      className={cn("pointer-events-auto relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-paper/95 py-2.5 pl-4 pr-2.5 text-sm font-medium shadow-2xl backdrop-blur", n.good ? "border-sage/50 text-sage" : "border-margin/50 text-margin")}>
+      {n.busy && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] animate-shimmer bg-[linear-gradient(90deg,transparent_25%,var(--color-sage)_50%,transparent_75%)] bg-[length:200%_100%]" />}
       <span>{n.text}</span>
       {n.link && <a href={n.link[1]} target="_blank" className="focus-ring shrink-0 rounded-lg underline underline-offset-4">{n.link[0]}</a>}
       {n.again && <button onClick={n.again} className="focus-ring shrink-0 rounded-full border border-current px-3 py-1 font-semibold transition hover:bg-margin-soft">Try again</button>}

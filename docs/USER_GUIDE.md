@@ -6,6 +6,8 @@
    - Paste a draft, or upload `.docx`, `.txt`, `.md` or `.pdf`.
    - Supplemental essays need the **exact prompt**. Add the institution, the intended major if relevant, and **verified research notes**: facts you checked on official pages. The reviewer treats those notes as the only institutional facts it has, and flags anything else under "Needs verification."
 
+**"MARGIN is waking up."** On a free server MARGIN sleeps when nobody has used it for a quarter of an hour, and the next visitor waits about half a minute. The page says so. You can go on writing meanwhile; it is saved as soon as MARGIN is awake.
+
 **Forgot your password?** Ask the person who runs the site. They can make you a link for choosing a new one; it works once, within 24 hours. Your essays stay as they are, and devices that were signed in with the old password are signed out. To change a password you still know, open Settings.
 
 ## The workspace (`/essays/:id`)

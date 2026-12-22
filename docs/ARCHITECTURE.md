@@ -63,8 +63,12 @@ Student text, context, research notes and retrieved chunks are wrapped in tags a
 - **History** (`_in_history` in `routers/essays.py`): autosaves share a line for ten minutes, unless less than 70% of the earlier words are still there.
 - **Invisible leftovers of copying** (a NUL, half an emoji) are removed from everything that comes in (`app/inputs.py`), because PostgreSQL refuses to store them.
 
+## How a server starts
+`deploy/start-container.sh` runs one Python process (`app/serve.py`): it waits for the database, updates the tables if the newest migration isn't there yet, finds the signing key, and serves. The website opens when the API answers. Nearly all of a start is Python loading its libraries, so nothing is loaded twice, and Python's files are translated when the image is built. That took a start from 4.5 to 2 seconds of processor time, which on Render's 0.15 of a processor is 30 seconds against 13.
+
 ## When something goes wrong
 - An action whose page doesn't explain a failure is explained in a notice over the page (`components/notice.tsx`). What couldn't be loaded is asked for again when the connection is back; until then a list says that it is waiting, not that it is empty.
+- **A sleeping server.** A free host holds every question until MARGIN is awake, so nothing is lost. A page that has waited 2.5 seconds, or is touched again after ten minutes, finds out whether that is the reason and says so (`components/waking.ts`). Whoever opens a page and has been there before sees MARGIN's own waiting page instead of the host's (`public/sw.js`, `public/waking.html`).
 - The 3D scenes are decoration (`components/three/stage.tsx`): without WebGL, or if a scene can't be fetched, the page shows a flat drawing or goes on without it.
 - Unforeseen errors in a request and pages that break are listed under **Admin → Errors**: what kind of error and where in the program, never a message or a value, since those could quote an essay. For the same reason failed database statements are logged without their parameters.
 

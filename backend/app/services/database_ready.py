@@ -1,5 +1,4 @@
-"""Wait until the database answers, or say in plain words why it won't. Run by the container before anything else."""
-import sys
+"""Wait until the database answers, or say in plain words why it won't. The first thing a container does (app/serve.py)."""
 import time
 
 from sqlalchemy import create_engine
@@ -44,6 +43,3 @@ def main(tries: int = 30, pause: float = 2, rest: float = 60) -> int:
     print("The database could not be reached. Check MARGIN_DATABASE_URL, and that the database isn't paused.", flush=True)
     return 1
 
-
-if __name__ == "__main__":
-    sys.exit(main())

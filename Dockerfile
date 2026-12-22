@@ -17,6 +17,8 @@ COPY --from=web /usr/local/bin/node /usr/local/bin/node
 COPY backend/alembic.ini ./
 COPY backend/alembic ./alembic
 COPY backend/app ./app
+# Python translates its files before it runs them. Done once here, not at every start: half its own library comes untranslated, and a small server feels it.
+RUN python -m compileall -q -x 'site-packages|/test/' /usr/local/lib/python3.13 app alembic
 COPY --from=web /web/.next/standalone /app/web
 COPY --from=web /web/.next/static /app/web/.next/static
 COPY --from=web /web/public /app/web/public

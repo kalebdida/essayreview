@@ -29,6 +29,8 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 | **No word of an essay gets lost.** Saving repeats by itself without a connection, after being signed out, or when the server is away. An essay open on two devices never overwrites itself unseen. History has a line for every ten minutes and whenever much is deleted or pasted over | Done | `tests/test_essays_reviews.py`, on both databases; Playwright; twelve situations walked through in a browser with a phone and a computer, 2026-12-22 |
 | **Devices without 3D graphics**: the scenes are drawn flat, the essay's own page with its strokes included | Done | `e2e/without-3d.spec.ts`; every main page opened with 3D switched off, 2026-12-22 |
 | **Nothing fails silently**: buttons, lists and pages say what went wrong, and offer to try again. Unforeseen errors and broken pages are listed for the owner, without any essay text | Done | `tests/test_privacy.py`; lost connection, server away, wrong address and a broken page tried in a browser, 2026-12-22 |
+| **Waking up.** One process does the start's work instead of four, and people read why they are waiting: over the open page, or on MARGIN's own waiting page | Done in a local copy. **Not yet on the live site** | Processor time of a start 4.55 → 2.04 s, which is 30 → 13 s on Render's free size; `tests/test_start.py`, `e2e/sw.test.mjs`; walked through in a browser on a phone and a computer against a stand-in that sleeps the way Render was measured to, 2026-12-22 |
+| **A day whose free AI allowance is used up**: Run says so and when it starts again; nothing is started, and nothing failed is left behind | Done in a local copy | `test_when_the_day_is_used_up_nothing_is_started`; the day has never run out on the live site |
 | **Online before the AI is connected**: everyone reads that reviews aren't switched on yet, in plain words; only the admin pages name the missing setting | Done | `tests/test_hosted.py`; the owner's link, sign-up, welcome steps, desk, library page and a review attempt walked through in a browser |
 | **Every page fits a phone** | Done | Every page measured at 412 pixels wide, a finished report included; at 360 pixels all but sign-up and the welcome steps, 2026-12-22 |
 | **Report opens with the student's own page**, a stroke for each note | Done | Checked by eye on desktop and phone; choosing a stroke opens its note |
@@ -52,6 +54,7 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 - The address after signing in (`?next=`) could lead to another website.
 - Where a school's Wi-Fi answers with its own sign-in page, the editor would have said "All changes saved". Only an answer from MARGIN counts now.
 - The page of a book that is still to be read asked for news every 2.5 seconds, for as long as it was open, and each time wiped what the owner was typing into its title.
+- On a day without any AI allowance left, every press on Run left a failed review and one more version of the essay, and the message named an hour in UTC.
 - The website could open a few seconds before the API when a sleeping site woke up.
 - On phones, pages with a wide table had a dark patch behind the heading, and the columns were squeezed together.
 - A test that only ran with a local embedding model still expected an old rule for books with a blank page. It now runs everywhere.
@@ -59,7 +62,6 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 
 **Not tested in this phase**
 - More than three students at once on the live site (eight at once in a local copy of it).
-- A day on which the free allowance runs out.
 - What the lessons from the books will be like. None has been written yet.
 
 ## Phase 3: send files, and get off localhost

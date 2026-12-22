@@ -1,4 +1,4 @@
-"""Prints the key that signs sign-ins, made once and kept in the database. For hosts where MARGIN_SECRET_KEY isn't set (deploy/start-container.sh).
+"""The key that signs sign-ins, made once and kept in the database. For hosts where MARGIN_SECRET_KEY isn't set (app/serve.py).
 
 Whoever can read the database can already read what the key protects. No page or API returns it."""
 import secrets
@@ -22,7 +22,3 @@ def signing_key() -> str:
                 db.rollback()
                 row = db.get(AppSetting, NAME)
         return row.value["key"]
-
-
-if __name__ == "__main__":
-    print(signing_key())

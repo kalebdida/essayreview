@@ -3,17 +3,22 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
+/** When MARGIN last answered, and what to do when an answer takes long (components/waking.ts). */
+export const line = { heard: Date.now(), slow: () => {} };
+
 const AWAY = "MARGIN isn't answering right now. Please try again in a minute.";
 
 /** `stay`: someone who is signed out stays on the page, because it holds something that isn't saved. */
 export async function api<T = any>(path: string, opts: RequestInit & { json?: unknown; stay?: boolean } = {}): Promise<T> {
   const { json, headers, stay, ...rest } = opts;
+  const long = setTimeout(() => line.slow(), 2500);
   const res = await fetch(`/api${path}`, {
     credentials: "same-origin",
     headers: { ...(json !== undefined ? { "Content-Type": "application/json" } : {}), ...(headers || {}) },
     body: json !== undefined ? JSON.stringify(json) : (rest.body as BodyInit | undefined),
     ...rest,
-  }).catch(() => { throw new ApiError(0, "No connection. Check your internet and try again."); });
+  }).catch(() => { throw new ApiError(0, "No connection. Check your internet and try again."); }).finally(() => clearTimeout(long));
+  line.heard = Date.now();
   if (!res.ok) {
     let msg = res.status < 500 ? "That didn't work. Please try again." : AWAY;
     try {
