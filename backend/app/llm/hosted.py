@@ -87,8 +87,8 @@ class HostedProvider:
             self._listed = (time.monotonic(), rows)
         return rows
 
-    def two_at_once(self) -> bool:
-        """Whether a report is written in two halves at the same time. It takes about 60% of the time and a third more of the allowance."""
+    def in_parts(self) -> bool:
+        """Whether the parts of a report are written at the same time (analysis/schema.PARTS): much sooner finished, for more of the allowance."""
         return budget.plenty()
 
     def price(self, model: str) -> tuple[float, float]:

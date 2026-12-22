@@ -1,4 +1,4 @@
-"""Review engine: deterministic analysis + retrieval + one constrained model call (or two halves at once on a hosted model) + strict validation.
+"""Review engine: deterministic analysis + retrieval + one constrained model call (or several at once on a hosted model) + strict validation.
 
 Notes are validated and handed out while the model is still writing (see live.py); the finished report is validated as a whole."""
 import asyncio
@@ -15,8 +15,8 @@ from ..llm.registry import get_provider
 from .grounding import copied_run, plain_words
 from .live import SHOWN, LiveNotes
 from .modes import MODES, SCORE_RUBRIC
-from .prompts import EVERYTHING, build_prompts, only
-from .schema import ReviewReport, halves, ollama_schema, whole_person
+from .prompts import build_part, build_prompts
+from .schema import KINDS, NEEDED, PART_NAMES, ReviewReport, ollama_schema, part_schemas, together, whole_person
 from .signals import other_colleges
 from .text_stats import analyze, locate_quote, paragraphs, unwrap
 
@@ -409,6 +409,9 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
                 stats["empty_rewrites_dropped"] = stats.get("empty_rewrites_dropped", 0) + 1
                 item["needs_detail"] = True
                 item["suggestion"], item["benefit"], item["drawback"] = "", "", ""
+        if item.get("kind") == "tighten" and not item.get("suggestion"):
+            stats["items_dropped"] += 1
+            continue
         if item.get("question") and (invented_names(item["question"], text, context) or invented_referents(item["question"], text, context)
                                      or misquotes(item["question"], text)):
             stats["questions_dropped"] += 1
@@ -562,12 +565,16 @@ def expected_output_tokens(mode: dict) -> int:
 def _progress_reporter(progress, mode: dict):
     """Turn streamed-token counts into an honest progress line: tokens written, approximate share, time left."""
     est = expected_output_tokens(mode)
-    t0, written = time.monotonic(), {}
+    t0, written, shown = time.monotonic(), {}, -5
 
-    async def report(half: int, attempt: int, n: int):
-        written[half] = n
+    async def report(part: str, attempt: int, n: int):
+        nonlocal shown
+        written[part] = n
         n, elapsed = sum(written.values()), time.monotonic() - t0
         pct = min(95, int(100 * n / est))
+        if shown <= pct < shown + 5:  # each line shown is a save
+            return
+        shown = pct
         rate = n / elapsed if elapsed > 0 else 0
         left = max(0, (est - n) / rate) if rate else None
         eta = "" if left is None or n < 80 else (", under a minute left" if left < 60 else f", about {round(left / 60)} min left")
@@ -640,12 +647,45 @@ def sort_line_comments(result: dict, mode: dict, stats: dict) -> None:
     result["line_comments"] = keep
 
 
+TAKES_OUT_RE = re.compile(r"\b(cut|delete|remove|replace|drop|merge|combine|take out)\b", re.I)
+
+
+def one_note_per_passage(result: dict, mode: dict, stats: dict) -> None:
+    """Parts of a report written at the same time can't see each other, so two of them may pick the same sentence. The main advice stays, and takes over
+    a question about its passage. Of a question and a shorter version the question stays: a shorter vague sentence is still vague. A shorter version
+    without the words that another part praised is not offered: the report says that those must stay."""
+    def shared(x: dict, y: dict) -> int:
+        a, b = x.get("quote_ref"), y.get("quote_ref")
+        return max(0, min(a["end"], b["end"]) - max(a["start"], b["start"])) if a and b else 0
+
+    def same(x: dict, y: dict) -> bool:
+        return shared(x, y) > 0.5 * min(len(x["quote"]), len(y["quote"]))
+
+    def loses_praised(c: dict) -> bool:
+        praised = (s["quote"] for s in result.get("strengths") or [] if shared(s, c) == len(s["quote"]))
+        return bool(c.get("suggestion")) and any(plain_words(q).strip() not in plain_words(c["suggestion"]) for q in praised)
+    kept = []
+    for c in sorted(result.get("line_comments") or [], key=lambda c: not c.get("question")):
+        issue = next((w for w in result.get("weaknesses") or [] if same(w, c)), None)
+        if issue and c.get("suggestion") and mode["dims"][0] == "concision":  # here the shorter version is the point, unless the advice is to cut the passage
+            step = next((r["action"] for r in result.get("recommendations") or [] if same(r, issue)), "")
+            issue = issue if TAKES_OUT_RE.search(step) else None
+        if not issue and not loses_praised(c) and not any(same(k, c) for k in kept):
+            kept.append(c)
+            continue
+        if issue and c.get("question") and not issue.get("question") and not FALLBACK_QUESTION_RE.search(c["question"]):
+            issue["question"] = c["question"]
+        stats["notes_merged"] = stats.get("notes_merged", 0) + 1
+    result["line_comments"] = sorted(kept, key=lambda c: c["quote_ref"]["start"])
+
+
 def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mode: dict, mechanics: list[dict], books: str = "") -> tuple[dict, dict]:
     """Every check a report goes through, in order. Used for the finished report and for notes shown early.
     books: the passages the model was given, as plain_words()."""
     result, stats = validate_report(report, text, allowed, context)
     tidy_report(result, mode, stats)
     sort_line_comments(result, mode, stats)
+    one_note_per_passage(result, mode, stats)
     from .grounding import foreign_figure
     drop_borrowed(result, books, text, stats)
     drop_notes(result, lambda v: foreign_figure(v, text), stats, "figures_dropped")
@@ -773,10 +813,9 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     if not text.strip():
         raise ReviewError("The essay is empty.")
     prep = await _prepare(essay, text, mode, retrieve, progress)
-    system, user, stats, refs, principles, timings = prep.system, prep.user, prep.stats, prep.refs, prep.principles, prep.timings
+    stats, refs, principles, timings = prep.stats, prep.refs, prep.principles, prep.timings
     m = MODES[mode]
-    include_prompt = essay.essay_type == "supplemental" or bool(m.get("needs_prompt"))
-    schema = ollama_schema(m, include_prompt, has_sources=bool(refs or principles))
+    include_prompt, has_sources = essay.essay_type == "supplemental" or bool(m.get("needs_prompt")), bool(refs or principles)
     allowed = {r["id"] for r in refs} | {p["id"] for p in principles}
     context = " ".join(filter(None, [essay.prompt, essay.institution, getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
                                      getattr(essay, "research_notes", "")]))
@@ -784,6 +823,9 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     if progress:
         await progress("Reading your essay")
     provider = get_provider()
+    shapes = part_schemas(mode, m, include_prompt, has_sources) if await asyncio.to_thread(getattr(provider, "in_parts", lambda: False)) else {}
+    if shapes and mode in KINDS:
+        m = m | {"line_comments": (0, sum(KINDS[mode].values()))}
     notes = None
     if live:  # fixed-rule fixes (missing apostrophes, "alot") need no model, so they are there at once
         first = finish(ReviewReport.model_validate(BLANK), text, allowed, context, m, mechanics)[0]
@@ -792,18 +834,18 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
             await live(first | {"partial": True})
         notes = LiveNotes(live, lambda rep: finish(rep, text, allowed, context, m, mechanics, books)[0], text, first)
     tell = _progress_reporter(progress, m) if progress else None
-    calls = []
+    calls, missing = [], []
 
-    async def write(user: str, schema: dict, half: int = 0, limit: dict | None = None) -> dict:
+    async def write(system: str, user: str, schema: dict, part: str = "", limit: dict | None = None) -> dict:
         """One answer of the model, asked for a second time if it can't be used."""
         again = {"temperature": 0.1}
         for attempt in range(2):
-            kw = {"on_progress": partial(tell, half, attempt)} if tell else {}
+            kw = {"on_progress": partial(tell, part, attempt)} if tell else {}
             if notes:
-                kw["on_text"] = partial(notes, half=half)
+                kw["on_text"] = partial(notes, part=part)
             res = await provider.generate(system, user, model=model, json_schema=schema, cancel_event=cancel_event,
                                           options=_context_options(system, user) | (limit or {}) | (again if attempt else {}), **kw)
-            calls.append(res)
+            calls.append((part, res))
             try:
                 return _usable(res, schema["properties"])
             except (ReviewError, ValidationError, json.JSONDecodeError) as e:
@@ -814,28 +856,38 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
                 if "halfway" in str(error):
                     again = {"temperature": 0.6}  # almost the same words would end in the same place
                 if notes:
-                    await notes.forget(half)
+                    await notes.forget(part)
                 if progress:
                     await progress("The model's output didn't pass checks; retrying once")
         raise ReviewError("The model didn't produce a valid report after two attempts (" + _describe_error(error) +
                           "). Nothing was saved as a result and this review isn't counted against your quota. Your essay is unchanged; you can run the review again.")
 
+    async def write_part(job: str) -> dict:
+        ask = build_part(job, shapes[job], mode=mode, essay=essay, text=text, stats=stats, refs=refs, principles=principles)
+        try:
+            return await write(*ask, shapes[job], job, {"num_predict": 2 * expected_output_tokens(m)})
+        except (ReviewError, LLMUnavailable):
+            if job in NEEDED:
+                raise
+            missing.append(job)
+            if notes:
+                await notes.forget(job)
+            return {}
+
     t = time.perf_counter()
-    if await asyncio.to_thread(getattr(provider, "two_at_once", lambda: False)):
-        # The passages from books are for the half that gives the advice. The other half judges the draft itself, with the lessons at hand.
-        view = build_prompts(mode=mode, essay=essay, text=text, stats=stats, refs=[], principles=principles)[1]
-        shapes, limit = halves(schema), {"num_predict": 2 * expected_output_tokens(m)}
-        parts = await _together(*(write(u.removesuffix(EVERYTHING) + only(shape["properties"]), shape, n, limit) for n, (u, shape) in enumerate(zip((user, view), shapes))))
-        report = {k: part[k] for part, shape in zip(parts, shapes) for k in shape["properties"] if k in part}
+    if shapes:
+        report = together(dict(zip(shapes, await _together(*map(write_part, shapes)))))
     else:
-        report = await write(user, schema)
+        report = await write(prep.system, prep.user, ollama_schema(m, include_prompt, has_sources))
     report = ReviewReport.model_validate(report)
     timings["writing_ms"] = _ms(t)
-    timings["llm_calls"] = [_call_timing(res) for res in calls]
+    timings["llm_calls"] = [_call_timing(res) | ({"part": part} if part else {}) for part, res in calls]
     t = time.perf_counter()
     result, vstats = finish(report, text, allowed, context, m, mechanics, books)
     timings["validation_ms"] = _ms(t)
     vstats["timings"] = timings
+    if missing:
+        vstats["missing"] = [PART_NAMES[j] for j in shapes if j in missing]
     if prep.retrieval_error:
         vstats["retrieval_error"] = prep.retrieval_error
     from .prompts import detect_injection
@@ -848,7 +900,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         result.setdefault("needs_verification", []).append(f"Your essay mentions {name}, but it is set up for {essay.institution}. Check that you meant to name {name} here.")
     return {"result": result, "stats": stats, "validation": vstats,
             "sources": [{k: r[k] for k in r if k != "text"} | {"excerpt": r["text"][:300]} for r in refs] + principles,
-            "model": calls[-1].model, "prompt_tokens": sum(c.prompt_tokens or 0 for c in calls), "output_tokens": sum(c.output_tokens or 0 for c in calls),
+            "model": calls[-1][1].model, "prompt_tokens": sum(c.prompt_tokens or 0 for _, c in calls), "output_tokens": sum(c.output_tokens or 0 for _, c in calls),
             "duration_ms": timings["writing_ms"]}
 
 

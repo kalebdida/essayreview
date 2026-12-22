@@ -8,7 +8,7 @@ import re
 from pydantic import ValidationError
 
 from ..llm.base import finished_part
-from .schema import ReviewReport
+from .schema import ReviewReport, together
 from .text_stats import locate_quote
 
 SHOWN = ("line_comments", "corrections", "strengths", "weaknesses", "recommendations")
@@ -43,30 +43,30 @@ def passage_in_hand(raw: str, text: str) -> dict | None:
 
 class LiveNotes:
     """Publishes the verified notes each time another one is finished, and the passage being read in between.
-    `half` says which half of the report a text belongs to when two are written at once."""
+    `part` says which part of the report a text belongs to when they are written at the same time (schema.PARTS)."""
 
     def __init__(self, publish, check, text: str = "", notes: dict | None = None):
         self.publish, self.check, self.text = publish, check, text  # check(report) -> the validated result, as in the final report
         self.count, self.notes, self.focus = (0, False), notes or {k: [] for k in SHOWN}, None
-        self.halves: dict[int, tuple[dict, bool]] = {}  # its finished entries, and whether a problem still waits for its fix
-        self.places: dict[int, dict | None] = {}  # the passage it copied last
+        self.parts: dict[str, tuple[dict, bool]] = {}  # its finished entries, and whether a problem still waits for its fix
+        self.places: dict[str, dict | None] = {}  # the passage it copied last
 
-    async def __call__(self, raw: str, half: int = 0) -> None:
+    async def __call__(self, raw: str, part: str = "") -> None:
         data, started, place = finished_part(raw), started_change(raw), passage_in_hand(raw, self.text)
         if started:
             data["changes"] = [*(data.get("changes") or []), started]
-        self.halves[half] = data, started is not None
-        moved, self.places[half] = place != self.places.get(half), place
+        self.parts[part] = data, started is not None
+        moved, self.places[part] = place != self.places.get(part), place
         await self._show(place if moved else self.focus)
 
-    async def forget(self, half: int = 0) -> None:
-        """This half couldn't be used and is written again, so its notes go."""
-        self.halves.pop(half, None)
+    async def forget(self, part: str = "") -> None:
+        """This part couldn't be used, so its notes go."""
+        self.parts.pop(part, None)
         await self._show(None)
 
     async def _show(self, focus: dict | None) -> None:
-        data = {k: v for entries, _ in self.halves.values() for k, v in entries.items()}
-        count = sum(len(data.get(k) or []) for k in (*SHOWN, "changes")), any(waiting for _, waiting in self.halves.values())
+        data = together({part: entries for part, (entries, _) in self.parts.items()})
+        count = sum(len(data.get(k) or []) for k in (*SHOWN, "changes")), any(waiting for _, waiting in self.parts.values())
         if count != self.count:
             self.count = count
             data = {k: data[k] for k in (*SHOWN, "changes") if data.get(k)} | {"verdict": "", "readiness": {"level": "needs_revision", "explanation": ""}}

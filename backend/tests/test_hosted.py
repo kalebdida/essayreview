@@ -267,15 +267,15 @@ def test_a_busy_copy_of_the_model_is_not_asked_twice(cloudflare, monkeypatch):
     assert json.loads(ask().text)["ok"] and seen == ["margin", None]
 
 
-def test_a_report_is_written_in_two_halves_only_while_there_is_plenty_left(cloudflare, monkeypatch):
-    """That is faster but uses a third more, so the last part of a day or month goes to more students instead."""
+def test_a_report_is_written_in_parts_only_while_there_is_plenty_left(cloudflare, monkeypatch):
+    """That is faster but uses more, so the last part of a day or month goes to more students instead."""
     p = HostedProvider()
-    assert p.two_at_once()
+    assert p.in_parts()
     for spent, expected in ((0.6, True), (0.75, False)):
         monkeypatch.setattr(budget, "_row", lambda c, period: (spent * (0.11 if len(period) > 7 else 0), 0, 1, 1, 1))
-        assert p.two_at_once() is expected
+        assert p.in_parts() is expected
     monkeypatch.setattr(budget, "_row", lambda c, period: (0.0 if len(period) > 7 else 0.75 * cloudflare.ai_monthly_budget_usd, 0, 1, 1, 1))
-    assert not p.two_at_once()
+    assert not p.in_parts()
 
 
 def test_embeddings_are_booked_by_cloudflares_own_count(cloudflare, monkeypatch):

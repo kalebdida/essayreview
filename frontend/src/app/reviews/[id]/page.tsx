@@ -21,7 +21,7 @@ type Ref = { start: number; end: number; text: string; paragraph?: number | null
 type Note = {
   id: string; kind: Kind; priority: string; title: string; quote: string; ref: Ref | null; para: number | null;
   suggestion?: string; benefit?: string; drawback?: string; subjective?: boolean; sug?: any;
-  observation?: string; effect?: string; question?: string; withheld?: boolean; confidence?: string; rule?: boolean; fix?: string;
+  observation?: string; effect?: string; question?: string; withheld?: boolean; confidence?: string; rule?: boolean; fix?: string; job?: string;
 };
 
 const KIND: Record<Kind, { label: string; plural: string; color: string; soft: string }> = {
@@ -30,6 +30,7 @@ const KIND: Record<Kind, { label: string; plural: string; color: string; soft: s
   fix: { label: "Fix", plural: "Fixes", color: "#7cc4ff", soft: "rgb(124 196 255 / .22)" },
   strength: { label: "Strength", plural: "Strengths", color: "#5fe8b5", soft: "rgb(95 232 181 / .2)" },
 };
+const labelOf = (n: Note) => (n.job === "ask" ? "Question" : n.job === "tighten" ? "Shorter version" : KIND[n.kind].label);
 const FOCUS = { color: "#ffe14d", soft: "rgb(255 225 77 / .3)" }; // the passage being read right now
 const PORDER: Record<string, number> = { critical: 0, important: 1, optional: 2 };
 const DIM_LABEL = (d: string) => d.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
@@ -58,10 +59,10 @@ function buildNotes(r: any): Note[] {
   const findSug = (ref: Ref | null, kind: string) => ref ? sugs.find((s) => s.start === ref.start && s.end === ref.end && (kind === "fix" ? s.kind === "correction" : s.kind !== "correction")) : undefined;
   const out: Note[] = [];
   const fixOf = (ref: Ref | null) => ref ? res.recommendations.find((x: any) => x.quote_ref?.start === ref.start && x.quote_ref?.end === ref.end)?.action : undefined;
-  res.weaknesses.forEach((w: any, i: number) => out.push({ id: `w${i}`, kind: "issue", fix: fixOf(w.quote_ref), priority: w.priority, title: w.point, quote: w.quote, ref: w.quote_ref, para: paraOf(w.quote_ref), subjective: w.subjective, confidence: w.confidence }));
+  res.weaknesses.forEach((w: any, i: number) => out.push({ id: `w${i}`, kind: "issue", fix: fixOf(w.quote_ref), priority: w.priority, title: w.point, quote: w.quote, ref: w.quote_ref, para: paraOf(w.quote_ref), question: w.question, subjective: w.subjective, confidence: w.confidence }));
   res.line_comments.forEach((c: any, i: number) => out.push({ id: `c${i}`, kind: "line", priority: c.priority, title: c.comment, quote: c.quote, ref: c.quote_ref, para: paraOf(c.quote_ref),
     suggestion: c.suggestion, benefit: c.benefit, drawback: c.drawback, sug: findSug(c.quote_ref, "line"),
-    observation: c.observation, effect: c.effect, question: c.question, withheld: c.withheld_suggestion, confidence: c.confidence }));
+    observation: c.observation, effect: c.effect, question: c.question, withheld: c.withheld_suggestion, confidence: c.confidence, job: c.kind }));
   res.corrections.forEach((c: any, i: number) => out.push({ id: `x${i}`, kind: "fix", priority: "important", title: c.explanation || "", quote: c.quote, ref: c.quote_ref, para: paraOf(c.quote_ref),
     suggestion: c.corrected, sug: findSug(c.quote_ref, "fix"), rule: c.source === "rule" }));
   res.strengths.forEach((s: any, i: number) => out.push({ id: `s${i}`, kind: "strength", priority: "optional", title: s.point, quote: s.quote, ref: s.quote_ref, para: paraOf(s.quote_ref), confidence: s.confidence }));
@@ -122,6 +123,15 @@ function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight, focus 
 }
 
 /* ---------- note card ---------- */
+function Question({ n }: { n: Note }) {
+  return (
+    <div className="mt-4 rounded-xl border border-sky/30 bg-sky-soft p-3.5">
+      <p className="mb-1 text-xs font-bold text-sky">A question for you</p>
+      <p className="text-[14.5px] leading-relaxed text-ink">{n.question}</p>
+      {n.withheld && <p className="mt-2 text-[12px] text-ink-3">MARGIN drafted a rewrite here but held it back, because it added details that aren&apos;t in your essay. Only you know what really happened.</p>}
+    </div>);
+}
+
 function NoteCard({ n, active, onLocate, onAct, busy, writing }: { n: Note; active: boolean; onLocate: () => void; onAct: (n: Note, action: "accept" | "reject" | "reset") => void; busy: boolean; writing?: boolean }) {
   const c = KIND[n.kind];
   const [copied, setCopied] = React.useState(false);
@@ -134,7 +144,7 @@ function NoteCard({ n, active, onLocate, onAct, busy, writing }: { n: Note; acti
       style={{ ["--ring" as any]: c.color, borderColor: active ? c.color : undefined }}>
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: c.color }} />
       <div className="mb-2.5 flex flex-wrap items-center gap-2">
-        <span className="text-[11.5px] font-bold" style={{ color: c.color }}>{c.label}</span>
+        <span className="text-[11.5px] font-bold" style={{ color: c.color }}>{labelOf(n)}</span>
         {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
         {n.para && <button onClick={onLocate} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{n.para}</button>}
         {n.subjective && <Badge>Matter of taste</Badge>}
@@ -170,13 +180,7 @@ function NoteCard({ n, active, onLocate, onAct, busy, writing }: { n: Note; acti
             : <div className="skeleton h-5 w-4/5 rounded-md" aria-label="Being written" />}
         </div>
       )}
-      {n.kind === "line" && n.question && (
-        <div className="mt-4 rounded-xl border border-sky/30 bg-sky-soft p-3.5">
-          <p className="mb-1 text-xs font-bold text-sky">A question for you</p>
-          <p className="text-[14.5px] leading-relaxed text-ink">{n.question}</p>
-          {n.withheld && <p className="mt-2 text-[12px] text-ink-3">MARGIN drafted a rewrite here but held it back, because it added details that aren&apos;t in your essay. Only you know what really happened.</p>}
-        </div>
-      )}
+      {n.question && <Question n={n} />}
       {n.kind === "line" && n.suggestion && (
         <div className="mt-4 rounded-xl bg-paper-2/60 p-3.5">
           <p className="mb-1.5 text-xs font-semibold text-ink-3">Suggested revision, shown as changes to your sentence</p>
@@ -243,7 +247,7 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
             </div>
             <div className="flex flex-col justify-center">
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className="rounded-full px-3 py-1 text-xs font-bold text-paper" style={{ background: c.color }}>{c.label}</span>
+                <span className="rounded-full px-3 py-1 text-xs font-bold text-paper" style={{ background: c.color }}>{labelOf(n)}</span>
                 {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
                 {n.subjective && <Badge>Matter of taste</Badge>}
         {n.confidence === "medium" && <span title="MARGIN is less sure about this note: check it against your own reading before acting on it."><Badge tone="ochre">Tentative</Badge></span>}
@@ -252,13 +256,13 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
               {n.kind === "fix" ? <Diff a={n.quote} b={n.suggestion || ""} className="font-serif text-2xl leading-relaxed" /> :
                 <p className="font-display text-2xl font-semibold leading-snug tracking-[-.01em] text-ink md:text-[1.7rem]">{n.title}</p>}
               {n.kind === "fix" && n.title && <p className="mt-3 text-ink-2">{n.title}</p>}
-              {n.kind === "line" && n.question && (
-        <div className="mt-4 rounded-xl border border-sky/30 bg-sky-soft p-3.5">
-          <p className="mb-1 text-xs font-bold text-sky">A question for you</p>
-          <p className="text-[14.5px] leading-relaxed text-ink">{n.question}</p>
-          {n.withheld && <p className="mt-2 text-[12px] text-ink-3">MARGIN drafted a rewrite here but held it back, because it added details that aren&apos;t in your essay. Only you know what really happened.</p>}
-        </div>
-      )}
+              {n.kind === "issue" && n.fix && (
+                <div className="mt-6 rounded-2xl bg-paper-2/70 p-5">
+                  <p className="mb-1.5 text-xs font-bold text-sage">What to do</p>
+                  <p className="text-[17px] leading-relaxed text-ink">{n.fix}</p>
+                </div>
+              )}
+              {n.question && <Question n={n} />}
       {n.kind === "line" && n.suggestion && (
                 <div className="mt-6 rounded-2xl bg-paper-2/70 p-5">
                   <p className="mb-2 text-xs font-semibold text-ink-3">Suggested revision</p>
@@ -479,6 +483,8 @@ export default function ReviewReport() {
               className="mt-5 max-w-3xl font-serif text-[1.15rem] leading-[1.6] text-ink sm:text-[1.4rem] md:text-[1.65rem]">{res.verdict}</motion.p>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-2">
               <span className="font-semibold text-ink">Before you submit: </span>{res.readiness.explanation}</motion.p>
+            {v.missing?.length > 0 && <p role="status" className="mt-4 max-w-3xl rounded-xl border border-ochre/40 bg-paper-2/60 px-4 py-3 text-sm leading-relaxed text-ink-2">
+              <span className="font-semibold text-ink">One part is missing: </span>{v.missing.join("; ")}. The AI didn&apos;t finish it, and the rest was checked as usual. Run the review again if you want this part too.</p>}
             {res.remembered?.length > 0 && (
               <div className="mt-7 max-w-3xl">
                 <p className="text-sm font-semibold text-ink">What a reader will remember about you</p>

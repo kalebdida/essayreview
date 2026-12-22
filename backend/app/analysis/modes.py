@@ -1,4 +1,6 @@
-"""The 12 review modes. Each has dedicated instructions, focus dimensions, and a retrieval query."""
+"""The 12 review modes. Each has dedicated instructions, focus dimensions, and a retrieval query.
+
+in_parts: what to say instead of the instructions when a report is written in parts (schema.PARTS) and they describe the whole of it."""
 
 DIMENSIONS = ["opening", "narrative", "specificity", "reflection", "authenticity", "character", "voice", "structure",
               "ending", "technical", "prompt_fulfillment", "institutional_fit", "concision"]
@@ -16,12 +18,14 @@ MODES = {
     "comprehensive": {
         "label": "Comprehensive Review", "dims": ["opening", "structure", "specificity", "reflection", "voice", "ending"],
         "instructions": "Give a complete editorial review covering every listed dimension. Balance big-picture issues with a few precise line-level comments. Prioritise the few changes that would matter most and name what must be protected.",
+        "in_parts": "Look at the whole draft: its opening, structure, specificity, reflection, voice and ending.",
         "query": "personal essay opening narrative specificity reflection voice structure ending revision",
         "scores": True, "line_comments": (1, 4), "corrections": (0, 6),
     },
     "line_by_line": {
         "label": "Line-by-Line Review", "dims": ["specificity", "voice", "technical", "concision"],
         "instructions": "Comment on exact sentences and passages in reading order. Every comment must quote the passage it is about. Aim for 6–10 comments spread across the whole essay, not just the opening. Offer a revision only when it clearly helps and keep the student's voice.",
+        "in_parts": "Read every sentence, from the first paragraph to the last, not only the opening.",
         "query": "sentence level revision specificity word choice clarity",
         "scores": False, "line_comments": (6, 10), "corrections": (0, 6),
     },

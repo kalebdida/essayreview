@@ -11,8 +11,8 @@ import pytest
 from app.analysis.engine import finish, run_review
 from app.analysis.live import LiveNotes, finished_part, passage_in_hand, started_change
 from app.analysis.modes import MODES
-from app.analysis.prompts import SYSTEM_CORE
-from app.analysis.schema import HALVES, ReviewReport
+from app.analysis.prompts import JOB_FIELDS, SYSTEM_CORE, _core
+from app.analysis.schema import PARTS, ReviewReport, part_schemas
 from app.analysis.text_stats import analyze
 from app.llm.base import LLMResult, LLMUnavailable
 
@@ -81,7 +81,7 @@ def test_fallback_questions_are_never_repeated():
     same = [{"quote": q, "observation": "This sentence is vague.", "effect": "It tells the reader nothing.", "suggestion": "", "question": "", "priority": "important"}
             | {"suggestion": s} for q, s in (("I did many different tasks in her kitchen.", "I performed various tasks in her kitchen."), ("It taught me a lot.", "It taught me much."),
                                              ("I dont use a cup anymore.", "I no longer use a cup now."), ("Then I cooked forty-two pots of rice to test the rule.", "Next I cooked forty-two pots of rice to test the rule."))]
-    out, _ = _finish(line_comments=same)
+    out, _ = _finish(line_comments=same, changes=[REPORT["changes"][0] | {"quote": "My grandmother measures rice with the first knuckle of her finger."}])
     qs = [c["question"] for c in out["line_comments"] if c["question"]]
     assert len(qs) == 3 == len(set(qs)) and len({q.replace(c["quote"].rstrip("."), "") for q, c in zip(qs, out["line_comments"])}) == 3
 
@@ -267,25 +267,39 @@ def test_an_essay_is_not_read_ahead_on_someone_elses_machine(client, quick, monk
     assert quick.seen[0][1:] == (SYSTEM_CORE, "")  # the model is loaded, but no essay text is sent
 
 
-class Two:
-    """A model that writes both halves of a report at the same time. Neither goes on before the other has begun."""
-    def __init__(self, first_tries=()):
-        self.asked, self.begun, self.first_tries, self.stopped = [], [], dict(first_tries), []
+ASKED = {"quote": "I did many different tasks in her kitchen.", "observation": "You name many tasks but not one of them.", "effect": "The reader sees nothing.",
+         "priority": "important", "question": "Which task in her kitchen do you remember best?"}
+TIGHTER = {"quote": "Then I cooked forty-two pots of rice to test the rule.", "observation": "'Then' adds nothing: the order is clear.",
+           "effect": "The sentence starts late.", "priority": "important", "suggestion": "I cooked forty-two pots of rice to test the rule."}
+
+
+class Several:
+    """A model that writes the parts of a report at the same time. None goes on before all have begun."""
+    WRITES = {"ask": {"line_comments": [ASKED]}, "tighten": {"line_comments": [TIGHTER]}}
+
+    def __init__(self, first_tries=(), always=()):
+        self.asked, self.begun, self.first_tries, self.always, self.stopped = [], set(), dict(first_tries), dict(always), []
         self.plenty = True
 
-    def two_at_once(self):
+    def in_parts(self):
         return self.plenty
+
+    def _job(self, system, fields):
+        if len(fields) >= len(REPORT):
+            return ""
+        if fields == ("line_comments",):
+            return next((j for j in ("ask", "tighten") if JOB_FIELDS[j]["line_comments"] in system), "line_comments")
+        return next(j for j, own in PARTS.items() if fields[0] in own)
 
     async def generate(self, system, user, json_schema=None, on_text=None, on_progress=None, **kw):
         fields = tuple(json_schema["properties"])
-        n = next((i for i, h in enumerate(HALVES) if fields[0] in h), 0) if len(fields) < len(REPORT) else None
-        self.asked.append((n, system, user, fields))
-        text = json.dumps({k: REPORT[k] for k in fields if k in REPORT})
-        bad = self.first_tries.pop(n, None)
-        if n is not None:
-            self.begun.append(n)
-            while len(set(self.begun)) < 2:
-                await asyncio.sleep(0.001)
+        job = self._job(system, fields)
+        self.asked.append((job, system, user, fields))
+        text = json.dumps(self.WRITES.get(job) or {k: REPORT[k] for k in fields if k in REPORT})
+        bad = self.first_tries.pop(job, None) or self.always.get(job)
+        self.begun.add(job)
+        while job and len(self.begun) < 5:
+            await asyncio.sleep(0.001)
         try:
             for i in (*range(0, len(text), 40), len(text)):
                 await on_text(text[:i])
@@ -298,12 +312,12 @@ class Two:
             if bad == "slow":
                 await asyncio.sleep(60)
         except asyncio.CancelledError:
-            self.stopped.append(n)
+            self.stopped.append(job)
             raise
         return LLMResult(text=bad or text, model="fake", prompt_tokens=100, output_tokens=10, duration_ms=5)
 
 
-def _two(monkeypatch, p, **kw):
+def _several(monkeypatch, p, **kw):
     monkeypatch.setattr("app.analysis.engine.get_provider", lambda: p)
     seen, told = [], []
 
@@ -319,44 +333,77 @@ def _two(monkeypatch, p, **kw):
     return out, seen, told
 
 
-def test_two_halves_written_at_once_make_the_same_report(monkeypatch):
-    p = Two()
-    out, seen, told = _two(monkeypatch, p)
-    assert [n for n, *_ in p.asked] == [0, 1] and set(p.asked[0][3]) | set(p.asked[1][3]) >= set(REPORT) and not set(p.asked[0][3]) & set(p.asked[1][3])
-    assert p.asked[1][3][-2:] == ("readiness", "verdict")  # judged by dimension first
-    assert "Passage from a book." in p.asked[0][2] and "Passage from a book." not in p.asked[1][2]  # only the advice cites books
-    assert p.asked[0][1] == p.asked[1][1] and all("the full JSON review" not in user for _, _, user, _ in p.asked)
-    assert (out["prompt_tokens"], out["output_tokens"], len(out["validation"]["timings"]["llm_calls"])) == (200, 20, 2)
+def test_parts_written_at_once_make_one_report(monkeypatch):
+    p = Several()
+    out, seen, told = _several(monkeypatch, p)
+    by = {job: (system, user, fields) for job, system, user, fields in p.asked}
+    assert list(by) == ["changes", "ask", "tighten", "keep", "judge"] and {f for *_, fields in p.asked for f in fields} >= set(REPORT)
+    assert by["judge"][2] == ("analyses", "readiness", "verdict")  # judged by dimension first
+    assert [job for job in by if "Passage from a book." in by[job][1]] == ["changes"]  # only the main advice cites books
+    assert all(len(system) < 0.8 * len(SYSTEM_CORE) and "the full JSON review" not in user for system, user, _ in by.values())  # each knows only its own job
+    assert (out["prompt_tokens"], out["output_tokens"], len(out["validation"]["timings"]["llm_calls"])) == (500, 50, 5)
+    result = out["result"]
+    assert [c["kind"] for c in result["line_comments"]] == ["ask", "tighten"] and result["verdict"] and result["scores"] and "missing" not in out["validation"]
     for k in ("weaknesses", "line_comments", "recommendations", "strengths"):
-        assert seen[-1][k] == out["result"][k] and out["result"][k]
-    assert any(s["strengths"] and not s["weaknesses"] or s["weaknesses"] and not s["strengths"] for s in seen)  # neither waits for the other
+        assert seen[-1][k] == result[k] and result[k]
+    assert any(s["strengths"] and not s["weaknesses"] or s["weaknesses"] and not s["strengths"] for s in seen)  # none waits for the others
     shares = [int(line.split("roughly ")[1].split("%")[0]) for line in told if "roughly" in line]
-    assert shares == sorted(shares) and shares[-1] > shares[0]
+    assert shares == sorted(shares) and shares[-1] > shares[0] and len(shares) <= 20
 
     p.plenty, p.asked = False, []
-    once, _, _ = _two(monkeypatch, p)
-    assert [n for n, *_ in p.asked] == [None] and "the full JSON review" in p.asked[0][2]
-    assert once["result"] == out["result"]
+    once, _, _ = _several(monkeypatch, p)
+    assert [job for job, *_ in p.asked] == [""] and p.asked[0][1].startswith(SYSTEM_CORE) and "the full JSON review" in p.asked[0][2]
+    assert all(once["result"][k] == result[k] for k in ("weaknesses", "recommendations", "analyses", "scores", "readiness", "verdict"))
 
 
-def test_only_the_half_that_failed_is_written_again(monkeypatch):
-    p = Two({0: '{"changes": [], "line_comments": [], "corrections": []}'})
-    out, seen, told = _two(monkeypatch, p)
-    assert sorted(n for n, *_ in p.asked) == [0, 0, 1] and out["result"]["weaknesses"] and any("retrying" in line for line in told)
+def test_only_the_part_that_failed_is_written_again(monkeypatch):
+    p = Several({"changes": '{"changes": []}'})
+    out, seen, told = _several(monkeypatch, p)
+    assert sorted(j for j, *_ in p.asked) == ["ask", "changes", "changes", "judge", "keep", "tighten"] and out["result"]["weaknesses"]
+    assert any("retrying" in line for line in told)
     at = next(i for i, s in enumerate(seen) if s["weaknesses"])
     assert any(not s["weaknesses"] for s in seen[at:]) and seen[-1]["weaknesses"]  # its notes went and came back
 
 
-def test_a_half_that_got_stuck_is_used_only_if_nothing_is_missing(monkeypatch):
-    whole = json.dumps({k: REPORT[k] for k in HALVES[0]})
-    p = Two({0: LLMResult(text=whole, model="fake", prompt_tokens=1, output_tokens=1, duration_ms=1, raw={"done_reason": "stuck"})})
-    out, _, _ = _two(monkeypatch, p)
-    assert sorted(n for n, *_ in p.asked) == [0, 1] and out["result"]["weaknesses"] and out["result"]["verdict"]
-    assert "stuck" in [c["ended"] for c in out["validation"]["timings"]["llm_calls"]]
+def _answer(text, why="stop"):
+    return LLMResult(text=text, model="fake", prompt_tokens=1, output_tokens=1, duration_ms=1, raw={"done_reason": why})
 
-    p = Two({1: LLMResult(text=json.dumps({"strengths": REPORT["strengths"]}), model="fake", prompt_tokens=1, output_tokens=1, duration_ms=1, raw={"done_reason": "stuck"})})
-    out, _, told = _two(monkeypatch, p)
-    assert sorted(n for n, *_ in p.asked) == [0, 1, 1] and out["result"]["verdict"] and any("retrying" in line for line in told)
+
+def test_a_part_that_got_stuck_is_used_only_if_nothing_is_missing(monkeypatch):
+    p = Several({"changes": _answer(json.dumps({"changes": REPORT["changes"]}), "stuck")})
+    out, _, _ = _several(monkeypatch, p)
+    assert len(p.asked) == 5 and out["result"]["weaknesses"] and "stuck" in [c["ended"] for c in out["validation"]["timings"]["llm_calls"]]
+
+    p = Several({"judge": _answer(json.dumps({"analyses": REPORT["analyses"]}), "stuck")})
+    out, _, told = _several(monkeypatch, p)
+    assert len(p.asked) == 6 and out["result"]["verdict"] and any("retrying" in line for line in told)
+
+
+def test_a_review_without_one_of_the_smaller_parts_says_so(monkeypatch):
+    for failure in (LLMUnavailable("The AI service is busy."), _answer("not a report")):
+        p = Several(always={"tighten": failure})
+        out, seen, _ = _several(monkeypatch, p)
+        assert out["validation"]["missing"] == ["shorter versions of sentences"] and [c["kind"] for c in out["result"]["line_comments"]] == ["ask"]
+        assert [c["kind"] for c in seen[-1]["line_comments"]] == ["ask"] and out["result"]["weaknesses"] and out["result"]["verdict"]
+
+
+def test_two_notes_on_one_sentence_become_one(monkeypatch):
+    lesson = REPORT["changes"][0]["quote"]
+    on_the_problem = ASKED | {"quote": lesson, "observation": "You name a lesson but not what it was."}
+    first = "My grandmother measures rice with the first knuckle of her finger. "
+    shorter = TIGHTER | {"quote": first + ASKED["quote"], "observation": "'many' and 'different' say one thing twice.", "suggestion": first + "I did many tasks in her kitchen."}
+    monkeypatch.setitem(Several.WRITES, "ask", {"line_comments": [on_the_problem, ASKED | {"question": "What did you do in her kitchen most often?"}]})
+    monkeypatch.setitem(Several.WRITES, "tighten", {"line_comments": [shorter, TIGHTER, TIGHTER | {"quote": lesson, "suggestion": "It taught me."}]})
+    out, _, _ = _several(monkeypatch, Several())
+    assert [w["question"] for w in out["result"]["weaknesses"]] == [ASKED["question"]]  # the main advice takes over the question about its passage
+    assert [(c["kind"], c["quote"]) for c in out["result"]["line_comments"]] == [("ask", ASKED["quote"]), ("tighten", TIGHTER["quote"])]
+    assert out["validation"]["notes_merged"] == 2 and out["validation"]["duplicates_dropped"] == 1
+
+
+def test_a_shorter_version_keeps_the_words_that_must_survive(monkeypatch):
+    monkeypatch.setitem(Several.WRITES, "tighten", {"line_comments": [TIGHTER | {"suggestion": "I cooked rice to test the rule."}]})
+    out, _, _ = _several(monkeypatch, Several())
+    assert out["result"]["strengths"][0]["quote"] == "forty-two pots of rice" and [c["kind"] for c in out["result"]["line_comments"]] == ["ask"]
 
 
 def test_the_instructions_name_every_field_in_the_order_of_the_form():
@@ -369,11 +416,22 @@ def test_the_instructions_name_every_field_in_the_order_of_the_form():
         assert re.findall(r"(?:^|[.;] )(\w+) = ", told[k]) == list(form[k]["items"]["properties"]), k
 
 
-def test_when_one_half_fails_for_good_the_other_stops(monkeypatch):
-    p = Two({0: LLMUnavailable("The AI service is busy."), 1: "slow"})
+def test_every_part_is_told_the_fields_of_its_form_in_order():
+    for mode, m in MODES.items():
+        for job, shape in part_schemas(mode, m, include_prompt=mode == "prompt_compliance").items():
+            told = {k: v for k, v in re.findall(r"^- (\w+): (.*)$", _core(job, shape["properties"]), re.M)}
+            assert list(told) == list(shape["properties"]), (mode, job)
+            for k, form in shape["properties"].items():
+                if "properties" in form.get("items", {}) or k == "prompt_analysis":
+                    names = list((form["items"] if "items" in form else form)["properties"])
+                    assert [w for w in re.findall(r"(?:^|[.;(] ?)(\w+) = ", told[k]) if w in names] == names, (mode, job, k)
+
+
+def test_when_a_needed_part_fails_for_good_the_others_stop(monkeypatch):
+    p = Several({"changes": LLMUnavailable("The AI service is busy."), "judge": "slow"})
     with pytest.raises(LLMUnavailable):
-        _two(monkeypatch, p)
-    assert p.stopped == [1]
+        _several(monkeypatch, p)
+    assert "judge" in p.stopped
 
 
 def test_a_problem_appears_before_its_fix_is_written():

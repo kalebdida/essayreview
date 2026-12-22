@@ -14,6 +14,7 @@ class QuotePoint(BaseModel):
 class Weakness(QuotePoint):
     priority: Priority = "important"
     subjective: bool = False
+    question: str = ""  # taken over from a line comment on the same passage
 
 
 class DimensionAnalysis(BaseModel):
@@ -28,6 +29,7 @@ class LineComment(BaseModel):
     observation: str = ""  # what the passage says or does: checkable against the text
     effect: str = ""  # interpretation: the likely effect on a reader
     priority: Priority = "important"
+    kind: Literal["", "ask", "tighten"] = ""  # the job it comes from, when a report was written in parts
     suggestion: str = ""  # replacement text built only from what the student already wrote
     question: str = ""  # asks the student for a real detail instead of inventing one
     benefit: str = ""
@@ -120,17 +122,43 @@ def _items(low: int, high: int, **fields) -> dict:
             "items": {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}}
 
 
-# A hosted model can write both halves of a report at the same time: they are about equally long. The first holds the advice, the second the view of the
-# whole draft; there the judgement by dimension comes before readiness and verdict, so that they follow from it.
-HALVES = (("changes", "line_comments"),
-          ("strengths", "corrections", "remembered", "prompt_analysis", "needs_verification", "analyses", "readiness", "verdict"))
+# A hosted model can write the parts of a report at the same time, each about equally long. Every part is one job: the main advice, sentences where only the
+# student knows what is missing, sentences with too many words, what works and what is an error, and the view of the whole draft. In the last one the judgement
+# by dimension comes before readiness and verdict, so that they follow from it.
+PARTS = {"changes": ("changes",), "line_comments": ("line_comments",), "ask": ("line_comments",), "tighten": ("line_comments",),
+         "keep": ("strengths", "corrections", "remembered", "needs_verification"), "judge": ("prompt_analysis", "analyses", "readiness", "verdict")}
+NEEDED = ("changes", "judge")  # without these there is no review; another part that can't be used is left out, and the page says so
+PART_NAMES = {"line_comments": "notes on single sentences", "ask": "questions about single sentences", "tighten": "shorter versions of sentences",
+              "keep": "what works, and small errors"}
+# Which kinds of line comments a review asks for, and how many. The other modes have their own idea of a comment, so there it stays one job.
+KINDS = {"comprehensive": {"ask": 3, "tighten": 3}, "line_by_line": {"ask": 5, "tighten": 5}, "conciseness": {"tighten": 8}}
 
 
-def halves(schema: dict) -> list[dict]:
-    out = []
-    for fields in HALVES:
-        props = {k: schema["properties"][k] for k in fields if k in schema["properties"]}
-        out.append({"type": "object", "properties": props, "required": list(props), "additionalProperties": False})
+def part_schemas(mode_name: str, mode: dict, include_prompt: bool, has_sources: bool = True) -> dict[str, dict]:
+    whole, kinds = ollama_schema(mode, include_prompt, has_sources)["properties"], KINDS.get(mode_name)
+    out = {}
+    for job, fields in PARTS.items():
+        props = {k: whole[k] for k in fields if k in whole}
+        if job in ("ask", "tighten"):
+            if not kinds or job not in kinds:
+                continue
+            item = {k: v for k, v in whole["line_comments"]["items"]["properties"].items() if k != ("suggestion" if job == "ask" else "question")}
+            props = {"line_comments": _items(0, kinds[job], **item)}
+        elif job == "line_comments" and kinds:
+            continue
+        if props:
+            out[job] = {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
+    return out
+
+
+def together(parts: dict[str, dict]) -> dict:
+    """One report from the parts that are there, finished or not ("" is a report written in one answer). Line comments remember their job."""
+    out: dict = dict(parts.get("", {}))
+    for job in (j for j in PARTS if j in parts):
+        for k, v in parts[job].items():
+            if k == "line_comments" and job in ("ask", "tighten") and isinstance(v, list):
+                v = [c | {"kind": job} if isinstance(c, dict) else c for c in v]
+            out[k] = out[k] + v if k in out and isinstance(v, list) else v
     return out
 
 

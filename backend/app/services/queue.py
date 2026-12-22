@@ -15,6 +15,7 @@ from ..models import AppSetting, Essay, ErrorLog, EssayVersion, Review, Suggesti
 _cancel: dict[int, asyncio.Event] = {}
 _sem: asyncio.Semaphore | None = None
 _sem_size = 0
+SAVE_EVERY = 0.4  # seconds between saves of the notes so far: the page looks every 0.8, and each save is a trip to the database
 
 
 def _redact(msg: str, essay: str) -> str:
@@ -84,14 +85,26 @@ async def execute(review_id: int):
                 rv.progress = msg
                 db.commit()
 
+            fresh = asyncio.Event()
+
             async def live(notes):  # verified notes so far; the finished report replaces them
                 rv.result = notes
-                db.commit()
+                fresh.set()
+
+            async def save_notes():
+                while await fresh.wait():
+                    db.commit()
+                    fresh.clear()
+                    await asyncio.sleep(SAVE_EVERY)
             from ..services.flags import flag_enabled
             retr = make_review_retriever(db) if flag_enabled(db, "rag") else None
             await _settle((essay.id, rv.mode, rv.model, hash(text)))
             t_run = time.perf_counter()
-            out = await run_review(essay=essay, text=text, mode=rv.mode, model=rv.model, retrieve=retr, cancel_event=ev, progress=progress, live=live)
+            saver = asyncio.create_task(save_notes())
+            try:
+                out = await run_review(essay=essay, text=text, mode=rv.mode, model=rv.model, retrieve=retr, cancel_event=ev, progress=progress, live=live)
+            finally:
+                saver.cancel()
             engine_ms = int((time.perf_counter() - t_run) * 1000)
             t_db = time.perf_counter()
             rv.result, rv.metrics, rv.validation, rv.sources = out["result"], out["stats"], out["validation"], out["sources"]
