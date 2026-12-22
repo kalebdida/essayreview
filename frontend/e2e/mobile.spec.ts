@@ -17,7 +17,7 @@ test("installs as an app, shows an offline page, and keeps no private pages on t
   const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
   expect(installabilityErrors.filter((e: any) => e.errorId !== "in-incognito")).toEqual([]); // test browsers are always incognito
   const kept = await page.evaluate(async () => { const out: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname); return out; });
-  expect(kept).toEqual(["/offline.html"]);
+  expect(kept.sort()).toEqual(["/offline.html", "/waking.html"]); // both are the same for everybody
   await context.setOffline(true);
   await page.goto("/dashboard");
   await expect(page.getByText(/offline/i).first()).toBeVisible();

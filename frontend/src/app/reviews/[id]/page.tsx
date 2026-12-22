@@ -9,8 +9,11 @@ import { createPortal } from "react-dom";
 import { missing } from "@/components/three/missing";
 import { useFetch, useLiveReview } from "@/components/auth";
 import { Diff } from "@/components/diff";
+import { saveDrafts } from "@/components/draft";
 import { AnimatedNumber, FillBar } from "@/components/motion";
 import { AppShell } from "@/components/shell";
+import { AnswerQuestion, type Told } from "@/components/second-look";
+import { Since } from "@/components/since";
 import { Badge, Button, ErrorNote, PriorityBadge, Spinner, Textarea } from "@/components/ui";
 import { api, cn, READINESS } from "@/lib/api";
 
@@ -123,13 +126,30 @@ function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight, focus 
   );
 }
 
+/** Brings a passage of the essay into view, whether there is a note on it or not. */
+function useSpot(notes: Note[], show: (id: string) => void) {
+  const [spot, setSpot] = React.useState<{ start: number; end: number } | null>(null);
+  const place = (s: { start: number; end: number }) => {
+    const n = notes.find((x) => x.ref && x.ref.start < s.end && s.start < x.ref.end);
+    setSpot(n ? null : { ...s });
+    if (n) show(n.id); else setTimeout(() => document.getElementById("span-focus")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  };
+  return { spot, place };
+}
+
 /* ---------- note card ---------- */
+/** A finished report, whose questions can be answered on the spot. */
+const Finished = React.createContext<{ rid: number; looks: Record<string, { answer?: Told }>; onUse: () => void } | null>(null);
+
 function Question({ n }: { n: Note }) {
+  const on = React.useContext(Finished), at = n.ref, done = ["accepted", "edited"].includes(n.sug?.status);
   return (
     <div className="mt-4 rounded-xl border border-sky/30 bg-sky-soft p-3.5">
       <p className="mb-1 text-xs font-bold text-sky">A question for you</p>
       <p className="text-[14.5px] leading-relaxed text-ink">{n.question}</p>
       {n.withheld && <p className="mt-2 text-[12px] text-ink-3">MARGIN drafted a rewrite here but held it back, because it added details that aren&apos;t in your essay. Only you know what really happened.</p>}
+      {on && at && n.sug?.status !== "stale" && (!done || on.looks[`${at.start}-${at.end}`]?.answer) && <AnswerQuestion rid={on.rid} at={at} quote={n.quote} past={on.looks[`${at.start}-${at.end}`]?.answer}
+        applied={done ? n.sug.final_text : null} ready={saveDrafts} onUse={on.onUse} />}
     </div>);
 }
 
@@ -212,10 +232,14 @@ function NoteCard({ n, active, onLocate, onAct, busy, writing }: { n: Note; acti
 function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note[]; text: string; start: number; onClose: () => void; onAct: (n: Note, a: "accept" | "reject" | "reset") => void; busy: boolean }) {
   const [i, setI] = React.useState(start);
   const [dir, setDir] = React.useState(1);
+  const box = React.useRef<HTMLDivElement>(null);
   const n = notes[i];
   const go = React.useCallback((d: number) => { setDir(d); setI((x) => Math.max(0, Math.min(notes.length - 1, x + d))); }, [notes.length]);
   React.useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "Escape") onClose(); };
+    const k = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLTextAreaElement) { if (e.key === "Escape") e.target.blur(); return; } // the keys belong to the answer being written
+      if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "Escape") onClose();
+    };
     window.addEventListener("keydown", k); document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", k); document.body.style.overflow = ""; };
   }, [go, onClose]);
@@ -238,10 +262,10 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
         <p className="text-sm text-ink-2"><span className="font-bold tabular-nums text-ink">{i + 1}</span> of {notes.length}<span className="ml-3 hidden text-ink-3 sm:inline">Use ← and → to move, Esc to close</span></p>
         <button onClick={onClose} className="focus-ring rounded-full p-2 text-ink-2 transition hover:bg-paper-2 hover:text-ink" aria-label="Close walkthrough"><X size={20} /></button>
       </div>
-      <div className="flex flex-1 items-center justify-center overflow-y-auto px-5 pb-6 md:px-10">
-        <AnimatePresence mode="wait" custom={dir}>
+      <div ref={box} className="flex flex-1 justify-center overflow-y-auto px-5 pb-6 md:px-10">
+        <AnimatePresence mode="wait" custom={dir} onExitComplete={() => box.current?.scrollTo(0, 0)}>
           <motion.div key={n.id} initial={{ opacity: 0, x: dir * 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -60 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-            className="grid w-full max-w-6xl gap-8 lg:grid-cols-[1.15fr_1fr]">
+            className="my-auto grid w-full max-w-6xl gap-8 lg:grid-cols-[1.15fr_1fr]">{/* my-auto: in the middle, but a long note starts at the top */}
             <div className="rounded-3xl border border-rule/70 bg-card/70 p-7 md:p-9">
               <p className="mb-4 text-xs font-bold text-ink-3">{n.para ? `Paragraph ${n.para}` : "Whole essay"}</p>
               <p className="whitespace-pre-wrap font-serif text-lg leading-[2] text-ink-2">{ctx || <span className="italic text-ink-3">This point is about the essay as a whole rather than one passage.</span>}</p>
@@ -337,6 +361,7 @@ function LiveReview({ r }: { r: any }) {
   const pct = +(/roughly (\d+)%/.exec(r.progress || "")?.[1] ?? 2);
   const left = /(under a minute left|about \d+ min left)/.exec(r.progress || "")?.[1];
   const show = (id: string, where: "span" | "item") => { setActive(id); document.getElementById(`${where}-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  const { spot, place } = useSpot(notes, (id) => show(id, "span"));
   return (
     <AppShell wide>
       <div className="mx-auto max-w-[1440px]">
@@ -358,7 +383,7 @@ function LiveReview({ r }: { r: any }) {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
           <section className="lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-2" aria-label="Your essay, being read">
             <div className="rounded-3xl border border-rule/70 bg-card/70 p-5 md:p-8">
-              <AnnotatedEssay text={r.reviewed_text} notes={notes} active={active} onPick={(id) => show(id, "item")} hidden={new Set()} focus={r.result.focus} />
+              <AnnotatedEssay text={r.reviewed_text} notes={notes} active={active} onPick={(id) => show(id, "item")} hidden={new Set()} focus={spot || r.result.focus} />
             </div>
           </section>
           <section className="min-w-0 space-y-3" aria-label="Notes so far">
@@ -369,6 +394,7 @@ function LiveReview({ r }: { r: any }) {
                 </motion.div>))}
             </AnimatePresence>
             {!notes.length && <div className="skeleton h-28 rounded-2xl" />}
+            <motion.div layout><Since r={r} live onPlace={place} /></motion.div>
             {r.glance?.paragraphs.length > 1 && <motion.div layout><Glance g={r.glance} /></motion.div>}
           </section>
         </div>
@@ -405,6 +431,7 @@ export default function ReviewReport() {
   }, [r?.status]);
 
   const notes = React.useMemo(() => (r?.status === "completed" ? buildNotes(r) : []), [r]);
+  const { spot, place } = useSpot(notes, (nid) => { setActive(nid); document.getElementById(`span-${nid}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); });
   const pageMarks = React.useMemo(() => notes.filter((n) => n.ref).map((n) => ({ id: n.id, start: n.ref!.start, end: n.ref!.end, color: KIND[n.kind].color })), [notes]);
 
   if (error) return <AppShell><ErrorNote error={error} /></AppShell>;
@@ -464,6 +491,7 @@ export default function ReviewReport() {
   const card = (n: Note) => <NoteCard key={n.id} n={n} active={active === n.id} onLocate={() => locate(n.id)} onAct={act} busy={busy} />;
 
   return (
+    <Finished.Provider value={{ rid: r.id, looks: res.second_looks || {}, onUse: () => { reload(); } }}>
     <AppShell wide>
       <div className="mx-auto max-w-[1440px]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -528,6 +556,8 @@ export default function ReviewReport() {
           </div>
         </header>
 
+        <Since r={r} marks={notes} onNote={pick} onPlace={place} className="mb-10" />
+
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
           <section className="lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-2" aria-label="Your essay with annotations">
             <div className="rounded-3xl border border-rule/70 bg-card/70 p-5 md:p-8">
@@ -545,7 +575,7 @@ export default function ReviewReport() {
                     </motion.button>);
                 })}
               </div>
-              <AnnotatedEssay text={r.reviewed_text} notes={notes} active={active} onPick={pick} hidden={hidden} spotlight={hot} />
+              <AnnotatedEssay text={r.reviewed_text} notes={notes} active={active} onPick={pick} hidden={hidden} spotlight={hot} focus={spot} />
             </div>
           </section>
 
@@ -673,6 +703,7 @@ export default function ReviewReport() {
           className={cn("fixed bottom-6 left-1/2 z-[60] rounded-full border px-5 py-2.5 text-sm font-medium shadow-2xl backdrop-blur", toast.bad ? "border-margin/50 bg-paper/95 text-margin" : "border-sage/50 bg-paper/95 text-sage")}>
           {toast.msg}</motion.div>)}</AnimatePresence>
     </AppShell>
+    </Finished.Provider>
   );
 }
 

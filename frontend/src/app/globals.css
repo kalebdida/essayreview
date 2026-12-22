@@ -69,6 +69,22 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 @keyframes draw { from { transform: scaleX(0); } }
 .drawn { transform-box: fill-box; transform-origin: left; animation: draw .5s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes swipe-under { from { background-size: 0% .32em; } to { background-size: 100% .32em; } }
+/* A change made with a pen: one line drawn through the old words, from line to line, and the new ones written in */
+.pen-out, .pen-in { text-decoration: none; background: linear-gradient(var(--pen), var(--pen)) no-repeat 0 var(--at) / 100% 2px; animation: pen .55s cubic-bezier(.65,0,.35,1) both; }
+.pen-out { --pen: var(--color-margin); --at: 56%; color: var(--color-ink-3); }
+.pen-in { --pen: var(--color-sage); --at: 96%; color: var(--color-ink); animation-name: pen, written; }
+/* Passages with an open note, underlined in the editor */
+.open-note { text-decoration: underline 2px var(--color-margin); text-underline-offset: 5px; text-decoration-skip-ink: none; transition: background-color .2s; }
+.open-note:hover { background: var(--color-margin-soft); }
+.open-line { text-decoration-color: var(--color-ochre); }
+.open-line:hover { background: var(--color-ochre-soft); }
+.note-hit { animation: note-hit 1.6s ease-out; }
+@keyframes note-hit { 0%, 45% { background: var(--color-paper-2); } }
+/* A highlighter going over a passage that is being read, again and again */
+.reading { background: linear-gradient(var(--color-hi-soft), var(--color-hi-soft)) no-repeat 0 0 / 100% 100%; animation: reading 2.6s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes reading { 0% { background-size: 0% 100%; background-position: 0 0; } 48% { background-size: 100% 100%; background-position: 0 0; } 52% { background-size: 100% 100%; background-position: 100% 0; } 100% { background-size: 0% 100%; background-position: 100% 0; } }
+@keyframes pen { from { background-size: 0% 2px; } }
+@keyframes written { from { opacity: 0; } }
 
 .glass { background: linear-gradient(160deg, rgb(29 37 88 / .72), rgb(21 28 69 / .62)); backdrop-filter: blur(14px) saturate(1.2); }
 /* A table that may be wider than the screen. Its background lets 1% through on purpose: behind a solid one that scrolls,
@@ -109,6 +125,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
   main, main * { animation: none !important; transition: none !important; }
   main [style*="opacity"], main [style*="transform"], main [style*="filter"] { opacity: 1 !important; transform: none !important; filter: none !important; }
   main .bg-hi { background: #fff3b0 !important; color: #111 !important; }
+  .pen-out { text-decoration: line-through; } .pen-in { text-decoration: underline; } /* printers leave backgrounds out */
   [data-count] > span { display: none; } [data-count]::after { content: attr(data-count); } /* the number itself, not one on its way up */
   main article, main li, main p { break-inside: avoid; }
   h1, h2, h3 { break-after: avoid; }

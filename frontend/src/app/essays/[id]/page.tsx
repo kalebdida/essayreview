@@ -1,7 +1,7 @@
 "use client";
 import CharacterCount from "@tiptap/extension-character-count";
 import Highlight from "@tiptap/extension-highlight";
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Check, Download, Heading2, History, Italic, ListChecks, Loader2, Pencil, Quote, Redo2, Save, Sparkles, Undo2, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -13,6 +13,7 @@ import { missing } from "@/components/three/missing";
 import { useAuth, useFetch, useLiveReview } from "@/components/auth";
 import { useDraft } from "@/components/draft";
 import { notice } from "@/components/notice";
+import { findRange, OpenNotes, Revise } from "@/components/revise";
 import { AppShell } from "@/components/shell";
 import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea } from "@/components/ui";
 import { useAi } from "@/components/ai";
@@ -24,20 +25,6 @@ type Tab = "review" | "suggestions" | "history" | "details" | "stats";
 /** Saves what is typed; true once it is saved. Whatever works with the text on the server has to wait for that. */
 type Flush = () => Promise<boolean>;
 const NOT_SAVED = "Your last changes aren't saved yet, so this can't be done right now. Please try again in a moment.";
-
-function findRange(editor: Editor, needle: string): { from: number; to: number } | null {
-  let text = ""; const map: number[] = [];
-  editor.state.doc.descendants((node, pos) => {
-    if (node.isText) { for (let i = 0; i < node.text!.length; i++) { text += node.text![i]; map.push(pos + i); } }
-    else if (node.isBlock && text.length) { text += "\n"; map.push(-1); }
-  });
-  const norm = (s: string) => s.replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
-  let i = norm(text).indexOf(norm(needle));
-  if (i < 0) { i = norm(text).replace(/\s/g, " ").indexOf(norm(needle).replace(/\s+/g, " ")); }
-  if (i < 0) return null;
-  const from = map[i]; let endIdx = i + needle.length - 1; while (endIdx > i && map[endIdx] === -1) endIdx--;
-  return from >= 0 ? { from, to: map[endIdx] + 1 } : null;
-}
 
 export default function Workspace() {
   const { id } = useParams<{ id: string }>();
@@ -54,7 +41,7 @@ export default function Workspace() {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit.configure({ heading: { levels: [2, 3] } }), Highlight, CharacterCount],
+    extensions: [StarterKit.configure({ heading: { levels: [2, 3] } }), Highlight, CharacterCount, OpenNotes],
     editorProps: { attributes: { class: "prose-essay ProseMirror", "aria-label": "Essay editor" } },
     onUpdate: ({ editor }) => {
       setWc(countWords(editor.getText({ blockSeparator: "\n\n" })));
@@ -137,7 +124,8 @@ export default function Workspace() {
           </div>
           <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>
-          {tab === "review" && <ReviewPanel essayId={id} essay={essay} modes={modes.modes} model={modes.model} beforeRun={flush} onDone={refreshUser} />}
+          {tab === "review" && <ReviewPanel essayId={id} essay={essay} modes={modes.modes} model={modes.model} beforeRun={flush} onDone={refreshUser}
+            todo={(last) => <Revise key={last} essayId={id} editor={editor} saved={draft.state === "saved"} locate={locate} ready={flush} onEssay={(e, v) => { take(e); locate(v); }} onSuggestions={() => setTab("suggestions")} />} />}
           {tab === "suggestions" && <SuggestionsPanel essayId={id} locate={locate} beforeAct={flush} onApplied={take} />}
           {tab === "history" && <HistoryPanel essayId={id} onRestore={(e) => { take(e); setEssay(e); }} beforeRestore={flush} />}
           {tab === "details" && <DetailsPanel essay={essay} onSaved={setEssay} onDeleted={() => { draft.drop(); router.push("/essays"); }} />}
@@ -160,7 +148,8 @@ function ProgressBar({ text }: { text?: string }) {
     </div>);
 }
 
-function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essayId: string; essay: any; modes: any[]; model?: any; beforeRun: Flush; onDone: () => void }) {
+/** `todo`: what the last finished review left to do. */
+function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone, todo }: { essayId: string; essay: any; modes: any[]; model?: any; beforeRun: Flush; onDone: () => void; todo: (last: number) => React.ReactNode }) {
   const [mode, setMode] = React.useState("comprehensive");
   const [review, setReview] = React.useState<any>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -180,6 +169,7 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
   const ai = useAi();
   const m = modes.find((x) => x.key === mode);
   const running = review && ["queued", "running"].includes(review.status);
+  const last = past?.find((r) => r.status === "completed")?.id;
   const soFar = ["weaknesses", "line_comments", "corrections", "strengths"].reduce((n, k) => n + (review?.result?.[k]?.length || 0), 0);
   return (
     <div className="space-y-4">
@@ -225,6 +215,7 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone }: { essa
         {review?.status === "failed" && <ErrorNote error={review.error} />}
         {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="block rounded-xl bg-hi p-4 text-sm text-paper transition hover:-translate-y-0.5"><span className="font-semibold">Review complete →</span> <span className="text-paper/70">Open the full report. Line-level suggestions are in the Suggestions tab.</span></Link>}
       </Card>
+      {last && todo(last)}
       <div>
         <p className="mb-2 text-xs font-semibold text-ink-3">Past reviews</p>
         {(past || []).length === 0 ? <p className="text-sm text-ink-3">None yet.</p> : (
