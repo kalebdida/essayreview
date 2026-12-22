@@ -3,6 +3,8 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
+const AWAY = "MARGIN isn't answering right now. Please try again in a minute.";
+
 /** `stay`: someone who is signed out stays on the page, because it holds something that isn't saved. */
 export async function api<T = any>(path: string, opts: RequestInit & { json?: unknown; stay?: boolean } = {}): Promise<T> {
   const { json, headers, stay, ...rest } = opts;
@@ -13,7 +15,7 @@ export async function api<T = any>(path: string, opts: RequestInit & { json?: un
     ...rest,
   }).catch(() => { throw new ApiError(0, "No connection. Check your internet and try again."); });
   if (!res.ok) {
-    let msg = res.status < 500 ? "That didn't work. Please try again." : "MARGIN isn't answering right now. Please try again in a minute.";
+    let msg = res.status < 500 ? "That didn't work. Please try again." : AWAY;
     try {
       const d = await res.json();
       msg = typeof d.detail === "string" ? d.detail : Array.isArray(d.detail) ? d.detail.map((x: any) => x.msg).join("; ") : msg;
@@ -24,8 +26,9 @@ export async function api<T = any>(path: string, opts: RequestInit & { json?: un
     }
     throw new ApiError(res.status, msg);
   }
-  const ct = res.headers.get("content-type") || "";
-  return (ct.includes("application/json") ? res.json() : res.text()) as Promise<T>;
+  // MARGIN always answers in JSON. Anything else came from someone in between, such as the sign-in page of a school's Wi-Fi: nothing was saved or loaded.
+  if (!res.headers.get("content-type")?.includes("application/json")) throw new ApiError(503, AWAY);
+  return res.json();
 }
 
 export const CATEGORY_LABELS: Record<string, string> = {

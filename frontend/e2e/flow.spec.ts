@@ -164,6 +164,13 @@ test.describe.serial("MARGIN end-to-end", () => {
     await expect(phone.getByText("All changes saved")).toBeVisible();
     await expect.poll(saved).toBe("My grandmother measures rice. Written on the bus.");
 
+    // a school's Wi-Fi answers with its own sign-in page: that is not "saved"
+    await phone.route(`**/api/essays/${id}`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>Welcome to the school's Wi-Fi. Please sign in." }));
+    await write(phone, " And at school.");
+    await expect(phone.getByText("Not saved yet")).toBeVisible();
+    await phone.unroute(`**/api/essays/${id}`);
+    await expect.poll(saved, { timeout: 20_000 }).toBe("My grandmother measures rice. Written on the bus. And at school.");
+
     await write(page, " Written at the desk."); // still showing the text from before
     await expect(page.getByText(/also changed on another device/)).toBeVisible();
     await expect.poll(saved).toBe("My grandmother measures rice. Written at the desk.");
@@ -180,7 +187,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     await write(page, "Something else entirely.");
     await expect.poll(saved).toBe("Something else entirely.");
     const texts = await page.evaluate(async (id) => Promise.all((await (await fetch(`/api/essays/${id}/versions`)).json()).map(async (v: any) => (await (await fetch(`/api/essays/${id}/versions/${v.id}`)).json()).content_text)), id);
-    for (const t of ["Written on the bus.", "Written at the desk."]) expect(texts.some((x: string) => x.endsWith(t))).toBe(true);
+    for (const t of ["And at school.", "Written at the desk."]) expect(texts.some((x: string) => x.endsWith(t))).toBe(true);
   });
 
   test("a forgotten password: the owner makes a link, it works once, and other devices are signed out", async ({ page, browser }) => {

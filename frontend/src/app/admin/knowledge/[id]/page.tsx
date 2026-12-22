@@ -3,7 +3,7 @@ import { ArrowLeft, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
-import { useFetch } from "@/components/auth";
+import { useFetch, usePoll } from "@/components/auth";
 import { MetaFields, sourceTone } from "@/components/knowledge-meta";
 import { AppShell } from "@/components/shell";
 import { Badge, Button, Card, ErrorNote, PageHeader, Spinner } from "@/components/ui";
@@ -12,14 +12,14 @@ import { api, fmtDate } from "@/lib/api";
 export default function SourceDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data: s, reload } = useFetch<any>(`/knowledge/sources/${id}`);
+  const { data: s, reload, error } = useFetch<any>(`/knowledge/sources/${id}`);
   const [offset, setOffset] = React.useState(0);
   const { data: chunks } = useFetch<any>(`/knowledge/sources/${id}/chunks?offset=${offset}&limit=20`, [s?.chunk_count]);
   const [m, setM] = React.useState<any>(null);
   const [msg, setMsg] = React.useState<string | null>(null);
-  React.useEffect(() => { if (s) setM({ ...s, categories: s.categories.join(", "), tags: s.tags.join(", ") }); }, [s]);
-  React.useEffect(() => { if (s && (["pending", "processing"].includes(s.status) || s.read_status === "pending")) { const t = setTimeout(reload, 2500); return () => clearTimeout(t); } }, [s, reload]);
-  if (!s || !m) return <AppShell admin><Spinner /></AppShell>;
+  React.useEffect(() => { if (s) setM((typed: any) => typed ?? { ...s, categories: s.categories.join(", "), tags: s.tags.join(", ") }); }, [s]);
+  usePoll(reload, !!s && (["pending", "processing"].includes(s.status) || s.read_status === "pending"));
+  if (!s || !m) return <AppShell admin><Spinner error={error} /></AppShell>;
   const split = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
   return (
     <AppShell admin>

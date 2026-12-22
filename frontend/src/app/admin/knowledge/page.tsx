@@ -2,7 +2,7 @@
 import { Link2, RefreshCw, Upload } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
-import { useFetch } from "@/components/auth";
+import { useFetch, usePoll } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
 import { MetaFields, RIGHTS, sourceTone as tone } from "@/components/knowledge-meta";
@@ -21,7 +21,7 @@ export default function Knowledge() {
   const [err, setErr] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const set = (k: string, v: any) => setM({ ...m, [k]: v });
-  React.useEffect(() => { if (data?.some((s) => ["pending", "processing"].includes(s.status))) { const t = setTimeout(reload, 1500); return () => clearTimeout(t); } }, [data, reload]);
+  usePoll(reload, !!data?.some((s) => ["pending", "processing"].includes(s.status)), 2000);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(null); setBusy(true);
     try {

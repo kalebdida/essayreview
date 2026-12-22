@@ -9,7 +9,7 @@ const shown = new Map<string, Notice>();
 const ears = new Set<() => void>();
 const changed = () => ears.forEach((f) => f());
 
-/** Say something at the top of whatever page is open; null takes it away again. One notice per name. */
+/** Say something on whatever page is open; null takes it away again. One notice per name. */
 export function notice(name: string, n: Notice | null) {
   if (n) shown.set(name, n); else if (!shown.delete(name)) return;
   changed();
@@ -26,7 +26,7 @@ export function couldNotLoad(load: () => void, why: string | null) {
 function One({ name, n }: { name: string; n: Notice }) {
   React.useEffect(() => { if (n.stay) return; const t = setTimeout(() => notice(name, null), 7000); return () => clearTimeout(t); }, [name, n]);
   return (
-    <motion.div layout role={n.good ? "status" : "alert"} initial={{ y: -24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -24, opacity: 0 }}
+    <motion.div layout role={n.good ? "status" : "alert"} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
       className={cn("pointer-events-auto flex items-center gap-3 rounded-2xl border bg-paper/95 py-2.5 pl-4 pr-2.5 text-sm font-medium shadow-2xl backdrop-blur", n.good ? "border-sage/50 text-sage" : "border-margin/50 text-margin")}>
       <span>{n.text}</span>
       {n.link && <a href={n.link[1]} target="_blank" className="focus-ring shrink-0 rounded-lg underline underline-offset-4">{n.link[0]}</a>}
@@ -49,7 +49,8 @@ export function Notices() {
     return () => { ears.delete(look); window.removeEventListener("unhandledrejection", failed); window.removeEventListener("online", askAgain); };
   }, []);
   return (
-    <div className="pointer-events-none fixed inset-x-3 top-[84px] z-[70] flex flex-col items-center gap-2 print:hidden">
+    // At the top on a phone, whose keyboard covers the bottom; at the bottom on a computer, where the tabs are at the top.
+    <div className="pointer-events-none fixed inset-x-3 top-[84px] z-[70] flex flex-col items-center gap-2 md:bottom-6 md:top-auto print:hidden">
       <AnimatePresence>{[...shown].map(([name, n]) => <One key={name} name={name} n={n} />)}</AnimatePresence>
     </div>
   );
