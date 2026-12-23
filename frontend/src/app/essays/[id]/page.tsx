@@ -369,7 +369,7 @@ function DetailsPanel({ essay, onSaved, onDeleted }: { essay: any; onSaved: (e: 
   return (
     <Card className="space-y-4 p-5">
       <Field label="Title"><Input value={f.title} onChange={set("title")} /></Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 min-[440px]:grid-cols-2">
         <Field label="Category"><Select value={f.category} onChange={set("category")}>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         <Field label="Status"><Select value={f.status} onChange={set("status")}>{["not_started", "drafting", "revising", "final", "submitted"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</Select></Field>
         <Field label="Word limit"><Input type="number" value={f.word_limit} onChange={set("word_limit")} /></Field>

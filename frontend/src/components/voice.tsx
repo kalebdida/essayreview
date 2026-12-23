@@ -18,7 +18,7 @@ const SAYS: Record<string, string> = {
 const TONES: Choice<string>[] = [{ value: "gentle", label: "Gentle" }, { value: "balanced", label: "Balanced" }, { value: "direct", label: "Direct" }];
 const MUCH: Choice<string>[] = [{ value: "light", label: "Light" }, { value: "moderate", label: "Moderate" }, { value: "thorough", label: "Thorough" }];
 const MEANS: Record<string, string> = { gentle: "Kind words, the same problems", balanced: "Plain and friendly", direct: "Blunt, no cushioning",
-  light: "Only what matters most", moderate: "What holds the essay back", thorough: "Smaller things as well" };
+  light: "Only what matters most", moderate: "What holds it back", thorough: "Smaller things as well" };
 
 export function Voice({ prefs, onChange }: { prefs: Prefs; onChange: (p: Prefs) => void }) {
   const tone = prefs.tone || "balanced", much = prefs.editing_intensity || "moderate";
