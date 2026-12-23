@@ -19,7 +19,7 @@ export default function Example() {
   if (!e) return <AppShell><Spinner /></AppShell>;
   return (
     <AppShell>
-      <Link href="/library" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Library</Link>
+      <Link href="/library" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={19} /> Library</Link>
       <div className="flex flex-wrap gap-2"><Badge>{CATEGORY_LABELS[e.category] || e.category}</Badge><Badge tone="ochre">{e.verification}</Badge><Badge tone="green">{e.permission.replace(/_/g, " ")}</Badge></div>
       <h1 className="mt-3 font-display text-4xl">{e.title}</h1>
       {e.prompt && <p className="mt-2 max-w-3xl text-ink-2"><span className="font-semibold">Prompt:</span> {e.prompt}</p>}

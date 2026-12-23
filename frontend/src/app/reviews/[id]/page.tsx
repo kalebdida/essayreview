@@ -27,7 +27,7 @@ export default function ReviewPage() {
   if (r.status === "completed") return <AppShell wide><Report r={r} decide={(s, action) => api(`/suggestions/${s.id}`, { method: "POST", json: { action } })} reload={reload} /></AppShell>;
   return (
     <AppShell>
-      <Link href={`/essays/${r.essay_id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink"><ArrowLeft size={14} /> Back to essay</Link>
+      <Link href={`/essays/${r.essay_id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink"><ArrowLeft size={19} /> Back to essay</Link>
       <div className="grid items-center gap-8 lg:grid-cols-[1fr_1fr]">
         <div>
           <p className="text-sm font-medium text-ink-3">{r.mode_label}</p>

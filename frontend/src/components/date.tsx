@@ -19,7 +19,7 @@ export function DateField({ value, onChange, "aria-label": name }: { value?: str
   return (<>
     <button ref={button} type="button" aria-haspopup="dialog" aria-expanded={open} {...(of && !name ? { "aria-labelledby": `${of.id} ${id}` } : { "aria-label": label })} onClick={() => setOpen(true)}
       className={cn(field, "flex h-11 items-center justify-between gap-2 px-3.5 text-left")}>
-      <span id={id} className={cn("block truncate", !day && "text-ink-3")}>{day ? say(day, { day: "numeric", month: "short", year: "numeric" }) : "No date"}</span><CalendarDays size={16} className="shrink-0 text-ink-3" />
+      <span id={id} className={cn("block truncate", !day && "text-ink-3")}>{day ? say(day, { day: "numeric", month: "short", year: "numeric" }) : "No date"}</span><CalendarDays size={21} className="shrink-0 text-ink-3" />
     </button>
     <Sheet open={open} close={close} label={label} at={button}><Month chosen={day} take={take} label={label} /></Sheet>
   </>);
@@ -44,9 +44,9 @@ function Month({ chosen, take, label }: { chosen: Date | null; take: (v: string)
     <div className="px-4 pb-5 pt-1 md:w-[20.5rem] md:p-4">
       <p className="px-2 pb-2 font-display text-xl font-bold md:hidden" aria-hidden>{label}</p>
       <div className="flex items-center justify-between">
-        <Button type="button" variant="ghost" size="icon" aria-label="Month before" onClick={() => month(-1)}><ChevronLeft size={18} /></Button>
+        <Button type="button" variant="ghost" size="icon" aria-label="Month before" onClick={() => month(-1)}><ChevronLeft size={23} /></Button>
         <p className="font-display text-lg font-bold" aria-live="polite">{say(at, { month: "long", year: "numeric" })}</p>
-        <Button type="button" variant="ghost" size="icon" aria-label="Month after" onClick={() => month(1)}><ChevronRight size={18} /></Button>
+        <Button type="button" variant="ghost" size="icon" aria-label="Month after" onClick={() => month(1)}><ChevronRight size={23} /></Button>
       </div>
       <div className="mt-2 grid grid-cols-7 text-center text-xs font-semibold text-ink-3" aria-hidden>{Array.from({ length: 7 }, (_, i) => <span key={i} className="py-1.5">{say(new Date(2023, 0, 1 + first + i), { weekday: "narrow" })}</span>)}</div>
       <div className="overflow-hidden"><AnimatePresence mode="popLayout" initial={false} custom={dir}>
@@ -57,7 +57,7 @@ function Month({ chosen, take, label }: { chosen: Date | null; take: (v: string)
             const d = new Date(at.getFullYear(), at.getMonth(), i + 1), v = iso(d), on = !!chosen && iso(chosen) === v;
             return (
               <button key={v} type="button" aria-label={say(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} aria-pressed={on} aria-current={v === iso(today) ? "date" : undefined} tabIndex={v === iso(at) ? 0 : -1} data-first={v === iso(at) || undefined}
-                onClick={() => take(v)} className={cn("focus-ring flex h-11 items-center justify-center rounded-lg text-[15px] tabular-nums transition hover:bg-paper-2 md:h-9 md:text-sm", v < iso(today) && !on && "text-ink-3", v === iso(today) && "font-extrabold underline decoration-hi decoration-2 underline-offset-4")}>
+                onClick={() => take(v)} className={cn("focus-ring flex h-11 items-center justify-center rounded-lg text-base tabular-nums transition hover:bg-paper-2 md:h-9 md:text-sm", v < iso(today) && !on && "text-ink-3", v === iso(today) && "font-extrabold underline decoration-hi decoration-2 underline-offset-4")}>
                 <span className="pick px-2">{i + 1}</span></button>);
           })}
         </motion.div></AnimatePresence></div>

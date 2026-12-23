@@ -6,13 +6,11 @@ import { ArrowRight, Bookmark, Search, X } from "lucide-react";
 import * as React from "react";
 import { type Book, INKS, short } from "@/components/ask-books";
 import { Button, Empty } from "@/components/ui";
-import { api, cn } from "@/lib/api";
+import { api, cn, PARTS } from "@/lib/api";
 
 export type Lesson = { id: number; name: string; category: string; description: string; problem: string; guidance: string; good_example: string; weak_example: string; source_id: number | null; source_ref: string; source_label: string };
 type Saved = { id: number; kind: string; ref_id: number };
 
-const PARTS: Record<string, string> = { subject: "Finding a subject", opening: "The opening", narrative: "Telling the story", specificity: "Detail", reflection: "Reflection", authenticity: "Honesty", character: "Who you are",
-  voice: "Voice", structure: "Structure", ending: "The ending", prompt_fulfillment: "Answering the prompt", institutional_fit: "Why this college", concision: "Cutting", process: "Ways of working", technical: "Grammar", general: "Everything else" };
 const AT_FIRST = 4, AT_ONCE = 40;
 
 /** One from each source in turn, so that the first lines of a part don't all come from the same book. */
@@ -41,21 +39,21 @@ function Line({ c, book, words, open, onOpen, saved, onSave }: { c: Lesson; book
   return (
     <li className="border-b border-rule/70 last:border-0">
       <button type="button" data-lesson={c.id} aria-expanded={open} onClick={onOpen} className="focus-ring group grid w-full items-baseline gap-x-6 gap-y-0.5 rounded py-3 text-left sm:grid-cols-[1fr_auto]">
-        <span className="font-serif text-[17px] leading-snug text-ink"><span className={cn("hl-pick group-hover:[background-size:100%_.55em]", open && "[background-size:100%_.55em]")}><Marked text={c.name} words={words} /></span></span>
-        <span className="text-[12.5px] sm:max-w-60 sm:text-right"><From c={c} book={book} /></span>
+        <span className="font-serif text-lg leading-snug text-ink"><span className={cn("hl-pick group-hover:[background-size:100%_.55em]", open && "[background-size:100%_.55em]")}><Marked text={c.name} words={words} /></span></span>
+        <span className="text-xs sm:max-w-60 sm:text-right"><From c={c} book={book} /></span>
       </button>
       <AnimatePresence initial={false}>{open && (
         <motion.div key="open" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.38, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
           <div className="relative mb-5 mt-1 max-w-2xl pl-5">
             <motion.span aria-hidden className="absolute bottom-0 left-0 top-0 w-[2px] origin-top bg-margin/70" initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.1, duration: 0.45 }} />
-            {what && <p className="text-[15px] leading-relaxed text-ink-2"><Marked text={what} words={words} /></p>}
-            {c.guidance && <p className="mt-2 font-serif text-[17.5px] leading-[1.7] text-ink"><Marked text={c.guidance} words={words} /></p>}
+            {what && <p className="text-base leading-relaxed text-ink-2"><Marked text={what} words={words} /></p>}
+            {c.guidance && <p className="mt-2 font-serif text-lg leading-[1.7] text-ink"><Marked text={c.guidance} words={words} /></p>}
             {(c.weak_example || c.good_example) && <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {c.weak_example && <p className="font-serif text-[15.5px] leading-relaxed text-ink-2"><span className="mb-1 block font-sans text-xs font-semibold text-margin">Weaker</span>{c.weak_example}</p>}
-              {c.good_example && <p className="font-serif text-[15.5px] leading-relaxed text-ink"><span className="mb-1 block font-sans text-xs font-semibold text-sage">Stronger</span>{c.good_example}</p>}</div>}
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-ink-3">
+              {c.weak_example && <p className="font-serif text-base leading-relaxed text-ink-2"><span className="mb-1 block font-sans text-xs font-semibold text-margin">Weaker</span>{c.weak_example}</p>}
+              {c.good_example && <p className="font-serif text-base leading-relaxed text-ink"><span className="mb-1 block font-sans text-xs font-semibold text-sage">Stronger</span>{c.good_example}</p>}</div>}
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-3">
               <span>{/^Seen in/.test(c.source_label) ? c.source_label : `From ${c.source_label || "MARGIN"}${c.source_ref ? `, ${c.source_ref}` : ""}`}</span>
-              <Button size="sm" variant="ghost" className="-ml-2" disabled={saved} onClick={onSave}><Bookmark size={14} fill={saved ? "currentColor" : "none"} /> {saved ? "Saved" : "Save"}</Button>
+              <Button size="sm" variant="ghost" className="-ml-2" disabled={saved} onClick={onSave}><Bookmark size={19} fill={saved ? "currentColor" : "none"} /> {saved ? "Saved" : "Save"}</Button>
             </div>
           </div>
         </motion.div>)}</AnimatePresence>
@@ -88,16 +86,16 @@ export function Lessons({ cards, books, only, setOnly, saved, onSaved }: { cards
   return (
     <div ref={top} className="scroll-mt-20">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <label className="relative min-w-0 flex-1 basis-64 md:max-w-md"><span className="sr-only">Find a lesson</span><Search size={17} aria-hidden className="absolute left-1 top-1/2 -translate-y-1/2 text-ink-3" />
+        <label className="relative min-w-0 flex-1 basis-64 md:max-w-md"><span className="sr-only">Find a lesson</span><Search size={22} aria-hidden className="absolute left-1 top-1/2 -translate-y-1/2 text-ink-3" />
           <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Find a lesson" autoComplete="off" enterKeyHint="search"
             className="focus-ring w-full rounded-t-md border-b-2 border-rule bg-transparent py-2 pl-8 pr-2 text-base text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-hi" /></label>
         <p className="text-sm text-ink-3" role="status">{found.length === cards.length ? `${cards.length} lessons` : `${found.length} of ${cards.length} lessons`}
-          {chosen.length > 0 && <> from {chosen.map((b) => short(b.title)).join(" and ")}. <button onClick={() => setOnly([])} className="focus-ring rounded font-semibold text-hi hover:underline"><X size={13} className="-mt-0.5 inline" aria-hidden /> All books</button></>}</p>
+          {chosen.length > 0 && <> from {chosen.map((b) => short(b.title)).join(" and ")}. <button onClick={() => setOnly([])} className="focus-ring rounded font-semibold text-hi hover:underline"><X size={18} className="-mt-0.5 inline" aria-hidden /> All books</button></>}</p>
       </div>
       <span ref={edge} aria-hidden className="mt-3 block h-px" />
       <div className={cn("sticky top-[calc(var(--bar,84px)-16px)] z-10 -mx-4 overflow-x-auto px-4 py-2 transition-[background-color] duration-300 [scrollbar-width:none] md:overflow-visible md:rounded-b-2xl", stuck && "bg-paper shadow-[0_14px_18px_-16px_rgb(0_0_0/.7)]")} role="group" aria-label="Part of the essay">
         <div className="flex w-max gap-1.5 md:w-auto md:flex-wrap">{[["", "Everything", found.length] as const, ...parts.map(([k, list]) => [k, PARTS[k], list.length] as const)].map(([k, name, n]) => (
-          <button key={k} type="button" aria-pressed={part === k} onClick={() => pick(k)} className={cn("focus-ring whitespace-nowrap rounded-full px-3 py-1.5 text-[13.5px] font-medium transition-colors", part === k ? "bg-ink text-paper" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
+          <button key={k} type="button" aria-pressed={part === k} onClick={() => pick(k)} className={cn("focus-ring whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors", part === k ? "bg-ink text-paper" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
             {name} <span className={part === k ? "text-paper/70" : "text-ink-3"}>{n}</span></button>))}</div>
       </div>
       {!found.length ? <div className="mt-6">{words.length ? <Empty title="No lesson with these words">Try a shorter word{only.length ? ", or all books" : ""}. Or ask the books above: they are searched in full.</Empty>
@@ -106,11 +104,11 @@ export function Lessons({ cards, books, only, setOnly, saved, onSaved }: { cards
         return n > 0 && (
           <section key={k} aria-labelledby={`part-${k}`} className="animate-rise border-t border-rule py-6 md:grid md:grid-cols-[13rem_1fr] md:gap-10">
             <div className="md:sticky md:top-44 md:self-start"><h2 id={`part-${k}`} className="font-display text-[1.7rem] font-bold leading-tight tracking-[-.01em]">{PARTS[k]}</h2>
-              {n < list.length && !all && <button type="button" onClick={() => pick(k)} className="focus-ring mt-1 hidden items-center gap-1 rounded text-sm font-semibold text-hi hover:underline md:inline-flex">All {list.length} <ArrowRight size={14} /></button>}</div>
+              {n < list.length && !all && <button type="button" onClick={() => pick(k)} className="focus-ring mt-1 hidden items-center gap-1 rounded text-sm font-semibold text-hi hover:underline md:inline-flex">All {list.length} <ArrowRight size={19} /></button>}</div>
             <div className="min-w-0"><ul className="mt-1 md:mt-0">{list.slice(0, n).map((c) => (
               <Line key={c.id} c={c} book={c.source_id ? byId.get(c.source_id) : undefined} words={words} open={open === c.id} onOpen={() => setOpen((o) => (o === c.id ? null : c.id))} saved={isSaved.has(c.id)}
                 onSave={async () => { await api("/saved", { method: "POST", json: { kind: "principle", ref_id: c.id } }); onSaved(); }} />))}</ul>
-              {n < list.length && !all && <button type="button" onClick={() => pick(k)} className="focus-ring mt-2 inline-flex items-center gap-1 rounded text-sm font-semibold text-hi hover:underline md:hidden">All {list.length} about this <ArrowRight size={14} /></button>}</div>
+              {n < list.length && !all && <button type="button" onClick={() => pick(k)} className="focus-ring mt-2 inline-flex items-center gap-1 rounded text-sm font-semibold text-hi hover:underline md:hidden">All {list.length} about this <ArrowRight size={19} /></button>}</div>
           </section>);
       })}
       {all && found.length > 0 && shown.reduce((s, [, l]) => s + l.length, 0) > AT_ONCE * more && <div className="border-t border-rule pt-6"><Button variant="outline" onClick={() => setMore((m) => m + 1)}>Show more</Button></div>}

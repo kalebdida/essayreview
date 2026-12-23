@@ -7,10 +7,11 @@ import { AppShell } from "@/components/shell";
 import { Select } from "@/components/pick";
 import { Badge, Button, Card, Input, PageHeader, Spinner, WideTable } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
+import { useSome } from "@/components/browse";
 import { notice } from "@/components/notice";
 
 export default function Users() {
-  const { data, reload } = useFetch<any[]>("/admin/users");
+  const { data, reload } = useFetch<any[]>("/admin/users"), people = useSome(data || [], 12);
   const patch = async (id: number, body: any) => { try { await api(`/admin/users/${id}`, { method: "PATCH", json: body }); } catch (e: any) { notice("action", { text: e.message }); } reload(); };
   const [link, setLink] = React.useState<{ who: string; url: string; hours: number; copied?: boolean } | null>(null);
   const newPassword = async (u: any) => {
@@ -18,18 +19,18 @@ export default function Users() {
   };
   const copy = async () => { try { await navigator.clipboard.writeText(link!.url); setLink({ ...link!, copied: true }); } catch { (document.getElementById("password-link") as HTMLInputElement | null)?.select(); } };
   return (
-    <AppShell admin>
+    <AppShell admin wide>
       <PageHeader title="Users & quotas">Per-user quota overrides the global default. Leave blank to use the default.</PageHeader>
       {link && <motion.div key={link.url} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><Card className="mb-6 space-y-3 p-5">
         <h2 className="font-display text-xl font-bold">New password for {link.who}</h2>
         <p className="text-sm leading-relaxed text-ink-2">Send them this link in a private message. It works once, within {link.hours} hours, and whoever opens it gets into this account. Until then the old password keeps working.</p>
         <div className="flex flex-wrap gap-2"><Input id="password-link" readOnly value={link.url} onFocus={(e) => e.target.select()} aria-label="Link for choosing a new password" className="min-w-0 flex-1" />
-          <Button onClick={copy}>{link.copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy link</>}</Button></div>
+          <Button onClick={copy}>{link.copied ? <><Check size={20} /> Copied</> : <><Copy size={20} /> Copy link</>}</Button></div>
       </Card></motion.div>}
       {!data ? <Spinner /> : (
         <WideTable label="Users">
           <thead className="text-left text-xs text-ink-3"><tr><th>User</th><th>Role</th><th>Essays</th><th>Reviews (30d)</th><th>Quota override</th><th>Active</th><th>Joined</th><th>Forgot password?</th></tr></thead>
-          <tbody>{data.map((u) => (
+          <tbody>{people.some.map((u) => (
             <tr key={u.id} className="border-t border-rule">
               <td className="py-3"><p className="font-medium">{u.name || "—"}</p><p className="text-xs text-ink-3">{u.email}</p></td>
               <td><Select aria-label={`Role of ${u.email}`} className="min-w-28" value={u.role} onChange={(e) => patch(u.id, { role: e.target.value })}><option>student</option><option>admin</option></Select></td>
@@ -39,6 +40,7 @@ export default function Users() {
               <td className="whitespace-nowrap text-xs text-ink-3">{fmtDate(u.created_at)}</td>
               <td><Button size="sm" className="whitespace-nowrap" variant="outline" disabled={!u.is_active} onClick={() => newPassword(u)}>Make a link</Button></td>
             </tr>))}</tbody></WideTable>)}
+      {people.more}
     </AppShell>
   );
 }

@@ -50,22 +50,22 @@ function Strip({ p, i, live, onNote, onPlace, more }: { p: Seen; i: number; more
     <motion.li initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-20px" }} transition={{ duration: 0.45, delay: Math.min(i, 6) * 0.07, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn("border-t border-rule/70 first:border-t-0", more && "hidden print:block")}>
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="focus-ring group block w-full rounded-lg py-3.5 text-left">
-        <span className="block font-serif text-[15.5px] leading-[1.75] text-ink-2">
+        <span className="block font-serif text-base leading-[1.75] text-ink-2">
           {p.state === "same" ? <span className={cn("underline decoration-2 underline-offset-4", p.dismissed ? "decoration-rule" : "decoration-ochre")}>{p.quote}</span>
             : p.now?.text ? <Pen a={p.before} b={p.now.text} delay={delay} />
               : <Pen a={p.quote} b="" delay={delay} />}
         </span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 text-[13px] text-ink-3">
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-3">
           <span className={cn(p.state !== "same" && !p.again && !live && "text-sage", p.again && "text-ochre")}>{said}{p.state === "changed" && !p.now?.text && " This whole part of the essay is new."}</span>
           <span className="underline decoration-rule underline-offset-4 transition group-hover:text-ink print:hidden">{open ? "Close" : "What the note said"}</span>
         </span>
       </button>
       <AnimatePresence initial={false}>{open && (
         <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
-          <div className="space-y-2 pb-4 text-[14.5px] leading-relaxed">
+          <div className="space-y-2 pb-4 text-sm leading-relaxed">
             <p className="text-ink">{p.text}</p>
             {(p.step || p.question) && <p className="text-ink-2"><span className="font-semibold text-ink-3">{p.step ? "What to do: " : "The question: "}</span>{p.step || p.question}</p>}
-            <div className="flex flex-wrap gap-4 pt-1 text-[13px] font-semibold print:hidden">
+            <div className="flex flex-wrap gap-4 pt-1 text-sm font-semibold print:hidden">
               {p.now && <button onClick={() => onPlace(p.now!)} className="focus-ring rounded text-hi hover:underline">Show in essay</button>}
               {p.again && <button onClick={() => onNote(p.again!.id)} className="focus-ring rounded text-hi hover:underline">Open the new note</button>}
             </div>
@@ -79,16 +79,16 @@ function Column({ title, tone, of, live, onNote, onPlace }: { title: string; ton
   const notes = of.filter((p) => p.kind !== "fix"), errors = of.filter((p) => p.kind === "fix"), most = live ? 3 : 4;
   return (
     <div className="min-w-0">
-      <h3 className="flex items-baseline gap-2.5 text-[15px] font-bold"><span className={cn("font-display text-2xl font-extrabold", tone)}><AnimatedNumber value={of.length} /></span>{title}</h3>
+      <h3 className="flex items-baseline gap-2.5 text-base font-bold"><span className={cn("font-display text-2xl font-extrabold", tone)}><AnimatedNumber value={of.length} /></span>{title}</h3>
       <ul className="mt-1">
         {notes.map((p, i) => <Strip key={p.start + p.kind} p={p} i={i} live={live} onNote={onNote} onPlace={onPlace} more={!all && i >= most} />)}
-        {notes.length > most && <li className="border-t border-rule/70 py-3 print:hidden"><button onClick={() => setAll(!all)} className="focus-ring rounded text-[13px] font-semibold text-hi hover:underline">{all ? "Show fewer" : `Show ${notes.length - most} more`}</button></li>}
+        {notes.length > most && <li className="border-t border-rule/70 py-3 print:hidden"><button onClick={() => setAll(!all)} className="focus-ring rounded text-sm font-semibold text-hi hover:underline">{all ? "Show fewer" : `Show ${notes.length - most} more`}</button></li>}
         {errors.length > 0 && (
           <li className="border-t border-rule/70 py-3.5 first:border-t-0">
-            <p className="text-[13px] text-ink-3">{errors[0].state === "same" ? `${many(errors.length, "small error")} still there` : `${many(errors.length, "small error")} corrected`}</p>
+            <p className="text-sm text-ink-3">{errors[0].state === "same" ? `${many(errors.length, "small error")} still there` : `${many(errors.length, "small error")} corrected`}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{errors.slice(0, 12).map((p, i) => (
               <motion.button key={p.start} initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.04, type: "spring", stiffness: 380, damping: 24 }}
-                onClick={() => p.now && onPlace(p.now)} title={p.text} className="max-w-full truncate rounded-lg bg-sky-soft px-2.5 py-1 font-serif text-[14px] text-ink-2 transition hover:text-ink">
+                onClick={() => p.now && onPlace(p.now)} title={p.text} className="max-w-full truncate rounded-lg bg-sky-soft px-2.5 py-1 font-serif text-sm text-ink-2 transition hover:text-ink">
                 {p.state === "same" ? p.quote : <span className="pen-out" style={{ animationDelay: `${0.4 + i * 0.08}s` }}>{p.quote}</span>}</motion.button>))}</div>
           </li>)}
       </ul>
@@ -96,9 +96,9 @@ function Column({ title, tone, of, live, onNote, onPlace }: { title: string; ton
 }
 
 function Fact({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
-  return <div className={className}><dt className="text-[13px] text-ink-3">{label}</dt><dd className="mt-1 flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">{children}</dd></div>;
+  return <div className={className}><dt className="text-sm text-ink-3">{label}</dt><dd className="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold text-ink">{children}</dd></div>;
 }
-const Then = () => <motion.span initial={{ x: -8, opacity: 0 }} whileInView={{ x: 0, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.5, type: "spring", stiffness: 200, damping: 16 }} className="text-ink-3"><ArrowRight size={16} aria-hidden /><span className="sr-only">then</span></motion.span>;
+const Then = () => <motion.span initial={{ x: -8, opacity: 0 }} whileInView={{ x: 0, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.5, type: "spring", stiffness: 200, damping: 16 }} className="text-ink-3"><ArrowRight size={21} aria-hidden /><span className="sr-only">then</span></motion.span>;
 
 /** `marks`: the notes of the report on this page. `live`: it is still being written, so only the comparison of the two texts is shown. */
 export function Since({ r, marks = [], live, onNote = () => {}, onPlace, className }: { r: any; marks?: Mark[]; live?: boolean; onNote?: (id: string) => void; onPlace: (s: Span) => void; className?: string }) {
@@ -131,7 +131,7 @@ export function Since({ r, marks = [], live, onNote = () => {}, onPlace, classNa
               : !changed.length ? (n === 1 ? "The passage marked then is still the same." : `The ${n} passages marked then are all still the same.`)
                 : changed.length === n ? (n === 1 ? "You changed the passage marked then." : <>You changed all <span className="text-sage"><AnimatedNumber value={n} /></span> passages marked then.</>)
                   : <>You changed <span className="text-sage"><AnimatedNumber value={changed.length} /></span> of the {n} passages marked then.</>}</p>
-          <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-ink-2">
+          <p className="mt-2.5 max-w-xl text-base leading-relaxed text-ink-2">
             {d.same_text ? "So whatever is different in this report comes from the AI, which doesn’t see the same things every time, and not from your writing."
               : live ? "The new notes will show how the changed passages read now."
                 : !changed.length ? "You worked on other parts of the draft."
@@ -144,7 +144,7 @@ export function Since({ r, marks = [], live, onNote = () => {}, onPlace, classNa
                 <motion.span initial={{ scale: 0.6, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.7, type: "spring" }} className={cn("rounded-full px-3 py-1 text-sm", READINESS[level].tone)}>{READINESS[level].label}</motion.span></>}</Fact>}
             {d.words[0] !== d.words[1] && <Fact label="Length"><span className="tabular-nums text-ink-3">{d.words[0]}</span><Then /><span><AnimatedNumber value={d.words[1]} /> words</span></Fact>}
             {kept.length > 0 && stays.length > 0 && kept.join() !== stays.join() && <Fact className="sm:col-span-2 lg:col-span-1" label="What a reader would have remembered then">
-              <span className="font-serif text-[15px] font-normal italic leading-relaxed text-ink-2">{kept.join("; ")}</span></Fact>}
+              <span className="font-serif text-base font-normal italic leading-relaxed text-ink-2">{kept.join("; ")}</span></Fact>}
           </dl>)}
       </div>
       {!d.same_text && n > 0 && (<>

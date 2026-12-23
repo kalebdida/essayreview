@@ -47,7 +47,7 @@ export default function Onboarding() {
           <motion.div key={step} custom={by} variants={SLIDE} initial="from" animate="here" exit="to" transition={{ type: "spring", stiffness: 330, damping: 34, opacity: { duration: 0.2 } }}>
             {step === 0 && <>
               <h1 ref={top} tabIndex={-1} className={title}><span className="hl-under [--hl:rgb(255_225_77/.85)]">Welcome{user.name ? `, ${user.name}` : ""}.</span></h1>
-              <p className="mb-8 mt-4 text-[17px] leading-relaxed text-ink-2">Three short steps and you can write. Everything here can be changed later in your settings.</p>
+              <p className="mb-8 mt-4 text-lg leading-relaxed text-ink-2">Three short steps and you can write. Everything here can be changed later in your settings.</p>
               <Writer prefs={prefs} onChange={setPrefs} />
             </>}
             {step === 1 && <>
@@ -56,7 +56,7 @@ export default function Onboarding() {
             </>}
             {step === 2 && <>
               <h1 ref={top} tabIndex={-1} className={title}>Your writing stays yours.</h1>
-              <ul className="stagger mt-6 divide-y divide-rule/60 text-[16px] leading-relaxed text-ink-2 [&>li]:py-4">
+              <ul className="stagger mt-6 divide-y divide-rule/60 text-base leading-relaxed text-ink-2 [&>li]:py-4">
                 <li>No other student can open your essays.</li>
                 {ai?.hosted && <li>When you ask for feedback on a draft, that draft is sent to {ai.by}, which runs the AI model for MARGIN. <Link href="/privacy" target="_blank" className="font-semibold text-hi underline-offset-4 hover:underline">What happens to it</Link></li>}
                 <li>MARGIN never uses them to train a model.</li>
@@ -65,7 +65,7 @@ export default function Onboarding() {
               <label className="mt-5 flex cursor-pointer items-start gap-4 rounded-2xl bg-card p-5">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
                 <span><span className="block font-semibold">Build my writing profile</span>
-                  <span className="mt-1 block text-[15px] leading-relaxed text-ink-2">Not needed for reviews. MARGIN then collects patterns from your own reviews, such as phrases you repeat, and shows them to you alone. You can delete it at any time.</span></span>
+                  <span className="mt-1 block text-base leading-relaxed text-ink-2">Not needed for reviews. MARGIN then collects patterns from your own reviews, such as phrases you repeat, and shows them to you alone. You can delete it at any time.</span></span>
               </label>
             </>}
           </motion.div>

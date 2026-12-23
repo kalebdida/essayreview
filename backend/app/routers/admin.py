@@ -1,6 +1,8 @@
 import hashlib
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import psutil
 from fastapi import APIRouter, Depends, HTTPException
@@ -30,18 +32,28 @@ def _setting(db, key, value):
     db.commit()
 
 
+def own_share(root: str = "/sys/fs/cgroup") -> dict:
+    """The memory MARGIN's own server uses, and the most it may use. A hosting platform gives it a small part of a big machine, and the machine's figures say nothing about MARGIN."""
+    def read(*names: str) -> str:
+        return next((f.read_text().strip() for n in names if (f := Path(root, n)).is_file()), "")
+    most, used = read("memory.max", "memory/memory.limit_in_bytes"), read("memory.current", "memory/memory.usage_in_bytes")
+    spare = re.search(r"^(?:total_)?inactive_file (\d+)", read("memory.stat", "memory/memory.stat"), re.M)  # files kept at hand, given back as soon as the room is needed
+    machine = psutil.virtual_memory()
+    limit = int(most) if most.isdigit() and int(most) < machine.total else machine.total
+    return {"memory_mb": round((int(used) - int(spare[1] if spare else 0) if used.isdigit() else machine.used) / 2**20), "memory_of_mb": round(limit / 2**20)}
+
+
 @router.get("/overview")
 async def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     since = datetime.now(timezone.utc) - timedelta(days=7)
     stats = dict(db.execute(select(Review.status, func.count()).group_by(Review.status)).all())
     avg = db.scalar(select(func.avg(Review.duration_ms)).where(Review.status == "completed"))
-    vm = psutil.virtual_memory()
     return {
         "users": db.scalar(select(func.count(User.id))), "essays": db.scalar(select(func.count(Essay.id))),
         "reviews_by_status": stats, "reviews_last_7_days": db.scalar(select(func.count(Review.id)).where(Review.created_at >= since)),
         "avg_review_seconds": round(avg / 1000, 1) if avg else None, "knowledge_sources": db.scalar(select(func.count(KnowledgeSource.id))),
         "errors_last_7_days": db.scalar(select(func.count(ErrorLog.id)).where(ErrorLog.created_at >= since)),
-        "system": {"memory_total_gb": round(vm.total / 2**30, 1), "memory_used_pct": vm.percent, "cpu_count": psutil.cpu_count(), "cpu_pct": psutil.cpu_percent(interval=0.1)},
+        "server": own_share(),
         "ai": await get_provider().health(), "active_model": active_model(db),
         "inference_is_local": inference_is_local(),
     }

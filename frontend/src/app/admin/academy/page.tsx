@@ -26,9 +26,9 @@ export default function AcademyAdmin() {
   return (
     <AppShell admin wide>
       <div className="mx-auto max-w-7xl">
-        <PageHeader title="Academy content" actions={<Button onClick={() => setEdit({ slug: "", track: "Writing Techniques", title: "", summary: "", body_md: "", order: 99, published: false, quiz_json: "[]", examples_json: "[]", mistakes_t: "", exercises_t: "", reading_t: "", isNew: true })}><Plus size={15} /> New module</Button>} />
+        <PageHeader title="Academy content" actions={<Button onClick={() => setEdit({ slug: "", track: "Writing Techniques", title: "", summary: "", body_md: "", order: 99, published: false, quiz_json: "[]", examples_json: "[]", mistakes_t: "", exercises_t: "", reading_t: "", isNew: true })}><Plus size={20} /> New module</Button>} />
         <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
-          <div className="max-h-[75vh] space-y-1 overflow-y-auto">{(data || []).map((m) => <button key={m.slug} onClick={() => open(m.slug)} className={cn("block w-full rounded-lg px-3 py-2 text-left text-sm", edit?.slug === m.slug ? "bg-hi text-paper" : "hover:bg-paper-2")}><span className="block text-[11px] opacity-60">{m.track}</span>{m.title}{!m.published && " (draft)"}</button>)}</div>
+          <div className="max-h-[75vh] space-y-1 overflow-y-auto">{(data || []).map((m) => <button key={m.slug} onClick={() => open(m.slug)} className={cn("block w-full rounded-lg px-3 py-2 text-left text-sm", edit?.slug === m.slug ? "bg-hi text-paper" : "hover:bg-paper-2")}><span className="block text-xs opacity-60">{m.track}</span>{m.title}{!m.published && " (draft)"}</button>)}</div>
           {edit && (
             <Card className="space-y-3 p-6">
               <div className="grid grid-cols-3 gap-3"><Field label="Slug"><Input value={edit.slug} onChange={set("slug")} disabled={!edit.isNew} /></Field><Field label="Track"><Input value={edit.track} onChange={set("track")} /></Field><Field label="Order"><Input type="number" value={edit.order} onChange={set("order")} /></Field></div>

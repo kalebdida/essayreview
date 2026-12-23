@@ -25,8 +25,8 @@ export default function Project() {
   return (
     <AppShell>
       <PageHeader eyebrow={p.cycle || "Application project"} title={p.name} actions={<>
-        <Button variant="outline" asChild><Link href={`/essays/new?type=supplemental&project=${p.id}`}><Plus size={15} /> Add essay</Link></Button>
-        <Button disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { await api(`/projects/${id}/map`, { method: "POST" }); reload(); } catch (e: any) { setErr(e.message); } setBusy(false); }}><Map size={15} /> {map ? "Rebuild" : "Build"} essay map</Button>
+        <Button variant="outline" asChild><Link href={`/essays/new?type=supplemental&project=${p.id}`}><Plus size={20} /> Add essay</Link></Button>
+        <Button disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { await api(`/projects/${id}/map`, { method: "POST" }); reload(); } catch (e: any) { setErr(e.message); } setBusy(false); }}><Map size={20} /> {map ? "Rebuild" : "Build"} essay map</Button>
       </>} />
       <ErrorNote error={err} />
       {p.essays.length === 0 ? <Empty title="No essays in this project">Add a new essay, or attach an existing one below.</Empty> : (

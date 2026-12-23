@@ -25,7 +25,7 @@ const Row = ({ children }: { children: React.ReactNode }) => (
 /** What a new password needs. Each part is marked as soon as it is there. */
 function Needs({ of }: { of: string }) {
   const has: [string, boolean][] = [["10 characters", of.length >= 10], ["letters", /[A-Za-z]/.test(of)], ["a number", /\d/.test(of)]];
-  return <span className="flex flex-wrap gap-x-4 gap-y-1 px-1 pt-1 text-[13px] text-ink-3">{has.map(([what, ok]) => <span key={what}><span className={cn("pick [--pen:var(--color-sage)]", ok && "on")}>{what}</span></span>)}</span>;
+  return <span className="flex flex-wrap gap-x-4 gap-y-1 px-1 pt-1 text-sm text-ink-3">{has.map(([what, ok]) => <span key={what}><span className={cn("pick [--pen:var(--color-sage)]", ok && "on")}>{what}</span></span>)}</span>;
 }
 
 export function AuthForm({ mode: opened }: { mode: Mode }) {
@@ -90,7 +90,7 @@ export function AuthForm({ mode: opened }: { mode: Mode }) {
                 <Field label={mode === "new-password" ? "New password" : "Password"}>
                   <Input type={seen ? "text" : "password"} required minLength={mode === "login" ? undefined : 10} value={form.password} onChange={set("password")} autoComplete={mode === "login" ? "current-password" : "new-password"} autoCapitalize="none" className="pr-12" />
                 </Field>
-                <button type="button" onClick={() => setSeen(!seen)} aria-label={seen ? "Hide what I typed" : "Show what I typed"} aria-pressed={seen} className="focus-ring absolute right-0 top-[1.65rem] flex h-11 w-12 items-center justify-center rounded-xl text-ink-3 transition hover:text-ink">{seen ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+                <button type="button" onClick={() => setSeen(!seen)} aria-label={seen ? "Hide what I typed" : "Show what I typed"} aria-pressed={seen} className="focus-ring absolute right-0 top-[1.65rem] flex h-11 w-12 items-center justify-center rounded-xl text-ink-3 transition hover:text-ink">{seen ? <EyeOff size={23} /> : <Eye size={23} />}</button>
                 {mode !== "login" && <Needs of={form.password} />}
               </div>
               {mode === "register" && cfg?.invite_required && !cfg.waiting_for_owner && <Field label="Invitation code" hint="It is in the message that invited you."><Input required value={form.invite_code} onChange={set("invite_code")} /></Field>}

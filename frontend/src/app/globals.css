@@ -15,13 +15,24 @@
   --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Literata Variable", ui-serif, Georgia, serif;
 
+  /* Letters. Nothing that is read is smaller than --text-xs, and the whole page grows with the screen (html, below). */
+  --text-xs: .86rem;    --text-xs--line-height: 1.45;
+  --text-sm: .97rem;    --text-sm--line-height: 1.5;
+  --text-base: 1.07rem; --text-base--line-height: 1.55;
+  --text-lg: 1.2rem;    --text-lg--line-height: 1.5;
+  --text-xl: 1.4rem;    --text-xl--line-height: 1.35;
+  --text-2xl: 1.72rem;  --text-2xl--line-height: 1.25;
+  --text-3xl: 2.1rem;   --text-3xl--line-height: 1.18;
+  --text-4xl: 2.55rem;  --text-4xl--line-height: 1.1;
+  --text-5xl: 3.3rem;   --text-5xl--line-height: 1.05;
+
   --color-paper: #0e1433;      /* ink-blue page */
   --color-card: #151c45;
   --color-paper-2: #1d2558;
   --color-rule: #2c3672;
   --color-ink: #f4f0e6;        /* paper-white text */
-  --color-ink-2: #c2c7e4;
-  --color-ink-3: #8a92c0;
+  --color-ink-2: #cdd2ee;
+  --color-ink-3: #a4acd8;
 
   --color-hi: #ffe14d;          /* highlighter yellow */
   --color-hi-soft: rgb(255 225 77 / .16);
@@ -45,10 +56,19 @@
 @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 
-html { background: var(--color-paper); color: var(--color-ink); color-scheme: dark; }
+html { font-size: 100%; background: var(--color-paper); color: var(--color-ink); color-scheme: dark; }
+@media (min-width: 64rem) { html { font-size: 106.25%; } }
+@media (min-width: 84rem) { html { font-size: 112.5%; } }
+@media (min-width: 112rem) { html { font-size: 125%; } }
 html, body { overflow-x: clip; } /* what comes in from the side must not widen a phone's page: Chrome drops the move to another page when the width changes */
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-optical-sizing: auto; }
 ::selection { background: var(--color-hi); color: var(--color-paper); }
+
+/* The water where nothing is drawn in 3D: a picture of it that drifts a little, one small step a second, and a ring where somebody touches it */
+.still-water { position: absolute; inset: -3rem; background: url("/ink.webp") center / cover; opacity: .82; animation: drift 80s steps(80) infinite alternate; }
+@keyframes drift { from { transform: translate(-2.4rem, 1.2rem) scale(1.04); } to { transform: translate(2.4rem, -1.2rem) scale(1.04); } }
+.ring { position: absolute; width: 9rem; height: 9rem; margin: -4.5rem; border-radius: 50%; border: 2px solid rgb(160 172 235 / .5); animation: ring .9s cubic-bezier(.1,.7,.3,1) both; }
+@keyframes ring { from { transform: scale(.05); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
 
 /* Scrollbars in ink */
 * { scrollbar-width: thin; scrollbar-color: var(--color-rule) transparent; }
@@ -105,17 +125,44 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 
 /* No blurred glass anywhere (backdrop-filter): in front of the moving ink every picture of it would have to be blurred again. On the essay page
    that took more than half of the pictures a second from a slow device, and hardly showed. */
-.glass { background: linear-gradient(160deg, rgb(29 37 88 / .84), rgb(21 28 69 / .78)); }
+.glass { background: linear-gradient(160deg, rgb(29 37 88 / .78), rgb(21 28 69 / .68)); }
 /* A table that may be wider than the screen. Its background lets 1% through on purpose: behind a solid one that scrolls,
    Chrome stops painting a piece of the moving ink, and in the wrong place. */
 .wide-table { overflow-x: auto; border: 1px solid var(--color-rule); border-radius: 1rem; background: color-mix(in srgb, var(--color-card) 99%, transparent); }
 .wide-table :is(th, td) { padding-inline: 1rem; }
 .wide-table th { padding-block: .75rem; white-space: nowrap; }
-.lift { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .25s; }
-.lift:hover { transform: translateY(-3px); border-color: rgb(255 225 77 / .45); }
+/* What lies on the water. Cards let it shine through, lean towards the pointer (components/alive.tsx sets --rx and --ry), and go under a little when they are pressed. */
+.pane { background: color-mix(in srgb, var(--color-card) 74%, transparent); }
+.lift { position: relative; transition: transform .5s cubic-bezier(.2,1.1,.3,1.2), background-color .25s, border-color .25s; }
+.lift::after { content: ""; position: absolute; inset: auto 1.3rem 0; height: .3rem; border-radius: .2rem .3rem 0 0; background: var(--pen, var(--color-hi)); transform: scaleX(0); transform-origin: 0 50%; transition: transform .4s cubic-bezier(.65,0,.35,1); pointer-events: none; }
+@media (hover: hover) {
+  .lift:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-.35rem); background-color: color-mix(in srgb, var(--color-paper-2) 88%, transparent); }
+  .lift:hover::after { transform: scaleX(1); }
+  .lift:hover .lucide, .btn:hover .lucide { animation: nudge .5s cubic-bezier(.3,.7,.4,1); }
+}
+.lift:active { transform: perspective(900px) translateY(.15rem) scale(.985); transition-duration: .1s; }
+@keyframes nudge { 35% { transform: rotate(-13deg) scale(1.16); } 70% { transform: rotate(7deg) scale(1.06); } }
+/* Coming up from below while the page is scrolled */
+@supports (animation-timeline: view()) { .surface { animation: surface linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; } }
+@keyframes surface { from { opacity: 0; transform: translateY(3.5rem) rotate(-1.2deg) scale(.96); } }
+
+/* Buttons are keys: they stand on an edge, come up to meet the pointer, and go all the way down when they are pressed. */
+.btn { --edge: transparent; --up: .26rem; margin-bottom: var(--up); box-shadow: 0 var(--up) 0 var(--edge); transition: transform .16s cubic-bezier(.3,.7,.4,1.4), box-shadow .16s cubic-bezier(.3,.7,.4,1.4), background-position .45s cubic-bezier(.65,0,.35,1), background-color .2s, color .2s; }
+.btn-sm { --up: .2rem; }
+@media (hover: hover) { .btn:hover { transform: translateY(-.12rem); box-shadow: 0 calc(var(--up) + .12rem) 0 var(--edge); } }
+.btn:active { transform: translateY(var(--up)); box-shadow: 0 0 0 var(--edge); transition-duration: .05s; }
+.btn-primary, .btn-accent, .btn-dark, .btn-soft { background-size: 230% 100%; background-position: 100% 0; }
+@media (hover: hover) { :is(.btn-primary, .btn-accent, .btn-dark, .btn-soft):hover { background-position: 0 0; } }
+.btn-primary { --edge: #b98d10; color: var(--color-paper); background-image: linear-gradient(103deg, #fff4b0 49%, var(--color-hi) 50.5%); }
+.btn-accent { --edge: #b23a74; color: var(--color-paper); background-image: linear-gradient(103deg, #ffa9cf 49%, var(--color-margin) 50.5%); }
+.btn-dark { --edge: #060a1f; color: var(--color-ink); background-image: linear-gradient(103deg, #26307a 49%, var(--color-paper) 50.5%); }
+.btn-soft { --edge: #0a0f2b; color: var(--color-ink); background-image: linear-gradient(103deg, #3a4691 49%, #283170 50.5%); }
+.btn-danger { --edge: #3d1532; color: var(--color-margin); background-color: #4a1d41; }
+.btn-ghost { --up: 0rem; color: var(--color-ink-2); }
+@media (hover: hover) { .btn-ghost:hover { background-color: var(--color-paper-2); color: var(--color-ink); } }
 .skeleton { background: linear-gradient(90deg, var(--color-card) 0%, var(--color-paper-2) 50%, var(--color-card) 100%); background-size: 200% 100%; animation: var(--animate-shimmer); }
 
-.prose-essay { font-family: var(--font-serif); font-size: 1.12rem; line-height: 1.85; color: var(--color-ink); }
+.prose-essay { font-family: var(--font-serif); font-size: 1.2rem; line-height: 1.8; color: var(--color-ink); }
 .prose-essay p { margin: 0 0 1.1em; }
 .prose-essay h1, .prose-essay h2, .prose-essay h3 { font-family: var(--font-display); margin: 1.2em 0 .5em; font-weight: 650; }
 .prose-essay blockquote { border-left: 3px solid var(--color-hi); padding-left: 1em; color: var(--color-ink-2); }
@@ -136,8 +183,8 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 @media (pointer: coarse) {
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   :is(input, textarea, [contenteditable="true"], .copyable) { -webkit-user-select: text; user-select: text; }
-  :where(a, button, [role="button"], [role="option"], [role="radio"], summary, .lift):active { scale: .97; }
-  :where(a, button, [role="button"], [role="option"], [role="radio"], summary, .lift) { transition: scale .18s cubic-bezier(.2,.8,.2,1); }
+  :where(a, button, [role="button"], [role="option"], [role="radio"], summary):not(.lift, .btn):active { scale: .97; }
+  :where(a, button, [role="button"], [role="option"], [role="radio"], summary):not(.lift, .btn) { transition: scale .18s cubic-bezier(.2,.8,.2,1); }
 }
 @media (pointer: coarse) and (display-mode: browser) { :is(.prose-essay, .md, .font-serif) { -webkit-user-select: text; user-select: text; } }
 a, button, label, summary, [role="button"], [role="option"] { touch-action: manipulation; }
@@ -194,6 +241,7 @@ html[data-motion="calm"]::view-transition-new(*) { animation: page-in .24s ease-
 /* Less movement (lib/calm.ts): things fade in where they belong, nothing travels, floats or shrinks under the finger. Colours and highlighter strokes may still change. */
 html[data-motion="calm"] {
   --animate-rise: fade .4s ease-out both; --animate-float: none; --animate-shimmer: none;
+  & .still-water, & .surface { animation: none; } & .ring { display: none; } & :is(.lift, .btn) { transform: none !important; } & .lucide { animation: none !important; }
   & *, & *::before, & *::after { transition-property: color, background-color, border-color, opacity, background-size, visibility !important; }
   & .animate-bounce, & .animate-spin, & .animate-pulse { animation: waits 1.4s ease-in-out infinite !important; }
   & .reading, & .drawn, & .stagger > * { animation: fade .4s ease-out both !important; }

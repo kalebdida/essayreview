@@ -42,7 +42,7 @@ function Install() {
       <motion.section key="install" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
         <div className="rounded-2xl bg-paper-2/60 p-5">
           <h2 className="font-display text-xl font-bold">{way === "android" ? "Put MARGIN on your phone" : "Put MARGIN on your Home Screen"}</h2>
-          <p className="mt-1.5 leading-relaxed text-ink-2">{way === "android" ? "It gets its own icon and opens like an app, without the browser around it." : <>In Safari, tap <Share size={17} className="mx-0.5 inline -translate-y-0.5 text-sky" aria-label="Share" />, then <span className="whitespace-nowrap font-semibold text-ink">Add to Home Screen <SquarePlus size={17} className="inline -translate-y-0.5" aria-hidden /></span>.</>}</p>
+          <p className="mt-1.5 leading-relaxed text-ink-2">{way === "android" ? "It gets its own icon and opens like an app, without the browser around it." : <>In Safari, tap <Share size={22} className="mx-0.5 inline -translate-y-0.5 text-sky" aria-label="Share" />, then <span className="whitespace-nowrap font-semibold text-ink">Add to Home Screen <SquarePlus size={22} className="inline -translate-y-0.5" aria-hidden /></span>.</>}</p>
           <div className="mt-4 flex gap-2">{way === "android" && <Button onClick={install}>Install it</Button>}<Button variant="ghost" onClick={later}>{way === "android" ? "Not now" : "Got it"}</Button></div>
         </div>
       </motion.section>)}</AnimatePresence>);

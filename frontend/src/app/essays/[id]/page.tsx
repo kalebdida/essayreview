@@ -113,7 +113,7 @@ export default function Workspace() {
 
   const keep = async () => { if (!(await flush())) return; const label = await ask("Keep this version", "Save version", "Name (optional)", "You can go back to it at any time, or compare it with a later one."); if (label === null) return; await api(`/essays/${id}/versions`, { method: "POST", json: { label } }); if (phone) turn("history"); else setTab("history"); setKept((n) => n + 1); };
   const [kept, setKept] = React.useState(0);
-  const word = <a href={`/api/essays/${id}/export?fmt=docx`} onClick={async (e) => { if (draft.text === null) return; e.preventDefault(); const { href } = e.currentTarget; if (await flush()) window.location.href = href; }}><Download size={14} /> {phone ? "Download as Word file" : ".docx"}</a>;
+  const word = <a href={`/api/essays/${id}/export?fmt=docx`} onClick={async (e) => { if (draft.text === null) return; e.preventDefault(); const { href } = e.currentTarget; if (await flush()) window.location.href = href; }}><Download size={19} /> {phone ? "Download as Word file" : ".docx"}</a>;
   if (loadError && !essay) return <NotHere error={loadError} to="/essays">My essays</NotHere>;
   if (!essay || !modes) return <AppShell><Spinner /></AppShell>;
   const limit = essay.word_limit as number | null;
@@ -121,7 +121,7 @@ export default function Workspace() {
   const panel = (k: Tab) => k === "review" ? <ReviewPanel essayId={id} essay={essay} modes={modes.modes} model={modes.model} beforeRun={flush} onDone={refreshUser}
       todo={(last) => <Revise key={last} essayId={id} editor={editor} saved={draft.state === "saved"} locate={locate} ready={flush} onEssay={(e, v) => { take(e); locate(v); }} onSuggestions={() => (phone ? turn("suggestions") : setTab("suggestions"))} />} />
     : k === "suggestions" ? <SuggestionsPanel essayId={id} locate={locate} beforeAct={flush} onApplied={take} />
-    : k === "history" ? <>{phone && <Button size="lg" className="mb-5 w-full" onClick={keep}><Save size={16} /> Save this version</Button>}<HistoryPanel key={kept} essayId={id} onRestore={(e) => { take(e); setEssay(e); }} beforeRestore={flush} /></>
+    : k === "history" ? <>{phone && <Button size="lg" className="mb-5 w-full" onClick={keep}><Save size={21} /> Save this version</Button>}<HistoryPanel key={kept} essayId={id} onRestore={(e) => { take(e); setEssay(e); }} beforeRestore={flush} /></>
     : <>{k === "details" && <DetailsPanel essay={essay} onSaved={setEssay} onDeleted={() => { draft.drop(); router.push("/essays", { transitionTypes: ["back"] }); }} />}
       {k === "details" && phone && <Button size="lg" variant="outline" asChild className="mb-9 mt-4 w-full">{word}</Button>}
       {(k === "stats" || phone) && <StatsPanel essayId={id} key={essay.content_text?.length} locate={(t) => { setHand(null); return locate(t); }} />}</>;
@@ -129,7 +129,7 @@ export default function Workspace() {
   return (
     <AppShell wide>
       <Hand.Provider value={{ at: docked ? hand : null, show }}>
-      <div className="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="mx-auto grid max-w-[1560px] grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
         <div ref={column} className={cn("min-w-0", phone && !reading && "hidden", docked && "pb-[42dvh]")}>
           <div className="mb-4 flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <div className="min-w-0">
@@ -138,7 +138,7 @@ export default function Workspace() {
             </div>
             <div className="flex items-center gap-2 text-xs text-ink-3">
               <span aria-live="polite">{saving}</span>
-              {!phone && <><Button size="sm" variant="outline" onClick={keep}><Save size={14} /> Save version</Button><Button size="sm" variant="ghost" asChild>{word}</Button></>}
+              {!phone && <><Button size="sm" variant="outline" onClick={keep}><Save size={19} /> Save version</Button><Button size="sm" variant="ghost" asChild>{word}</Button></>}
             </div>
           </div>
           {essay.prompt && <details className="group mb-4 rounded-xl bg-card px-4 py-3 text-sm"><summary className="cursor-pointer font-semibold text-ink-2">Prompt</summary><p className="mt-2 font-serif text-base text-ink-2">{essay.prompt}</p></details>}
@@ -147,7 +147,7 @@ export default function Workspace() {
               {[[Bold, () => editor?.chain().focus().toggleBold().run(), "Bold"], [Italic, () => editor?.chain().focus().toggleItalic().run(), "Italic"],
                 [Heading2, () => editor?.chain().focus().toggleHeading({ level: 2 }).run(), "Heading"], [Quote, () => editor?.chain().focus().toggleBlockquote().run(), "Quote"],
                 [Undo2, () => editor?.chain().focus().undo().run(), "Undo"], [Redo2, () => editor?.chain().focus().redo().run(), "Redo"]].map(([I, fn, l]: any) => (
-                <button key={l} aria-label={l} title={l} onClick={fn} className="focus-ring rounded-md p-2 text-ink-2 hover:bg-paper-2 hover:text-ink max-lg:p-2.5"><I size={phone ? 18 : 15} /></button>))}
+                <button key={l} aria-label={l} title={l} onClick={fn} className="focus-ring rounded-lg p-2.5 text-ink-2 transition-colors hover:bg-paper-2 hover:text-hi"><I size={21} /></button>))}
               <div className="ml-auto flex items-center gap-3 pr-1 text-sm tabular-nums">
                 {limit && <div className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-paper-2 sm:block"><div className={cn("h-full transition-all", wc > limit ? "bg-margin" : wc > limit * 0.9 ? "bg-ochre" : "bg-sage")} style={{ width: `${pct}%` }} /></div>}
                 <span className={cn(limit && wc > limit ? "font-semibold text-margin" : "text-ink-2")} data-testid="word-count">{wc}{limit ? ` / ${limit}` : ""} words</span>
@@ -164,9 +164,9 @@ export default function Workspace() {
         {phone && !reading && <h1 className="sr-only">{essay.title}</h1>}
         <aside ref={aside} aria-label="Reviews and notes" className={cn("lg:sticky lg:top-[88px] lg:h-[calc(100vh-6.5rem)] lg:overflow-y-auto", phone && reading && !docked && "hidden", docked && "in-hand")}>
           {docked && <Held key={tab} at={hand!} box={aside} editor={editor} close={putAway} />}
-          {!phone && <div className="glass mb-4 flex flex-wrap gap-1 rounded-full border border-rule/70 p-1 text-sm" role="tablist">
+          {!phone && <div className="glass mb-4 flex rounded-full border border-rule/70 p-1 text-sm" role="tablist">
             {([["review", "Review"], ["suggestions", "Suggestions"], ["history", "History"], ["details", "Details"], ["stats", "Stats"]] as [Tab, string][]).map(([k, l]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("relative flex-1 rounded-full px-1 py-1.5 text-[13px] font-semibold transition-colors xl:px-3 xl:text-sm", tab === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("focus-ring relative flex-auto rounded-full px-1.5 py-2.5 text-sm font-semibold transition-colors xl:px-2.5", tab === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
                 {tab === k && <motion.span layoutId="ws-tab" className="absolute inset-0 rounded-full bg-hi" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                 <span className="relative">{l}</span>
               </button>))}
@@ -223,13 +223,13 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone, todo }: 
         {phone ? <Field label="What should MARGIN look at?"><Select value={mode} disabled={running} onChange={(e) => setMode(e.target.value)} className="h-12 text-base font-semibold">{modes.map((x) => (
           <option key={x.key} value={x.key} disabled={off(x)} data-about={off(x) ? "Needs the prompt. Add it under Details." : x.description}>{x.label}</option>))}</Select></Field>
         : <div role="radiogroup" aria-label="Review mode">
-          <p className="mb-2 text-[13px] font-semibold text-ink-2">Choose a lens</p>
+          <p className="mb-2 text-sm font-semibold text-ink-2">Choose a lens</p>
           <div className="grid grid-cols-2 gap-1.5">
             {modes.map((x) => {
               const on = mode === x.key;
               return (
                 <button key={x.key} role="radio" aria-checked={on} disabled={off(x)} onClick={() => setMode(x.key)} title={x.needs_prompt && !essay.prompt ? "Add the essay prompt in Details first" : x.description}
-                  className={cn("focus-ring relative min-h-11 rounded-xl px-3 py-2 text-left text-[13.5px] font-semibold leading-tight transition-colors disabled:opacity-40 lg:min-h-0", on ? "text-paper" : "bg-paper-2/50 text-ink-2 hover:bg-paper-2 hover:text-ink")}>
+                  className={cn("focus-ring relative min-h-11 rounded-xl px-3 py-2 text-left text-sm font-semibold leading-tight transition-colors disabled:opacity-40 lg:min-h-0", on ? "text-paper" : "bg-paper-2/50 text-ink-2 hover:bg-paper-2 hover:text-ink")}>
                   {on && <motion.span layoutId="mode-pill" className="absolute inset-0 rounded-xl bg-hi" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                   <span className="relative">{x.label.replace(/ Review$/, "")}</span>
                 </button>);
@@ -238,16 +238,16 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone, todo }: 
         </div>}
         <AnimatePresence mode="wait">{m && <motion.p key={m.key} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-sm leading-relaxed text-ink-2">{m.description}</motion.p>}</AnimatePresence>
         {model?.tier === "light" && !model.light_modes?.includes(mode) && (
-          <p className="rounded-xl border border-ochre/40 bg-ochre-soft p-3 text-[13px] leading-relaxed text-ink">
+          <p className="rounded-xl border border-ochre/40 bg-ochre-soft p-3 text-sm leading-relaxed text-ink">
             <span className="font-semibold text-ochre">Small model active ({model.name}). </span>
             It is suited to grammar and proofreading. For this lens its feedback is shallower and less reliable, so treat it as a rough first pass.
           </p>)}
-        {model?.tier === "light" && model.light_modes?.includes(mode) && <p className="text-[12px] text-ink-3">Running on the small model ({model.name}), which suits this lens.</p>}
+        {model?.tier === "light" && model.light_modes?.includes(mode) && <p className="text-xs text-ink-3">Running on the small model ({model.name}), which suits this lens.</p>}
         <ErrorNote error={error} />
         {running ? (
           <div className="overflow-hidden rounded-xl bg-paper-2/70 p-4 text-sm">
             <div className="-mx-4 -mt-4 mb-3 h-44" aria-hidden><ReadingScene /></div>
-            <p className="flex items-center gap-2 font-medium"><Loader2 size={15} className="animate-spin text-hi" /> {review.status === "queued" ? `Queued${review.queue_position ? `, position ${review.queue_position}` : ""}` : "Reviewing"}</p>
+            <p className="flex items-center gap-2 font-medium"><Loader2 size={20} className="animate-spin text-hi" /> {review.status === "queued" ? `Queued${review.queue_position ? `, position ${review.queue_position}` : ""}` : "Reviewing"}</p>
             <p className="mt-1 text-ink-2">{review.progress}</p>
             <ProgressBar text={review.progress} />
             <AnimatePresence>{running && soFar > 0 && (
@@ -256,9 +256,9 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone, todo }: 
                   <motion.span key={soFar} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block tabular-nums">{soFar}</motion.span> {soFar === 1 ? "note is" : "notes are"} ready. Start reading</Link>
               </motion.div>)}</AnimatePresence>
             <p className="mt-2 text-xs text-ink-3">{ai && !ai.hosted && "The model runs on local hardware, so a full review takes a couple of minutes. "}Notes appear as they are written. You can keep editing; the review uses the draft as it was when you started.</p>
-            <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await api(`/reviews/${review.id}/cancel`, { method: "POST" }); setReview(await api(`/reviews/${review.id}`)); reload(); }}><X size={14} /> Cancel</Button>
+            <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await api(`/reviews/${review.id}/cancel`, { method: "POST" }); setReview(await api(`/reviews/${review.id}`)); reload(); }}><X size={19} /> Cancel</Button>
           </div>
-        ) : <><Button className="w-full" onClick={run}><Sparkles size={15} /> Run {m?.label}</Button>
+        ) : <><Button className="w-full" onClick={run}><Sparkles size={20} /> Run {m?.label}</Button>
           {ai?.hosted && <p className="text-xs leading-relaxed text-ink-3">Your draft is sent to {ai.by}, which runs the AI model for MARGIN, when you press Run. <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">What happens to it</Link></p>}</>}
         {review?.status === "failed" && <ErrorNote error={review.error} />}
         {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="block rounded-xl bg-hi p-4 text-sm text-paper transition hover:-translate-y-0.5"><span className="font-semibold">Your review is ready.</span> <span className="text-paper/70">Open the full report. Notes on single sentences are under Suggestions.</span></Link>}
@@ -297,7 +297,7 @@ function SuggestionsPanel({ essayId, locate, beforeAct, onApplied }: { essayId: 
     } catch (e: any) { setMsg(e.message); reload(); }
   };
   if (loading) return <Spinner />;
-  if (!data?.length) return <Card className="p-6 text-sm text-ink-2"><ListChecks className="mb-2 text-ink-3" size={18} />No open suggestions. Run a review to get line-level comments; nothing is applied without your click.</Card>;
+  if (!data?.length) return <Card className="p-6 text-sm text-ink-2"><ListChecks className="mb-2 text-ink-3" size={23} />No open suggestions. Run a review to get line-level comments; nothing is applied without your click.</Card>;
   return (
     <div className="space-y-3">
       <ErrorNote error={msg} />
@@ -305,23 +305,23 @@ function SuggestionsPanel({ essayId, locate, beforeAct, onApplied }: { essayId: 
         <Suggested key={s.id} id={`suggestion-${s.id}`} stale={s.status === "stale"}>{(show) => <>
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2"><PriorityBadge p={s.priority} /><Badge>{s.kind}</Badge></div>
-            <span className="text-[11px] text-ink-3">{s.mode.charAt(0).toUpperCase() + s.mode.slice(1).replace(/_/g, " ")}</span>
+            <span className="text-xs text-ink-3">{s.mode.charAt(0).toUpperCase() + s.mode.slice(1).replace(/_/g, " ")}</span>
           </div>
           <button data-show className="focus-ring block w-full rounded text-left" onClick={() => { setMsg(null); if (!show(s.original)) setMsg("That passage is no longer in your draft."); }}>
-            <p className="border-l-2 border-ochre pl-3 font-serif text-[15px] text-ink-2 hover:text-ink">“{s.original}”</p>
+            <p className="border-l-2 border-ochre pl-3 font-serif text-base text-ink-2 hover:text-ink">“{s.original}”</p>
           </button>
           <p className="mt-2 leading-relaxed">{s.reason}</p>
-          {s.suggested && editing !== s.id && <p className="mt-2 border-l-2 border-sage pl-3 font-serif text-[15px] text-sage">{s.suggested}</p>}
+          {s.suggested && editing !== s.id && <p className="mt-2 border-l-2 border-sage pl-3 font-serif text-base text-sage">{s.suggested}</p>}
           {s.question && s.present && editing !== s.id && <><p className="mt-2 leading-relaxed text-sky">{s.question}</p>
             <AnswerQuestion rid={s.review_id} at={s} quote={s.original} past={s.answer} ready={beforeAct} onUse={(e, v) => { onApplied(e); locate(v); reload(); }} /></>}
           {(s.benefit || s.drawback) && <div className="mt-2 grid gap-1 text-xs text-ink-2">{s.benefit && <p><span className="font-semibold text-sage">Benefit:</span> {s.benefit}</p>}{s.drawback && <p><span className="font-semibold text-margin">Trade-off:</span> {s.drawback}</p>}</div>}
           {editing === s.id && <Textarea className="mt-2 font-serif" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />}
           {s.status === "stale" ? <p className="mt-2 text-xs text-ink-3">The passage changed since this review. <button className="underline" onClick={() => act(s, "reject")}>Dismiss</button></p> : (
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {editing === s.id ? (<><Button size="sm" onClick={() => act(s, "edit", draft)}><Check size={13} /> Apply my version</Button><Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button></>) : (<>
-                {s.suggested && <Button size="sm" onClick={() => act(s, "accept")}><Check size={13} /> Accept</Button>}
-                <Button size="sm" variant="outline" onClick={() => { setEditing(s.id); setDraft(s.suggested || s.original); }}><Pencil size={13} /> Edit</Button>
-                <Button size="sm" variant="ghost" onClick={() => act(s, "reject")}><X size={13} /> {s.suggested ? "Reject" : "Resolve"}</Button></>)}
+              {editing === s.id ? (<><Button size="sm" onClick={() => act(s, "edit", draft)}><Check size={18} /> Apply my version</Button><Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button></>) : (<>
+                {s.suggested && <Button size="sm" onClick={() => act(s, "accept")}><Check size={18} /> Accept</Button>}
+                <Button size="sm" variant="outline" onClick={() => { setEditing(s.id); setDraft(s.suggested || s.original); }}><Pencil size={18} /> Edit</Button>
+                <Button size="sm" variant="ghost" onClick={() => act(s, "reject")}><X size={18} /> {s.suggested ? "Reject" : "Resolve"}</Button></>)}
             </div>)}
         </>}</Suggested>))}
     </div>
@@ -336,17 +336,17 @@ function HistoryPanel({ essayId, onRestore, beforeRestore }: { essayId: string; 
   if (!data) return <Spinner error={error} />;
   return (
     <div className="space-y-3">
-      <p className="text-xs text-ink-3"><History size={12} className="mr-1 inline" />Select two versions to compare. Restoring keeps your current text as a version too.</p>
+      <p className="text-xs text-ink-3"><History size={16} className="mr-1 inline" />Select two versions to compare. Restoring keeps your current text as a version too.</p>
       <ul className="space-y-1.5">{data.map((v) => (
         <li key={v.id} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors", sel.includes(v.id) ? "bg-paper-2" : "bg-card")}>
           <input type="checkbox" aria-label={`Select version ${v.id}`} checked={sel.includes(v.id)} onChange={() => setSel(sel.includes(v.id) ? sel.filter((x) => x !== v.id) : [...sel.slice(-1), v.id])} />
           <div className="min-w-0 flex-1"><p className="truncate">{v.label || (v.source === "autosave" ? "Autosave" : "Version")} <span className="text-ink-3">#{v.id}</span></p><p className="text-xs text-ink-3">{new Date(v.created_at).toLocaleString()}, {v.word_count} words, {v.source.replace("_", " ")}</p></div>
-          <button className="focus-ring -mr-1 rounded-lg px-2 py-2 text-[13px] font-semibold text-margin hover:underline" onClick={async () => { if (!(await sure("Go back to this version?", "Restore it", "The text you have now is kept as a version first."))) return; if (!(await beforeRestore())) { notice("action", { text: NOT_SAVED }); return; } onRestore(await api(`/essays/${essayId}/versions/${v.id}/restore`, { method: "POST" })); reload(); }}>Restore</button>
+          <button className="focus-ring -mr-1 rounded-lg px-2 py-2 text-sm font-semibold text-margin hover:underline" onClick={async () => { if (!(await sure("Go back to this version?", "Restore it", "The text you have now is kept as a version first."))) return; if (!(await beforeRestore())) { notice("action", { text: NOT_SAVED }); return; } onRestore(await api(`/essays/${essayId}/versions/${v.id}/restore`, { method: "POST" })); reload(); }}>Restore</button>
         </li>))}</ul>
       {diff && (
         <Card className="p-4">
           <p className="mb-2 text-xs text-ink-3">#{diff.a.id} ({diff.a.word_count} words) → #{diff.b.id} ({diff.b.word_count} words)</p>
-          <div className="max-h-[50vh] overflow-y-auto whitespace-pre-wrap font-serif text-[15px] leading-relaxed">
+          <div className="max-h-[50vh] overflow-y-auto whitespace-pre-wrap font-serif text-base leading-relaxed">
             {diff.ops.map((o: any, i: number) => <span key={i} className={o.op === "insert" ? "bg-sage-soft text-sage" : o.op === "delete" ? "bg-margin-soft text-margin line-through" : ""}>{o.text}</span>)}
           </div>
         </Card>)}
@@ -394,7 +394,7 @@ function StatsPanel({ essayId, locate }: { essayId: string; locate: (t: string) 
     <div className="space-y-4 text-sm">
       <Card className="grid grid-cols-3 gap-3 p-4 text-center">
         {[["Words", data.word_count], ["Sentences", data.sentence_count], ["Paragraphs", data.paragraph_count], ["Avg sentence", `${data.avg_sentence_length}w`], ["Variation (sd)", data.sentence_length_sd], ["Reading ease", data.flesch_reading_ease ?? "—"]].map(([l, v]) => (
-          <div key={l as string}><p className="font-display text-2xl">{v}</p><p className="text-[11px] text-ink-3">{l}</p></div>))}
+          <div key={l as string}><p className="font-display text-2xl">{v}</p><p className="text-xs text-ink-3">{l}</p></div>))}
       </Card>
       <p className="text-xs text-ink-3">Automated, model-free measurements. They describe the draft; they are not grades.</p>
       {data.cliches.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Commonly overused phrases</p><div className="flex flex-wrap gap-1.5">{data.cliches.map((c: any, i: number) => <button key={i} onClick={() => locate(c.phrase)} className="rounded-full bg-ochre-soft px-2.5 py-1 text-xs text-ochre">{c.phrase}</button>)}</div><p className="mt-2 text-xs text-ink-3">Not errors — but worth checking whether your own words would be more precise.</p></Card>}

@@ -38,7 +38,7 @@ export default function Knowledge() {
   };
   return (
     <AppShell admin>
-      <PageHeader title="Knowledge base" actions={<Button variant="outline" onClick={async () => { await api("/knowledge/reindex", { method: "POST" }); reload(); }}><RefreshCw size={14} /> Re-index all</Button>}>
+      <PageHeader title="Knowledge base" actions={<Button variant="outline" onClick={async () => { await api("/knowledge/reindex", { method: "POST" }); reload(); }}><RefreshCw size={19} /> Re-index all</Button>}>
         Upload writing guides, articles and excerpts you have the right to use. Text is extracted, split into passages and indexed automatically.
       </PageHeader>
       <Card className="mb-10 p-6">
@@ -51,7 +51,7 @@ export default function Knowledge() {
               <p className="text-xs text-ink-3">{caps ? `${caps.allowed_extensions.join(", ")} · up to ${caps.max_upload_mb} MB` : ""}</p>
               <input type="file" className="hidden" accept={caps?.allowed_extensions.join(",")} onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); if (!m.title) set("title", f.name.replace(/\.[^.]+$/, "")); } }} />
             </label>
-          ) : <p className="flex items-center gap-2 text-sm text-ink-2"><Link2 size={15} /> Fetches one public HTML article page. Respects robots.txt; no crawling; paywalled or login-protected pages are refused.</p>}
+          ) : <p className="flex items-center gap-2 text-sm text-ink-2"><Link2 size={20} /> Fetches one public HTML article page. Respects robots.txt; no crawling; paywalled or login-protected pages are refused.</p>}
           <MetaFields m={m} set={set} />
           {mode === "file" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ocr} onChange={(e) => setOcr(e.target.checked)} disabled={!caps?.ocr_available} /> Use local OCR for scanned pages {caps && !caps.ocr_available && <span className="text-ink-3">(tesseract not installed)</span>}</label>}
           {mode === "url" && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={perm} onChange={(e) => setPerm(e.target.checked)} /> I confirm I have permission to use this article in MARGIN (purchase or public availability alone does not grant permission for a commercial product).</label>}
@@ -68,7 +68,7 @@ export default function Knowledge() {
               <td className="px-4 py-3"><Link href={`/admin/knowledge/${s.id}`} className="font-medium hover:underline">{s.title}</Link><p className="text-xs text-ink-3">{s.author}{s.author && " · "}{s.filename}</p>
                 {s.warnings?.length > 0 && <p className="mt-1 text-xs text-ochre">{s.warnings.length} warning(s)</p>}{s.error && <p className="mt-1 text-xs text-margin">{s.error}</p>}</td>
               <td className="py-3 text-xs">{RIGHTS[s.rights]}</td>
-              <td className="py-3"><Badge tone={tone(s.status)}>{s.status}</Badge>{["pending", "processing"].includes(s.status) && <div className="mt-1 w-28"><div className="h-1 rounded-full bg-paper-2"><div className="h-1 rounded-full bg-margin transition-all" style={{ width: `${s.progress}%` }} /></div><p className="mt-0.5 text-[11px] text-ink-3">{s.stage}</p></div>}{s.ocr_used && <Badge className="ml-1">OCR</Badge>}</td>
+              <td className="py-3"><Badge tone={tone(s.status)}>{s.status}</Badge>{["pending", "processing"].includes(s.status) && <div className="mt-1 w-28"><div className="h-1 rounded-full bg-paper-2"><div className="h-1 rounded-full bg-margin transition-all" style={{ width: `${s.progress}%` }} /></div><p className="mt-0.5 text-xs text-ink-3">{s.stage}</p></div>}{s.ocr_used && <Badge className="ml-1">OCR</Badge>}</td>
               <td className="py-3">{s.page_count ?? "—"}</td><td className="py-3">{s.chunk_count}</td>
             </tr>))}</tbody></WideTable>)}
     </AppShell>

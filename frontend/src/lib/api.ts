@@ -48,6 +48,9 @@ export const CATEGORY_LABELS: Record<string, string> = {
   diversity: "Diversity & identity", intellectual: "Intellectual curiosity", activity: "Extracurricular", short_answer: "Short answer",
   scholarship: "Scholarship", other: "Other",
 };
+/** The parts of an essay that lessons and principles are about, in the order in which somebody needs them. */
+export const PARTS: Record<string, string> = { subject: "Finding a subject", opening: "The opening", narrative: "Telling the story", specificity: "Detail", reflection: "Reflection", authenticity: "Honesty", character: "Who you are",
+  voice: "Voice", structure: "Structure", ending: "The ending", prompt_fulfillment: "Answering the prompt", institutional_fit: "Why this college", concision: "Cutting", process: "Ways of working", technical: "Grammar", general: "Everything else" };
 export const READINESS: Record<string, { label: string; tone: string }> = {
   not_ready: { label: "Not ready", tone: "bg-margin-soft text-margin" },
   needs_revision: { label: "Needs revision", tone: "bg-ochre-soft text-ochre" },

@@ -105,7 +105,7 @@ function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight, focus 
         out.push(text.slice(pos, p.end));
         return (
           <div key={pi} className="group relative grid grid-cols-[2.2rem_1fr] gap-2">
-            <span className="select-none pt-[.4rem] text-right font-sans text-[11px] font-bold text-ink-3 transition-colors group-hover:text-hi">P{pi + 1}</span>
+            <span className="select-none pt-[.4rem] text-right font-sans text-xs font-bold text-ink-3 transition-colors group-hover:text-hi">P{pi + 1}</span>
             <p className="mb-5 whitespace-pre-wrap font-serif text-[1.06rem] leading-[1.95] text-ink/95">{out}</p>
           </div>
         );
@@ -117,7 +117,7 @@ function AnnotatedEssay({ text, notes, active, onPick, hidden, spotlight, focus 
             style={{ left: Math.max(0, hover.x), top: hover.y + 8, borderColor: KIND[hover.n.kind].color + "77" }}>
             <p className="text-xs font-bold" style={{ color: KIND[hover.n.kind].color }}>{KIND[hover.n.kind].label}{hover.n.kind === "issue" || hover.n.kind === "line" ? `, ${hover.n.priority}` : ""}</p>
             <p className="mt-1 line-clamp-4 leading-snug text-ink">{hover.n.kind === "fix" ? `Change to: ${hover.n.suggestion}` : hover.n.title}</p>
-            <p className="mt-1.5 text-[11px] text-ink-3">Click to open the note</p>
+            <p className="mt-1.5 text-xs text-ink-3">Click to open the note</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -145,11 +145,11 @@ function Question({ n }: { n: Note }) {
   return (
     <div className="mt-4 rounded-xl border border-sky/30 bg-sky-soft p-3.5">
       <p className="mb-1 text-xs font-bold text-sky">A question for you</p>
-      <p className="text-[14.5px] leading-relaxed text-ink">{n.question}</p>
-      {n.withheld && <p className="mt-2 text-[12px] text-ink-3">MARGIN drafted a rewrite here but held it back, because it added details that aren&apos;t in your essay. Only you know what really happened.</p>}
+      <p className="text-sm leading-relaxed text-ink">{n.question}</p>
+      {n.withheld && <p className="mt-2 text-xs text-ink-3">MARGIN drafted a rewrite here but held it back, because it added details that aren&apos;t in your essay. Only you know what really happened.</p>}
       {on && at && n.sug?.status !== "stale" && (!done || on.looks[`${at.start}-${at.end}`]?.answer) && <AnswerQuestion rid={on.rid} at={at} quote={n.quote} past={on.looks[`${at.start}-${at.end}`]?.answer}
         applied={done ? n.sug.final_text : null} ready={saveDrafts} onUse={on.onUse} />}
-      {where === "example" && <p className="mt-2 text-[13px] leading-relaxed text-ink-2">In a review of your own you answer here, and MARGIN shows how your answer could go into the sentence.</p>}
+      {where === "example" && <p className="mt-2 text-sm leading-relaxed text-ink-2">In a review of your own you answer here, and MARGIN shows how your answer could go into the sentence.</p>}
     </div>);
 }
 
@@ -165,31 +165,31 @@ function NoteCard({ n, active, onLocate, onAct, busy, writing }: { n: Note; acti
       style={{ ["--ring" as any]: c.color, borderColor: active ? c.color : undefined }}>
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: c.color }} />
       <div className="mb-2.5 flex flex-wrap items-center gap-2">
-        <span className="text-[11.5px] font-bold" style={{ color: c.color }}>{labelOf(n)}</span>
+        <span className="text-xs font-bold" style={{ color: c.color }}>{labelOf(n)}</span>
         {(n.kind === "issue" || n.kind === "line") && <PriorityBadge p={n.priority} />}
-        {n.para && <button onClick={onLocate} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{n.para}</button>}
+        {n.para && <button onClick={onLocate} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-xs font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{n.para}</button>}
         {n.subjective && <Badge>Matter of taste</Badge>}
         {n.confidence === "medium" && <span title="MARGIN is less sure about this note: check it against your own reading before acting on it."><Badge tone="ochre">Tentative</Badge></span>}
         {n.rule && <span title="Found by a fixed spelling and punctuation rule, not the AI model."><Badge tone="sky">Rule check</Badge></span>}
-        {done && <Badge tone="green"><Check size={11} /> Applied</Badge>}
+        {done && <Badge tone="green"><Check size={15} /> Applied</Badge>}
         {status === "rejected" && <Badge>Dismissed</Badge>}
         {status === "stale" && <Badge tone="ochre">Passage changed</Badge>}
       </div>
       {n.kind === "fix" ? (
         <>
-          <Diff a={n.quote} b={n.suggestion || ""} className="font-serif text-[15.5px] leading-relaxed" />
-          {n.title && <p className="mt-2 text-[13px] text-ink-2">{n.title}</p>}
+          <Diff a={n.quote} b={n.suggestion || ""} className="font-serif text-base leading-relaxed" />
+          {n.title && <p className="mt-2 text-sm text-ink-2">{n.title}</p>}
         </>
       ) : (
         <>
           {n.kind === "line" && n.observation && n.effect ? (
             <div className="space-y-1.5">
-              <p className="text-[15px] leading-relaxed text-ink"><span className="mr-1.5 text-[11.5px] font-bold text-ink-3">What the text does</span>{n.observation}</p>
-              {n.effect && <p className="text-[15px] leading-relaxed text-ink-2"><span className="mr-1.5 text-[11.5px] font-bold text-ink-3">Likely effect</span>{n.effect}</p>}
+              <p className="text-base leading-relaxed text-ink"><span className="mr-1.5 text-xs font-bold text-ink-3">What the text does</span>{n.observation}</p>
+              {n.effect && <p className="text-base leading-relaxed text-ink-2"><span className="mr-1.5 text-xs font-bold text-ink-3">Likely effect</span>{n.effect}</p>}
             </div>
-          ) : <p className="text-[15px] leading-relaxed text-ink">{n.title}</p>}
+          ) : <p className="text-base leading-relaxed text-ink">{n.title}</p>}
           {n.quote ? (
-            <button onClick={onLocate} className="mt-3 block w-full rounded-xl border-l-2 bg-paper/50 px-3.5 py-2 text-left font-serif text-[14.5px] italic leading-relaxed text-ink-2 transition hover:bg-paper-2/80"
+            <button onClick={onLocate} className="mt-3 block w-full rounded-xl border-l-2 bg-paper/50 px-3.5 py-2 text-left font-serif text-sm italic leading-relaxed text-ink-2 transition hover:bg-paper-2/80"
               style={{ borderColor: c.color }}>&ldquo;{n.quote}&rdquo;</button>
           ) : n.kind !== "strength" && <p className="mt-2 text-xs text-ink-3">No verifiable quotation for this point.</p>}
         </>
@@ -197,7 +197,7 @@ function NoteCard({ n, active, onLocate, onAct, busy, writing }: { n: Note; acti
       {n.kind === "issue" && (n.fix || writing) && (
         <div className="mt-4 rounded-xl bg-paper-2/60 p-3.5">
           <p className="mb-1 text-xs font-bold text-sage">What to do</p>
-          {n.fix ? <motion.p initial={writing === undefined ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="text-[14.5px] leading-relaxed text-ink">{n.fix}</motion.p>
+          {n.fix ? <motion.p initial={writing === undefined ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="text-sm leading-relaxed text-ink">{n.fix}</motion.p>
             : <div className="skeleton h-5 w-4/5 rounded-md" aria-label="Being written" />}
         </div>
       )}
@@ -205,9 +205,9 @@ function NoteCard({ n, active, onLocate, onAct, busy, writing }: { n: Note; acti
       {n.kind === "line" && n.suggestion && (
         <div className="mt-4 rounded-xl bg-paper-2/60 p-3.5">
           <p className="mb-1.5 text-xs font-semibold text-ink-3">Suggested revision, shown as changes to your sentence</p>
-          <Diff a={n.quote} b={n.suggestion} className="font-serif text-[15px] leading-relaxed" />
+          <Diff a={n.quote} b={n.suggestion} className="font-serif text-base leading-relaxed" />
           {(n.benefit || n.drawback) && (
-            <div className="mt-3 grid gap-2 text-[13px] sm:grid-cols-2">
+            <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
               {n.benefit && <p><span className="font-semibold text-sage">Gains: </span><span className="text-ink-2">{n.benefit}</span></p>}
               {n.drawback && <p><span className="font-semibold text-margin">Costs: </span><span className="text-ink-2">{n.drawback}</span></p>}
             </div>
@@ -216,11 +216,11 @@ function NoteCard({ n, active, onLocate, onAct, busy, writing }: { n: Note; acti
       )}
       {n.suggestion && n.sug && (
         <div className="mt-4 flex flex-wrap gap-2 print:hidden">
-          {!done && status !== "stale" && <Button size="sm" disabled={busy} onClick={() => onAct(n, "accept")}><Wand2 size={13} /> Apply to essay</Button>}
-          {status === "pending" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => onAct(n, "reject")}><X size={13} /> Dismiss</Button>}
+          {!done && status !== "stale" && <Button size="sm" disabled={busy} onClick={() => onAct(n, "accept")}><Wand2 size={18} /> Apply to essay</Button>}
+          {status === "pending" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => onAct(n, "reject")}><X size={18} /> Dismiss</Button>}
           {status === "rejected" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => onAct(n, "reset")}>Undo dismiss</Button>}
           <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard?.writeText(n.suggestion!); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
-            {copied ? <><Check size={13} /> Copied</> : <><Copy size={13} /> Copy</>}
+            {copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy</>}
           </Button>
         </div>
       )}
@@ -260,7 +260,7 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
       <div className="h-1 bg-paper-2"><motion.div className="h-full bg-hi" animate={{ width: `${((i + 1) / notes.length) * 100}%` }} transition={{ type: "spring", stiffness: 200, damping: 30 }} /></div>
       <div className="flex items-center justify-between px-5 py-4 md:px-10">
         <p className="text-sm text-ink-2"><span className="font-bold tabular-nums text-ink">{i + 1}</span> of {notes.length}<span className="ml-3 hidden text-ink-3 sm:inline">Use ← and → to move, Esc to close</span></p>
-        <button onClick={onClose} className="focus-ring rounded-full p-2 text-ink-2 transition hover:bg-paper-2 hover:text-ink" aria-label="Close walkthrough"><X size={20} /></button>
+        <button onClick={onClose} className="focus-ring rounded-full p-2 text-ink-2 transition hover:bg-paper-2 hover:text-ink" aria-label="Close walkthrough"><X size={25} /></button>
       </div>
       <div ref={box} tabIndex={0} aria-live="polite" className="focus-ring flex flex-1 justify-center overflow-y-auto px-5 pb-6 md:px-10">
         <AnimatePresence mode="wait" custom={dir} onExitComplete={() => box.current?.scrollTo(0, 0)}>
@@ -284,7 +284,7 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
               {n.kind === "issue" && n.fix && (
                 <div className="mt-6 rounded-2xl bg-paper-2/70 p-5">
                   <p className="mb-1.5 text-xs font-bold text-sage">What to do</p>
-                  <p className="text-[17px] leading-relaxed text-ink">{n.fix}</p>
+                  <p className="text-lg leading-relaxed text-ink">{n.fix}</p>
                 </div>
               )}
               {n.question && <Question n={n} />}
@@ -298,9 +298,9 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
               )}
               {n.sug && n.suggestion && (
                 <div className="mt-6 flex flex-wrap gap-2">
-                  {n.sug.status === "pending" && <><Button disabled={busy} onClick={() => onAct(n, "accept")}><Wand2 size={15} /> Apply to essay</Button>
+                  {n.sug.status === "pending" && <><Button disabled={busy} onClick={() => onAct(n, "accept")}><Wand2 size={20} /> Apply to essay</Button>
                     <Button variant="outline" disabled={busy} onClick={() => { onAct(n, "reject"); go(1); }}>Dismiss and continue</Button></>}
-                  {(n.sug.status === "accepted" || n.sug.status === "edited") && <Badge tone="green" className="px-3 py-1.5 text-sm"><Check size={14} /> Applied to your essay</Badge>}
+                  {(n.sug.status === "accepted" || n.sug.status === "edited") && <Badge tone="green" className="px-3 py-1.5 text-sm"><Check size={19} /> Applied to your essay</Badge>}
                   {n.sug.status === "rejected" && <Badge className="px-3 py-1.5 text-sm">Dismissed</Badge>}
                   {n.sug.status === "stale" && <Badge tone="ochre" className="px-3 py-1.5 text-sm">The passage has changed since this review</Badge>}
                 </div>
@@ -310,12 +310,12 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
         </AnimatePresence>
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-rule/60 px-5 py-4 md:px-10">
-        <Button variant="outline" onClick={() => go(-1)} disabled={i === 0}><ArrowLeft size={15} /> Previous</Button>
+        <Button variant="outline" onClick={() => go(-1)} disabled={i === 0}><ArrowLeft size={20} /> Previous</Button>
         <div className="hidden flex-wrap justify-center md:flex">{notes.map((x, j) => (
           <button key={x.id} onClick={() => { setDir(j > i ? 1 : -1); setI(j); }} aria-label={`Note ${j + 1}`} aria-current={j === i || undefined}
             className={cn("focus-ring group flex h-6 items-center rounded-sm px-0.5 transition-all", j === i ? "w-10" : "w-6")}>
             <span className={cn("h-1.5 w-full rounded-sm transition-opacity", j !== i && "opacity-40 group-hover:opacity-100")} style={{ background: KIND[x.kind].color }} /></button>))}</div>
-        {i < notes.length - 1 ? <Button onClick={() => go(1)}>Next <ArrowRight size={15} /></Button> : <Button onClick={onClose}><Check size={15} /> Finish</Button>}
+        {i < notes.length - 1 ? <Button onClick={() => go(1)}>Next <ArrowRight size={20} /></Button> : <Button onClick={onClose}><Check size={20} /> Finish</Button>}
       </div>
     </motion.div>, document.body);
 }
@@ -338,7 +338,7 @@ function Glance({ g }: { g: GlanceData }) {
       <ol className="mt-4 space-y-3.5">
         {ps.map((p, i) => (
           <motion.li key={i} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.12 + i * 0.09, type: "spring", stiffness: 260, damping: 28 }}>
-            <p className="font-serif text-[15.5px] leading-relaxed text-ink">{p.first}</p>
+            <p className="font-serif text-base leading-relaxed text-ink">{p.first}</p>
             <div className="mt-1.5 flex gap-[3px]" role="img" aria-label={`Paragraph ${i + 1}: ${p.thinking} of ${p.sentences} sentences show your thinking`}>
               {Array.from({ length: Math.min(p.sentences, 24) }, (_, k) => (
                 <motion.span key={k} className={cn("h-1.5 max-w-8 flex-1 rounded-sm", k < p.thinking ? "bg-hi" : "bg-rule")} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ originX: 0 }} transition={{ delay: 0.25 + i * 0.09 + k * 0.03 }} />))}
@@ -366,12 +366,12 @@ export function LiveReview({ r }: { r: any }) {
   return (
     <AppShell wide>
       <div className="mx-auto max-w-[1440px]">
-        <Link href={`/essays/${r.essay_id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2 transition hover:-translate-x-0.5 hover:text-ink"><ArrowLeft size={14} /> Back to essay</Link>
+        <Link href={`/essays/${r.essay_id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2 transition hover:-translate-x-0.5 hover:text-ink"><ArrowLeft size={19} /> Back to essay</Link>
         <header className="mb-8 grid items-center gap-6 overflow-hidden rounded-[2rem] border border-rule/70 bg-card/60 p-6 md:p-8 lg:grid-cols-[1fr_260px]">
           <div>
             <p className="text-sm font-medium text-ink-3">{r.mode_label}</p>
             <h1 className="mt-1 font-display text-4xl font-bold tracking-[-.02em]">Reading your essay…</h1>
-            <p className="mt-3 text-[15px] text-ink-2" aria-live="polite">{notes.length ? <><AnimatedNumber value={notes.length} /> {notes.length === 1 ? "note" : "notes"} so far. You can start reading them now; the summary comes last.</> : "The first notes are on their way."}</p>
+            <p className="mt-3 text-base text-ink-2" aria-live="polite">{notes.length ? <><AnimatedNumber value={notes.length} /> {notes.length === 1 ? "note" : "notes"} so far. You can start reading them now; the summary comes last.</> : "The first notes are on their way."}</p>
             <div className="mt-5 flex max-w-xl items-center gap-4">
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-paper-2" role="progressbar" aria-label="Review progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
                 <motion.div className="h-full rounded-full bg-hi" initial={false} animate={{ width: `${pct}%` }} transition={{ duration: 1.1, ease: "easeOut" }} />
@@ -468,10 +468,10 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
       <div className="mx-auto max-w-[1440px]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
           {example ? <p className="text-sm text-ink-3">{example}</p>
-            : <Link href={`/essays/${r.essay_id}`} className="inline-flex items-center gap-1 text-sm text-ink-2 transition hover:-translate-x-0.5 hover:text-ink"><ArrowLeft size={14} /> Back to essay</Link>}
+            : <Link href={`/essays/${r.essay_id}`} className="inline-flex items-center gap-1 text-sm text-ink-2 transition hover:-translate-x-0.5 hover:text-ink"><ArrowLeft size={19} /> Back to essay</Link>}
           <div className="flex gap-2">
-            {walkOrder.length > 0 && <Button size="sm" onClick={() => setWalk(0)}><Play size={13} /> Walk through notes</Button>}
-            {!example && <Button size="sm" variant="outline" onClick={() => window.print()}><Printer size={14} /> Print</Button>}
+            {walkOrder.length > 0 && <Button size="sm" onClick={() => setWalk(0)}><Play size={18} /> Walk through notes</Button>}
+            {!example && <Button size="sm" variant="outline" onClick={() => window.print()}><Printer size={19} /> Print</Button>}
           </div>
         </div>
 
@@ -483,7 +483,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
             </div>
             <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}
               className="mt-5 max-w-3xl font-serif text-[1.15rem] leading-[1.6] text-ink sm:text-[1.4rem] md:text-[1.65rem]">{res.verdict}</motion.p>
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-2">
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-4 max-w-3xl text-base leading-relaxed text-ink-2">
               <span className="font-semibold text-ink">Before you submit: </span>{res.readiness.explanation}</motion.p>
             {v.missing?.length > 0 && <p role="status" className="mt-4 max-w-3xl rounded-xl border border-ochre/40 bg-paper-2/60 px-4 py-3 text-sm leading-relaxed text-ink-2">
               <span className="font-semibold text-ink">One part is missing: </span>{v.missing.join("; ")}. The AI didn&apos;t finish it, and the rest was checked as usual. Run the review again if you want this part too.</p>}
@@ -493,7 +493,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
                 <ul className="mt-2.5 flex flex-wrap gap-2.5">
                   {res.remembered.map((t: string, i: number) => (
                     <motion.li key={t} initial={{ opacity: 0, y: 12, rotate: -1.5 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: 0.5 + i * 0.15, type: "spring", stiffness: 240, damping: 18 }}
-                      className="rounded-xl bg-hi px-3.5 py-2 text-[15px] font-semibold leading-snug text-paper">{t}</motion.li>))}
+                      className="rounded-xl bg-hi px-3.5 py-2 text-base font-semibold leading-snug text-paper">{t}</motion.li>))}
                 </ul>
                 <p className="mt-2 text-xs text-ink-3">Is that what you want to be remembered for? If not, that is your next revision.</p>
               </div>)}
@@ -506,10 +506,10 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
                   <div className="relative flex items-center gap-2.5">
                     <p className="font-display text-3xl font-extrabold" style={{ color: KIND[k].color }}><AnimatedNumber value={counts[k]} /></p>
                   </div>
-                  <p className="relative mt-0.5 text-[13px] text-ink-2">{KIND[k].plural}</p>
+                  <p className="relative mt-0.5 text-sm text-ink-2">{KIND[k].plural}</p>
                 </motion.button>))}
             </div>
-            <p className="mt-6 flex items-start gap-1.5 text-xs leading-relaxed text-ink-3"><Info size={13} className="mt-0.5 shrink-0" />
+            <p className="mt-6 flex items-start gap-1.5 text-xs leading-relaxed text-ink-3"><Info size={18} className="mt-0.5 shrink-0" />
               <span>{v.quotes_verified ?? 0} of {v.quotes_checked ?? 0} quotations verified against your text.
                 {(v.quotes_removed?.length || v.items_dropped) ? ` ${v.quotes_removed?.length || 0} unverifiable quotation(s) removed and ${v.items_dropped || 0} note(s) discarded.` : ""}
                 {v.generic_dropped ? ` ${v.generic_dropped} generic comment(s) filtered out for not being specific to your essay.` : ""}
@@ -556,7 +556,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
             <nav className="sticky top-[var(--bar,84px)] z-20 mb-6 transition-[top] duration-300 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 bg-card/98 p-1.5 print:hidden" aria-label="Report sections">
               {SECTIONS.filter(([k]) => sectionCount[k] > 0).map(([k, l]) => (
                 <button key={k} onClick={() => scrollTo(k)}
-                  className={cn("relative whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors", section === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
+                  className={cn("relative whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors", section === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
                   {section === k && <motion.span layoutId="sec-pill" className="absolute inset-0 rounded-xl" style={{ background: SEC_COLOR[k] }} transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                   <span className="relative">{l}</span>
                 </button>))}
@@ -586,14 +586,14 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
                   <motion.li key={i} layout className={cn("flex gap-4 rounded-2xl border border-rule/70 bg-card/80 p-4 transition-opacity", plan[i] && "opacity-60")}>
                     <button onClick={() => togglePlan(i)} aria-label={plan[i] ? "Mark step as not done" : "Mark step as done"} aria-pressed={!!plan[i]}
                       className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 transition-all", plan[i] ? "scale-110 border-sage bg-sage text-paper" : "border-rule text-transparent hover:border-sage")}>
-                      <Check size={15} strokeWidth={3} />
+                      <Check size={20} strokeWidth={3} />
                     </button>
                     <div className="text-sm">
                       <div className="mb-1.5 flex items-center gap-2"><span className="font-display text-sm font-bold text-ink-3">Step {i + 1}</span><PriorityBadge p={rec.priority} />
-                        {rec.quote_ref && (() => { const w = notes.find((n) => n.kind === "issue" && n.ref?.start === rec.quote_ref.start); return w ? <button onClick={() => locate(w.id)} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{w.para}</button> : null; })()}</div>
-                      <p className={cn("text-[15px] font-medium leading-relaxed text-ink", plan[i] && "line-through decoration-sage/70")}>{rec.action}</p>
+                        {rec.quote_ref && (() => { const w = notes.find((n) => n.kind === "issue" && n.ref?.start === rec.quote_ref.start); return w ? <button onClick={() => locate(w.id)} title="Show in essay" className="rounded-full bg-paper-2 px-2.5 py-0.5 text-xs font-bold text-ink-2 transition hover:bg-hi hover:text-paper">P{w.para}</button> : null; })()}</div>
+                      <p className={cn("text-base font-medium leading-relaxed text-ink", plan[i] && "line-through decoration-sage/70")}>{rec.action}</p>
                       {rec.rationale && <p className="mt-1 leading-relaxed text-ink-2">{rec.rationale}</p>}
-                      {rec.source_ids?.length > 0 && <p className="mt-2 text-xs text-ink-3"><BookMarked size={11} className="mr-1 inline" />Informed by {rec.source_ids.map((sid: string) => { const s = sourceById[sid]; return s ? (s.kind === "principle" ? s.name : `${s.title}${s.section ? `, ${s.section}` : ""}${s.page_start ? `, p. ${s.page_start}` : ""}`) : sid; }).join("; ")}</p>}
+                      {rec.source_ids?.length > 0 && <p className="mt-2 text-xs text-ink-3"><BookMarked size={15} className="mr-1 inline" />Informed by {rec.source_ids.map((sid: string) => { const s = sourceById[sid]; return s ? (s.kind === "principle" ? s.name : `${s.title}${s.section ? `, ${s.section}` : ""}${s.page_start ? `, p. ${s.page_start}` : ""}`) : sid; }).join("; ")}</p>}
                     </div>
                   </motion.li>))}</ol>
               </Section>}
@@ -614,11 +614,11 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
                 {res.analyses.map((a: any, i: number) => (
                   <div key={i} className="overflow-hidden rounded-2xl border border-rule/70 bg-card/80">
                     <button onClick={() => setOpenDim(openDim === i ? null : i)} className="flex w-full items-center justify-between px-5 py-3.5 text-left font-semibold" aria-expanded={openDim === i}>
-                      {DIM_LABEL(a.dimension)}<motion.span animate={{ rotate: openDim === i ? 180 : 0 }}><ChevronDown size={17} /></motion.span>
+                      {DIM_LABEL(a.dimension)}<motion.span animate={{ rotate: openDim === i ? 180 : 0 }}><ChevronDown size={22} /></motion.span>
                     </button>
                     <AnimatePresence initial={false}>{openDim === i && (
                       <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }}>
-                        <div className="px-5 pb-5 text-[15px] leading-relaxed text-ink-2">{a.confidence === "low"
+                        <div className="px-5 pb-5 text-base leading-relaxed text-ink-2">{a.confidence === "low"
                           ? <p className="text-ink-3">MARGIN couldn&rsquo;t verify this assessment{a.confidence_reasons?.length ? ` (${a.confidence_reasons.join("; ")})` : ""}, so it isn&rsquo;t shown.</p>
                           : <p>{a.confidence === "medium" && <span className="mr-1.5 align-middle"><Badge tone="ochre">Tentative</Badge></span>}{a.assessment}</p>}
                           {a.confidence !== "low" && a.quote && <p className="mt-3 rounded-xl border-l-2 border-hi bg-paper/50 px-3.5 py-2 font-serif italic">&ldquo;{a.quote}&rdquo;</p>}</div>
@@ -627,7 +627,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
               </Section>}
               {res.prompt_analysis && <Section id="prompt" title="Prompt analysis">
                 <div className="space-y-4 rounded-2xl border border-rule/70 bg-card/80 p-5 text-sm">
-                  <p className="text-[15px]"><span className="font-semibold">The question being asked: </span>{res.prompt_analysis.central_question}</p>
+                  <p className="text-base"><span className="font-semibold">The question being asked: </span>{res.prompt_analysis.central_question}</p>
                   <ul className="space-y-3">{res.prompt_analysis.requirements.map((q: any, i: number) => (
                     <li key={i} className="flex gap-3"><Badge tone={q.addressed === "yes" ? "green" : q.addressed === "partly" ? "ochre" : "red"} className="h-fit capitalize">{q.addressed}</Badge>
                       <div><p>{q.requirement}</p>{q.evidence_quote && <p className="mt-1 font-serif italic text-ink-2">&ldquo;{q.evidence_quote}&rdquo;</p>}{q.note && <p className="mt-1 text-xs text-ink-3">{q.note}</p>}</div></li>))}</ul>
@@ -636,7 +636,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
               </Section>}
               {res.needs_verification?.length > 0 && (
                 <div className="rounded-2xl border border-ochre/40 bg-ochre-soft p-5 text-sm">
-                  <p className="mb-2 flex items-center gap-2 font-semibold text-ochre"><AlertTriangle size={15} /> Check these against official sources before submitting</p>
+                  <p className="mb-2 flex items-center gap-2 font-semibold text-ochre"><AlertTriangle size={20} /> Check these against official sources before submitting</p>
                   <ul className="list-disc space-y-1 pl-5 text-ink">{res.needs_verification.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
                 </div>)}
               {res.uncertain?.length > 0 && (
@@ -651,7 +651,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
               {r.sources?.length > 0 && <Section id="sources" title="Guidance consulted" sub="Writing guidance the reviewer drew on. Plan steps cite these where they were used.">
                 <ul className="space-y-2 text-sm">{r.sources.map((s: any) => (
                   <li key={s.id} className="rounded-xl border border-rule/70 bg-card/80 px-4 py-3">
-                    <span className="mr-2 rounded bg-paper-2 px-1.5 py-0.5 text-[11px] font-bold text-ink-3">{s.id}</span>
+                    <span className="mr-2 rounded bg-paper-2 px-1.5 py-0.5 text-xs font-bold text-ink-3">{s.id}</span>
                     {s.kind === "principle" ? <><span className="font-medium">Principle: {s.name}</span> <span className="text-ink-3">({s.source_label})</span></> :
                       <><span className="font-medium">{s.title}</span>{s.author && <span className="text-ink-2">, {s.author}</span>}{s.section && <span className="text-ink-3">, {s.section}</span>}{s.page_start && <span className="text-ink-3">, p. {s.page_start}{s.page_end && s.page_end !== s.page_start ? `–${s.page_end}` : ""}</span>}
                         {s.excerpt && <p className="mt-1 line-clamp-2 text-xs text-ink-3">{s.excerpt}</p>}</>}
@@ -659,8 +659,8 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
               </Section>}
               {!example && <div className="rounded-2xl border border-rule/70 bg-card/80 p-5 print:hidden">
                 <p className="font-semibold">Was this review useful?</p>
-                {sent ? <motion.p initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mt-2 flex items-center gap-2 text-sm text-sage"><Check size={15} /> Thanks. This helps us evaluate review quality.</motion.p> : (<>
-                  <div className="mt-2 flex gap-1">{[1, 2, 3, 4, 5].map((n) => <motion.button whileHover={{ scale: 1.2, rotate: -8 }} whileTap={{ scale: 0.9 }} key={n} aria-label={`${n} stars`} onClick={() => setRating(n)}><Star size={24} className={n <= rating ? "fill-hi text-hi" : "text-rule"} /></motion.button>)}</div>
+                {sent ? <motion.p initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mt-2 flex items-center gap-2 text-sm text-sage"><Check size={20} /> Thanks. This helps us evaluate review quality.</motion.p> : (<>
+                  <div className="mt-2 flex gap-1">{[1, 2, 3, 4, 5].map((n) => <motion.button whileHover={{ scale: 1.2, rotate: -8 }} whileTap={{ scale: 0.9 }} key={n} aria-label={`${n} stars`} onClick={() => setRating(n)}><Star size={28} className={n <= rating ? "fill-hi text-hi" : "text-rule"} /></motion.button>)}</div>
                   <Textarea className="mt-3" rows={2} placeholder="What was wrong, missing, or helpful? (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
                   <Button size="sm" className="mt-3" disabled={!rating} onClick={async () => { await api(`/reviews/${r.id}/feedback`, { method: "POST", json: { rating, comment } }); setSent(true); }}>Send feedback</Button></>)}
               </div>}

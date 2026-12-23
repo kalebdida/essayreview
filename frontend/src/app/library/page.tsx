@@ -29,7 +29,7 @@ export default function Library() {
           <Link key={e.id} href={`/library/examples/${e.id}`} className="rounded-2xl border border-rule bg-card p-5 lift">
             <Badge>{CATEGORY_LABELS[e.category] || e.category}</Badge><p className="mt-2 font-display text-xl">{e.title}</p><p className="mt-2 line-clamp-3 font-serif text-ink-2">{e.excerpt}</p></Link>))}</div>))}
       {tab === "saved" && (!saved ? <Spinner /> : !saved.length ? <Empty title="Nothing saved yet" /> : (
-        <ul className="space-y-2">{saved.map((s) => <li key={s.id} className="flex items-center justify-between rounded-xl border border-rule bg-card px-4 py-3"><Link href={s.link} className="hover:underline"><Badge className="mr-2">{s.kind}</Badge>{s.title}</Link><button aria-label="Remove" onClick={async () => { await api(`/saved/${s.id}`, { method: "DELETE" }); reloadSaved(); }}><Trash2 size={15} className="text-ink-3 hover:text-margin" /></button></li>)}</ul>))}
+        <ul className="space-y-2">{saved.map((s) => <li key={s.id} className="flex items-center justify-between rounded-xl border border-rule bg-card px-4 py-3"><Link href={s.link} className="hover:underline"><Badge className="mr-2">{s.kind}</Badge>{s.title}</Link><button aria-label="Remove" onClick={async () => { await api(`/saved/${s.id}`, { method: "DELETE" }); reloadSaved(); }}><Trash2 size={20} className="text-ink-3 hover:text-margin" /></button></li>)}</ul>))}
     </AppShell>
   );
 }

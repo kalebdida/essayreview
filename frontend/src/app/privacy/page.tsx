@@ -20,7 +20,7 @@ export default function Privacy() {
   const service = process.env.MARGIN_LLM_PROVIDER === "hosted" ? process.env.MARGIN_HOSTED_SERVICE || (process.env.MARGIN_HOSTED_URL ? "other" : "cloudflare") : null;
   const host = service && (process.env.MARGIN_HOSTED_NAME || SAYS[service]?.name || (process.env.MARGIN_HOSTED_URL ? new URL(process.env.MARGIN_HOSTED_URL).hostname : "another company"));
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10 text-[15px] leading-relaxed text-ink-2 [&_p]:mt-3 [&_strong]:text-ink">
+    <main className="mx-auto max-w-2xl px-6 py-10 text-base leading-relaxed text-ink-2 [&_p]:mt-3 [&_strong]:text-ink">
       <Logo />
       <h1 className="mt-12 font-display text-5xl font-bold tracking-[-.02em] text-ink">Privacy</h1>
       <p>What MARGIN stores, who can see it, and how to take it back.</p>

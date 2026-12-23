@@ -25,7 +25,7 @@ export function Voice({ prefs, onChange }: { prefs: Prefs; onChange: (p: Prefs) 
   const one = (name: string, value: string, items: Choice<string>[], choose: (v: string) => void) => (
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-3 px-1"><h2 className="shrink-0 font-semibold">{name}</h2>
-        <motion.p key={value} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }} className="truncate text-[14px] text-ink-2">{MEANS[value]}</motion.p></div>
+        <motion.p key={value} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }} className="truncate text-sm text-ink-2">{MEANS[value]}</motion.p></div>
       <Choices strip label={name} value={value} onChange={choose} items={items} />
     </div>);
   return (
@@ -36,10 +36,10 @@ export function Voice({ prefs, onChange }: { prefs: Prefs; onChange: (p: Prefs) 
         <p className="font-serif text-[1.03rem] leading-[1.85rem] text-ink-2">{DRAFT.map(([text, from], i) => from === undefined ? text
           : <span key={i} className={cn("pick in-text", from ? "[--pen:var(--color-ochre)]" : "[--pen:var(--color-margin)]", ORDER.indexOf(much) >= from && "on")}>{text}</span>)}</p>
         <div className="mt-3.5 grid border-l-[3px] border-margin pl-4">{TONES.map(({ value }) => (
-          <p key={value} aria-hidden={value !== tone} className={cn("text-[15.5px] leading-relaxed [grid-area:1/1]", value !== tone && "invisible")}>
+          <p key={value} aria-hidden={value !== tone} className={cn("text-base leading-relaxed [grid-area:1/1]", value !== tone && "invisible")}>
             {value !== tone ? SAYS[value] : <motion.span key={tone} initial="from" animate="to" transition={{ staggerChildren: 0.02 }}>{SAYS[value].split(" ").map((w, i) => (
               <motion.span key={i} className="inline-block whitespace-pre" variants={{ from: { opacity: 0, y: 7 }, to: { opacity: 1, y: 0 } }} transition={{ duration: 0.22 }}>{w} </motion.span>))}</motion.span>}</p>))}</div>
-        <figcaption className="mt-3 text-[13px] text-ink-3">An invented example, to show the difference.</figcaption>
+        <figcaption className="mt-3 text-sm text-ink-3">An invented example, to show the difference.</figcaption>
       </figure>
     </div>);
 }
@@ -55,6 +55,6 @@ export function Writer({ prefs, onChange }: { prefs: Prefs; onChange: (p: Prefs)
     <div className="space-y-8">
       <div><h2 className="px-1 font-semibold">How are you applying?</h2><Choices label="How are you applying?" value={prefs.applicant_type || "domestic"} onChange={(v) => onChange({ ...prefs, applicant_type: v })} items={APPLYING} className="mt-1 px-1" /></div>
       <div><h2 className="mb-2 px-1 font-semibold">Which spelling do you use?</h2><Choices strip label="Which spelling do you use?" value={spelling} onChange={(v) => onChange({ ...prefs, english_variant: v })} items={SPELLING} />
-        <motion.p key={spelling} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }} className="mt-2 px-1 text-[15px] text-ink-2">{RIGHT[spelling]}</motion.p></div>
+        <motion.p key={spelling} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }} className="mt-2 px-1 text-base text-ink-2">{RIGHT[spelling]}</motion.p></div>
     </div>);
 }

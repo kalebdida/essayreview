@@ -32,7 +32,7 @@ function One({ name, n }: { name: string; n: Notice }) {
       <span>{n.text}</span>
       {n.link && <a href={n.link[1]} target="_blank" className="focus-ring shrink-0 rounded-lg underline underline-offset-4">{n.link[0]}</a>}
       {n.again && <button onClick={n.again} className="focus-ring shrink-0 rounded-full border border-current px-3 py-1 font-semibold transition hover:bg-margin-soft">Try again</button>}
-      {!n.again && <button aria-label="Close" onClick={() => notice(name, null)} className="focus-ring shrink-0 rounded-full p-1.5 opacity-70 transition hover:opacity-100"><X size={15} /></button>}
+      {!n.again && <button aria-label="Close" onClick={() => notice(name, null)} className="focus-ring shrink-0 rounded-full p-1.5 opacity-70 transition hover:opacity-100"><X size={20} /></button>}
     </motion.div>
   );
 }

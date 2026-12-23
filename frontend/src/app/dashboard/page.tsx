@@ -15,13 +15,13 @@ export default function Dashboard() {
   const { user } = useAuth();
   return (
     <AppShell>
-      <PageHeader title={user?.name ? `${user.name}’s desk` : "Your desk"} actions={<Button asChild className="max-lg:hidden"><Link href="/essays/new"><Plus size={16} /> New essay</Link></Button>} />
+      <PageHeader title={user?.name ? `${user.name}’s desk` : "Your desk"} actions={<Button asChild className="max-lg:hidden"><Link href="/essays/new"><Plus size={21} /> New essay</Link></Button>} />
       {loading || !data ? <Spinner /> : (
         <div className="space-y-8">
           <Welcoming />
           {user?.role === "admin" && <InviteCard />}
           {!data.ai.ok && <Card className="flex items-start gap-3 border-margin/40 bg-margin-soft/40 p-4">
-            <AlertTriangle className="mt-0.5 shrink-0 text-margin" size={18} />
+            <AlertTriangle className="mt-0.5 shrink-0 text-margin" size={23} />
             <div className="text-sm">
               <p className="font-semibold">{data.ai.waiting ? "Reviews aren't switched on yet" : "Reviews are unavailable right now"}</p>
               <p className="text-ink-2">{data.ai.message + (/keep editing/.test(data.ai.message) ? "" : data.ai.waiting ? " You can already write and edit." : " You can still write and edit.")}{data.ai.waiting && user?.role === "admin" && <> <Link className="font-semibold text-hi underline-offset-4 hover:underline" href="/admin/models">See what&rsquo;s missing</Link></>}</p>

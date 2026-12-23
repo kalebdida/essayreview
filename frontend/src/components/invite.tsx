@@ -29,9 +29,9 @@ export function ShareLink({ className }: { className?: string }) {
     <div className={className}>
       <p className="copyable overflow-x-auto whitespace-nowrap rounded-xl bg-paper px-4 py-3.5 font-semibold text-hi [scrollbar-width:none]">{url.replace(/^https?:\/\//, "") || " "}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {can && <Button size="lg" onClick={share} className="flex-1"><Share2 size={17} /> Send the link</Button>}
+        {can && <Button size="lg" onClick={share} className="flex-1"><Share2 size={22} /> Send the link</Button>}
         <Button size="lg" variant={can ? "ghost" : "primary"} onClick={copy} className={cn("min-w-[9.5rem]", can && "bg-paper-2/70 !text-ink")}>
-          <AnimatePresence mode="popLayout" initial={false}><motion.span key={String(done)} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.18 }} className="flex items-center gap-2">{done ? <><Check size={17} /> Copied</> : <><Copy size={17} /> Copy the link</>}</motion.span></AnimatePresence></Button>
+          <AnimatePresence mode="popLayout" initial={false}><motion.span key={String(done)} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.18 }} className="flex items-center gap-2">{done ? <><Check size={22} /> Copied</> : <><Copy size={22} /> Copy the link</>}</motion.span></AnimatePresence></Button>
       </div>
     </div>);
 }
@@ -41,7 +41,7 @@ export function InviteCard() {
   const people = usePeople();
   if (!people) return null;
   if (people.length > 1) return (
-    <Link href="/invite" className="focus-ring group flex items-center justify-between gap-4 rounded-2xl bg-paper-2/50 px-5 py-4"><span className="font-semibold">{people.length} people have joined</span><span className="flex items-center gap-1.5 text-sm font-semibold text-hi">Invite more <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" /></span></Link>);
+    <Link href="/invite" className="focus-ring group flex items-center justify-between gap-4 rounded-2xl bg-paper-2/50 px-5 py-4"><span className="font-semibold">{people.length} people have joined</span><span className="flex items-center gap-1.5 text-sm font-semibold text-hi">Invite more <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" /></span></Link>);
   return (
     <section className="animate-rise rounded-3xl bg-card p-5 md:flex md:items-center md:gap-10 md:p-7">
       <div className="md:flex-1"><h2 className="font-display text-2xl font-bold tracking-[-.01em]">Now invite your testers.</h2>

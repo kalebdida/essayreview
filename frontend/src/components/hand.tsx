@@ -47,10 +47,10 @@ export function Held({ at, box, editor, close }: { at: string; box: React.RefObj
   const small = "focus-ring flex h-11 w-11 items-center justify-center rounded-xl text-ink-2 transition disabled:opacity-30";
   return (
     <div className="sticky top-0 z-10 flex items-center gap-0.5 bg-card pb-1 pl-4 pr-2 pt-2">
-      <p className="mr-auto text-[15px] text-ink-2">Note <span className="font-bold tabular-nums text-ink">{i + 1}</span> of {n}</p>
-      <Button size="sm" variant="ghost" className="mr-1 h-9 bg-paper-2 !text-ink" onClick={rewrite}><PenLine size={14} /> Rewrite it</Button>
-      <button type="button" aria-label="The note before" disabled={i <= 0} onClick={() => go(-1)} className={small}><ChevronLeft size={21} /></button>
-      <button type="button" aria-label="The next note" disabled={i >= n - 1} onClick={() => go(1)} className={cn(small, "text-hi")}><ChevronRight size={21} /></button>
-      <button type="button" aria-label="Put the note away" onClick={close} className={small}><X size={19} /></button>
+      <p className="mr-auto text-base text-ink-2">Note <span className="font-bold tabular-nums text-ink">{i + 1}</span> of {n}</p>
+      <Button size="sm" variant="ghost" className="mr-1 h-9 bg-paper-2 !text-ink" onClick={rewrite}><PenLine size={19} /> Rewrite it</Button>
+      <button type="button" aria-label="The note before" disabled={i <= 0} onClick={() => go(-1)} className={small}><ChevronLeft size={25} /></button>
+      <button type="button" aria-label="The next note" disabled={i >= n - 1} onClick={() => go(1)} className={cn(small, "text-hi")}><ChevronRight size={25} /></button>
+      <button type="button" aria-label="Put the note away" onClick={close} className={small}><X size={24} /></button>
     </div>);
 }

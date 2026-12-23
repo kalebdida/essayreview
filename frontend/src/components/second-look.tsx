@@ -27,8 +27,8 @@ function Sent({ button }: { button: string }) {
 function Reading({ text, label }: { text: string; label: string }) {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3">
-      <p className="text-[13px] text-ink-3">{label}</p>
-      <p className="mt-1.5 font-serif text-[15px] leading-[1.75] text-ink-2"><span className="reading">{text}</span></p>
+      <p className="text-sm text-ink-3">{label}</p>
+      <p className="mt-1.5 font-serif text-base leading-[1.75] text-ink-2"><span className="reading">{text}</span></p>
     </motion.div>);
 }
 
@@ -60,16 +60,16 @@ export function CheckPassage({ rid, at, past, passage, ready, onLooked, onShow }
       <AnimatePresence mode="wait">{got && (
         <motion.div key={got.why} initial={{ opacity: 0, y: 8 }} animate={{ opacity: old ? 0.6 : 1, y: 0 }} exit={{ opacity: 0 }} className="flex gap-3" data-testid="second-look">
           <Sign v={got.verdict} />
-          <div className="min-w-0 text-[14.5px] leading-relaxed">
+          <div className="min-w-0 text-sm leading-relaxed">
             <p className={cn("font-semibold", SAID[got.verdict].tone)}>{SAID[got.verdict].text}{old && <span className="ml-2 font-normal text-ink-3">You’ve changed it again since.</span>}</p>
             <p className="mt-0.5 text-ink">{got.why}</p>
             {got.next && <p className="mt-1.5 text-ink-2"><span className="font-semibold text-ink-3">Next: </span>{got.next}</p>}
-            {onShow && !old && <button onClick={() => onShow(got.passage)} className="focus-ring mt-1.5 rounded text-[13px] font-semibold text-hi hover:underline">Show in essay</button>}
+            {onShow && !old && <button onClick={() => onShow(got.passage)} className="focus-ring mt-1.5 rounded text-sm font-semibold text-hi hover:underline">Show in essay</button>}
           </div>
         </motion.div>)}</AnimatePresence>
-      {why && <p role="alert" className="mb-2 text-[13.5px] leading-relaxed text-margin">{why}</p>}
+      {why && <p role="alert" className="mb-2 text-sm leading-relaxed text-margin">{why}</p>}
       {(!got || old) && <>
-        <Button size="sm" variant="outline" className={cn(got && "mt-3")} onClick={ask}><PenLine size={13} /> {got ? "Check it again" : "Does it work now?"}</Button>
+        <Button size="sm" variant="outline" className={cn(got && "mt-3")} onClick={ask}><PenLine size={18} /> {got ? "Check it again" : "Does it work now?"}</Button>
         {!got && <Sent button="Does it work now?" />}</>}</>}
     </div>);
 }
@@ -93,24 +93,24 @@ export function AnswerQuestion({ rid, at, quote, past, applied, ready, onUse }: 
   const attempt = async (what: () => Promise<void>) => { setBusy(true); setWhy(""); try { if (ready && !(await ready())) throw new Error("Your last changes aren't saved yet. Please try again in a moment."); await what(); } catch (e: any) { setWhy(e.message); } finally { setBusy(false); } };
   const ask = () => attempt(async () => { pressed = true; setGot(await api<Told>(`/reviews/${rid}/answer`, { method: "POST", json: { start: at.start, end: at.end, answer: text } })); });
   const use = (v: string) => attempt(async () => { const r = await api<any>(`/suggestions/${got!.suggestion}`, { method: "POST", json: { action: "edit", text: v } }); setUsed(v); onUse(r.essay, v); });
-  if (!open) return <Button size="sm" variant="outline" className="mt-3 print:hidden" onClick={() => setOpen(true)}><PenLine size={13} /> Answer it</Button>;
+  if (!open) return <Button size="sm" variant="outline" className="mt-3 print:hidden" onClick={() => setOpen(true)}><PenLine size={18} /> Answer it</Button>;
   return (
     <motion.div {...stay} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-3 outline-none print:hidden">
       <Textarea rows={3} maxLength={1500} autoFocus={!got} aria-label="Your answer" value={text} onChange={(e) => setText(e.target.value)} placeholder="What really happened, in a sentence or two. Don’t polish it." disabled={busy} />
       {busy ? <Reading text={quote} label="Fitting your answer into this passage…" /> : !used && (!got || text.trim() !== got.answer) && <>
-        <Button size="sm" className="mt-2" disabled={countWords(text) < 3} onClick={ask}><Wand2 size={13} /> Fit it in</Button><Sent button="Fit it in" /></>}
-      {why && <p role="alert" className="mt-2 text-[13.5px] leading-relaxed text-margin">{why}</p>}
+        <Button size="sm" className="mt-2" disabled={countWords(text) < 3} onClick={ask}><Wand2 size={18} /> Fit it in</Button><Sent button="Fit it in" /></>}
+      {why && <p role="alert" className="mt-2 text-sm leading-relaxed text-margin">{why}</p>}
       {got && !busy && text.trim() === got.answer && (got.versions.length ? (
         <ul className="mt-4 space-y-4" data-testid="versions">{got.versions.map((v, i) => (
           <motion.li key={v} initial={{ opacity: 0, y: 12 }} animate={{ opacity: used && used !== v ? 0.45 : 1, y: 0 }} transition={{ delay: i * 0.15 }}>
-            <Pen a={quote} b={v} delay={0.2 + i * 0.4} className="font-serif text-[15px] leading-[1.75] text-ink-2" />
-            <p className="mt-1 text-[13px] text-ink-3">{kindOf(quote, v)}</p>
-            {used === v ? <p className="mt-2 flex items-center gap-1.5 text-[13.5px] font-semibold text-sage"><Tick size={14} /> In your essay now. The version before is in the history.</p> : !used && (
+            <Pen a={quote} b={v} delay={0.2 + i * 0.4} className="font-serif text-base leading-[1.75] text-ink-2" />
+            <p className="mt-1 text-sm text-ink-3">{kindOf(quote, v)}</p>
+            {used === v ? <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-sage"><Tick size={19} /> In your essay now. The version before is in the history.</p> : !used && (
               <div className="mt-2 flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => use(v)}><Tick size={13} /> Use this</Button>
-                <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard?.writeText(v); setCopied(v); }}><Copy size={13} /> {copied === v ? "Copied" : "Copy"}</Button>
+                <Button size="sm" onClick={() => use(v)}><Tick size={18} /> Use this</Button>
+                <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard?.writeText(v); setCopied(v); }}><Copy size={18} /> {copied === v ? "Copied" : "Copy"}</Button>
               </div>)}
           </motion.li>))}</ul>)
-        : <p className="mt-3 text-[14px] leading-relaxed text-ink-2">Every version MARGIN tried added something you didn’t say, so none is shown. Your own words are the best start: put your answer where the passage is now, then cut what the reader can do without.</p>)}
+        : <p className="mt-3 text-sm leading-relaxed text-ink-2">Every version MARGIN tried added something you didn’t say, so none is shown. Your own words are the best start: put your answer where the passage is now, then cut what the reader can do without.</p>)}
     </motion.div>);
 }

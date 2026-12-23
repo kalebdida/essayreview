@@ -47,12 +47,12 @@ function Excerpt({ of }: { of: Demo }) {
           <motion.div key={active} initial={{ opacity: 0, x: 30, rotate: 2 }} animate={{ opacity: 1, x: 0, rotate: 0 }} exit={{ opacity: 0, x: -20 }} aria-live="polite"
             transition={{ type: "spring", stiffness: 220, damping: 22 }} className="rounded-3xl border bg-paper/90 p-7" style={{ borderColor: TONE[note.kind].color + "66" }}>
             <p className="text-sm font-bold" style={{ color: TONE[note.kind].color }}>{TONE[note.kind].label} <span className="ml-1.5 text-ink-3">P{note.p}</span></p>
-            <p className="mt-3 text-[15px] leading-relaxed text-ink">{note.text}</p>
-            {note.step && <div className="mt-5 rounded-2xl bg-paper-2/70 p-4"><p className="text-xs font-bold text-sage">What to do</p><p className="mt-1.5 text-[15px] leading-relaxed text-ink">{note.step}</p></div>}
-            {note.question && <div className="mt-3 rounded-2xl border border-sky/30 bg-sky-soft p-4"><p className="text-xs font-bold text-sky">A question for you</p><p className="mt-1.5 text-[15px] leading-relaxed text-ink">{note.question}</p></div>}
+            <p className="mt-3 text-base leading-relaxed text-ink">{note.text}</p>
+            {note.step && <div className="mt-5 rounded-2xl bg-paper-2/70 p-4"><p className="text-xs font-bold text-sage">What to do</p><p className="mt-1.5 text-base leading-relaxed text-ink">{note.step}</p></div>}
+            {note.question && <div className="mt-3 rounded-2xl border border-sky/30 bg-sky-soft p-4"><p className="text-xs font-bold text-sky">A question for you</p><p className="mt-1.5 text-base leading-relaxed text-ink">{note.question}</p></div>}
           </motion.div>
         </AnimatePresence>
-        <Button asChild variant="outline" className="mt-5"><Link href="/example">Read the whole review <ArrowRight size={15} /></Link></Button>
+        <Button asChild variant="outline" className="mt-5"><Link href="/example">Read the whole review <ArrowRight size={20} /></Link></Button>
       </div>
     </div>
   );
@@ -92,8 +92,8 @@ export function Landing({ demo }: { demo: Demo }) {
             MARGIN reads your essay like a demanding editor. It quotes the exact sentences that work and the ones that don&rsquo;t, explains why, and suggests a fix you can take or leave, in your own voice.
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.42, duration: 0.7 }} className="mt-10 flex flex-wrap gap-3">
-            {PREVIEW ? <Button asChild size="lg"><Link href="/example">See a whole review <ArrowRight size={16} /></Link></Button> : <>
-            <Button asChild size="lg"><Link href={user ? "/essays/new" : "/register"}>Review my essay <ArrowRight size={16} /></Link></Button>
+            {PREVIEW ? <Button asChild size="lg"><Link href="/example">See a whole review <ArrowRight size={21} /></Link></Button> : <>
+            <Button asChild size="lg"><Link href={user ? "/essays/new" : "/register"}>Review my essay <ArrowRight size={21} /></Link></Button>
             <Button asChild size="lg" variant="outline"><Link href="/example">See a whole review</Link></Button></>}
           </motion.div>
           {PREVIEW ? <p className="mt-7 max-w-xl rounded-2xl border border-rule/70 bg-card/60 px-4 py-3 text-sm text-ink-2">This is a static preview of the interface. MARGIN runs reviews on an open-weight model on its own hardware, so nothing on this page sends your writing anywhere, and sign-up isn&rsquo;t open here yet.</p> :
@@ -155,7 +155,7 @@ export function Landing({ demo }: { demo: Demo }) {
           ].map(([I, t, d, c]: any, i) => (
             <Reveal key={t} delay={i * 0.08}>
               <div className="lift group h-full rounded-3xl border border-rule/70 bg-card/70 p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110" style={{ background: c + "22", color: c }}><I size={20} strokeWidth={2} /></span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110" style={{ background: c + "22", color: c }}><I size={25} strokeWidth={2} /></span>
                 <h3 className="mt-5 font-display text-xl font-bold">{t}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-2">{d}</p>
               </div>

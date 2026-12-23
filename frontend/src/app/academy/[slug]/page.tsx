@@ -21,7 +21,7 @@ export default function Module() {
   if (!m) return <AppShell><Spinner /></AppShell>;
   return (
     <AppShell>
-      <Link href="/academy" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={14} /> Writing Academy</Link>
+      <Link href="/academy" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={19} /> Writing Academy</Link>
       <article className="mx-auto max-w-3xl">
         <p className="text-xs font-semibold text-margin">{m.track}</p>
         <h1 className="mt-2 font-display text-5xl tracking-tight">{m.title}</h1>
@@ -43,7 +43,7 @@ export default function Module() {
                 <div className="mt-3 space-y-2">{q.options.map((o: string, oi: number) => {
                   const r = result?.results[qi];
                   return (<button key={oi} onClick={() => { const a = [...answers]; a[qi] = oi; setAnswers(a); setResult(null); }}
-                    aria-pressed={answers[qi] === oi} className="focus-ring block min-h-11 w-full rounded-lg px-2 py-2 text-left text-[15px] leading-relaxed">
+                    aria-pressed={answers[qi] === oi} className="focus-ring block min-h-11 w-full rounded-lg px-2 py-2 text-left text-base leading-relaxed">
                       <span className={cn("pick", r && oi === r.answer && "on [--pen:var(--color-sage)]", r && answers[qi] === oi && !r.correct && "[--pen:var(--color-margin)]")}>{o}</span></button>);
                 })}</div>
                 {result?.results[qi]?.explanation && <p className="mt-2 text-sm text-ink-2">{result.results[qi].explanation}</p>}
@@ -55,8 +55,8 @@ export default function Module() {
           {m.reading?.length ? <ul className="mt-3 list-disc pl-5">{m.reading.map((r: any, i: number) => <li key={i}>{typeof r === "string" ? r : `${r.title}${r.author ? ` — ${r.author}` : ""}`}</li>)}</ul> : <p className="mt-2 text-sm text-ink-3">Curated reading will appear here as verified sources are added to the knowledge base.</p>}
         </section>
         <div className="mt-12 flex flex-wrap gap-3 border-t border-rule pt-6">
-          <Button variant={m.completed ? "outline" : "primary"} onClick={async () => { await api(`/academy/${slug}/complete?done=${!m.completed}`, { method: "POST" }); reload(); }}><Check size={15} /> {m.completed ? "Completed — mark incomplete" : "Mark complete"}</Button>
-          <Button variant="ghost" onClick={async () => { await api("/saved", { method: "POST", json: { kind: "module", ref_id: m.id } }); setSaved(true); }}><Bookmark size={15} /> {saved ? "Saved" : "Save"}</Button>
+          <Button variant={m.completed ? "outline" : "primary"} onClick={async () => { await api(`/academy/${slug}/complete?done=${!m.completed}`, { method: "POST" }); reload(); }}><Check size={20} /> {m.completed ? "Completed — mark incomplete" : "Mark complete"}</Button>
+          <Button variant="ghost" onClick={async () => { await api("/saved", { method: "POST", json: { kind: "module", ref_id: m.id } }); setSaved(true); }}><Bookmark size={20} /> {saved ? "Saved" : "Save"}</Button>
         </div>
       </article>
     </AppShell>

@@ -67,8 +67,8 @@ function NewEssay() {
         <div className="space-y-4">
           <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h2 className="font-display text-xl font-bold">Your draft</h2>
-            <label className="focus-ring -mr-2 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-2 text-[15px] font-semibold text-hi transition hover:bg-hi-soft">
-              <FileUp size={17} /> Open a file
+            <label className="focus-ring -mr-2 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-2 text-base font-semibold text-hi transition hover:bg-hi-soft">
+              <FileUp size={22} /> Open a file
               <input type="file" accept=".docx,.txt,.md,.pdf" className="sr-only" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
             </label>
           </div>
@@ -89,7 +89,7 @@ function NewEssay() {
             {type === "supplemental" && <Field label="What you checked about the college" hint="Facts from its own pages, with links. MARGIN takes these as true and asks you to check every other claim about the college."><Textarea rows={4} value={f.research_notes} onChange={set("research_notes")} /></Field>}
           </div>
         </Fold>
-        <Button type="submit" size="lg" className="h-14 w-full text-[17px]" disabled={busy}>{busy ? "Opening…" : "Open in workspace"}</Button>
+        <Button type="submit" size="lg" className="h-14 w-full text-lg" disabled={busy}>{busy ? "Opening…" : "Open in workspace"}</Button>
       </form>
     </AppShell>
   );

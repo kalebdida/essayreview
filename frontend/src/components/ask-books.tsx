@@ -49,7 +49,7 @@ function OnShelf({ b, i, of, chosen, out, dim, searching, onClick }: { b: Book; 
 function At({ p, hot }: { p: Place; hot?: boolean }) {
   const chapter = p.section.split("›").pop()!.trim();  // "ANALYSIS" on every page of a book doesn't help to find one
   return (
-    <span className="block min-w-0 text-[13px] leading-snug">
+    <span className="block min-w-0 text-sm leading-snug">
       <span className="font-semibold" style={{ background: INKS[p.source_id % INKS.length], color: DARK, boxDecorationBreak: "clone", padding: "1px 6px", borderRadius: 3, outline: hot ? "2px solid #f4f0e6" : undefined }}>
         {[p.author || short(p.title), page(p)].filter(Boolean).join(", ")}</span>
       {chapter.includes(" ") && <span className="mt-1 line-clamp-2 text-ink-3">{chapter}</span>}
@@ -63,13 +63,13 @@ function Said({ a, onPoint }: { a: Answer; onPoint: (ids: number[] | null) => vo
   return (
     <motion.div key={a.question} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-testid="answer">
       <h2 className="font-display text-2xl font-bold leading-tight tracking-[-.01em] md:text-[2rem]">{a.question}</h2>
-      {CARE.test(a.question) && <p className="mt-3 max-w-2xl border-l-2 border-sage pl-4 text-[15px] leading-relaxed text-ink">If this is about how you feel right now, you don’t have to be alone with it. Talk to someone you trust, or find a free helpline for your country at <a className="focus-ring rounded font-semibold text-sage underline" href="https://findahelpline.com" target="_blank" rel="noreferrer">findahelpline.com</a>.</p>}
-      {LEAD[a.found] && <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-2">{LEAD[a.found]}</p>}
+      {CARE.test(a.question) && <p className="mt-3 max-w-2xl border-l-2 border-sage pl-4 text-base leading-relaxed text-ink">If this is about how you feel right now, you don’t have to be alone with it. Talk to someone you trust, or find a free helpline for your country at <a className="focus-ring rounded font-semibold text-sage underline" href="https://findahelpline.com" target="_blank" rel="noreferrer">findahelpline.com</a>.</p>}
+      {LEAD[a.found] && <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-2">{LEAD[a.found]}</p>}
       <ol className="mt-5">{a.points.map((p, n) => (
         <motion.li key={n} initial={{ opacity: 0, x: 26 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + n * 0.28, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} onPointerMove={() => on !== n && point(n)} onPointerLeave={() => point(-1)}
           className="relative grid gap-x-7 gap-y-3 py-4 md:grid-cols-[13.5rem_1fr]">
           <motion.span aria-hidden className="absolute bottom-0 top-0 hidden w-px origin-top bg-margin/60 md:block" style={{ left: "14.4rem" }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.15 + n * 0.28, duration: 0.5 }} />
-          <p className="font-serif text-[17.5px] leading-[1.7] text-ink md:order-2 md:pl-4">{p.text}</p>
+          <p className="font-serif text-lg leading-[1.7] text-ink md:order-2 md:pl-4">{p.text}</p>
           <div className="flex flex-wrap gap-x-5 gap-y-2 md:order-1 md:block md:space-y-3 md:pt-1 md:text-right">{p.from.map((id) => <At key={id} p={at.get(id)!} hot={on === n} />)}</div>
         </motion.li>))}</ol>
       {more.length > 0 && (
@@ -109,22 +109,22 @@ export function AskBooks({ books, only, setOnly }: { books: Book[] | null; only:
   const picked = (books || []).filter((b) => only.includes(b.id));
   return (
     <section aria-label="Ask the books" className="mb-14">
-      <div ref={shelf} className="relative -mx-4 scroll-mt-16 overflow-x-auto px-4 pt-6 text-[10px] md:mx-0 md:px-0 md:text-[13.5px]">
+      <div ref={shelf} className="relative -mx-4 scroll-mt-16 overflow-x-auto px-4 pt-6 text-xs md:mx-0 md:px-0 md:text-sm">
         <div className="flex min-h-[21.6em] min-w-max items-end gap-[.6em] border-b-[10px] border-rule px-3">
           {(books || []).map((b, i) => <OnShelf key={b.id} b={b} i={i} of={books!.length} searching={!!busy && (!only.length || only.includes(b.id))} chosen={only.includes(b.id)} out={cited.includes(b.id)} dim={cited.length > 0 && !cited.includes(b.id)}
             onClick={() => setOnly((o) => (o.includes(b.id) ? o.filter((x) => x !== b.id) : [...o, b.id]))} />)}
         </div>
       </div>
-      <p className="mt-3 min-h-6 text-sm text-ink-3">{picked.length ? <>Only asking {picked.map((b) => short(b.title)).join(" and ")}. <button onClick={() => setOnly([])} className="focus-ring rounded font-semibold text-hi hover:underline"><X size={13} className="mb-0.5 inline" /> Ask all of them</button></> : "Tap a book to ask only that one."}</p>
+      <p className="mt-3 min-h-6 text-sm text-ink-3">{picked.length ? <>Only asking {picked.map((b) => short(b.title)).join(" and ")}. <button onClick={() => setOnly([])} className="focus-ring rounded font-semibold text-hi hover:underline"><X size={18} className="mb-0.5 inline" /> Ask all of them</button></> : "Tap a book to ask only that one."}</p>
       <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="mt-4 flex flex-wrap items-end gap-3">
         <label className="min-w-0 flex-1 basis-72"><span className="sr-only">Your question about writing</span>
           <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="Ask anything about writing your essay" enterKeyHint="send" autoComplete="off"
             className="focus-ring w-full rounded-t-md border-b-2 border-rule bg-transparent px-1 py-2 font-display text-xl font-semibold text-ink outline-none transition-colors placeholder:font-medium placeholder:text-ink-3 focus:border-hi md:text-2xl" /></label>
-        <Button type="submit" size="lg" disabled={!!busy || q.trim().length < 3}>{busy ? "Looking…" : "Ask"} {!busy && <ArrowRight size={16} />}</Button>
+        <Button type="submit" size="lg" disabled={!!busy || q.trim().length < 3}>{busy ? "Looking…" : "Ask"} {!busy && <ArrowRight size={21} />}</Button>
       </form>
       {ai?.hosted && !answers.length && <p className="mt-2 text-xs text-ink-3">“Ask” sends your question to {ai.by}. MARGIN doesn’t keep it.</p>}
       {!answers.length && !busy && <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2.5">{TRY.map((t, i) => (
-        <motion.li key={t} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.06 }}><button onClick={() => ask(t)} className="focus-ring hl-pick rounded text-left font-serif text-[15.5px] text-ink-2 hover:text-ink">{t}</button></motion.li>))}</ul>}
+        <motion.li key={t} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.06 }}><button onClick={() => ask(t)} className="focus-ring hl-pick rounded text-left font-serif text-base text-ink-2 hover:text-ink">{t}</button></motion.li>))}</ul>}
       <div {...stay} className="mt-8 outline-none">
         <ErrorNote error={err} />
         <AnimatePresence mode="wait">{busy ? (

@@ -9,6 +9,7 @@ import { cn } from "@/lib/api";
 import { useCalm } from "@/lib/calm";
 import { essay, inside, travelled, up } from "@/lib/ways";
 import { Sheet } from "./sheet";
+import { Alive } from "./alive";
 import { missing } from "./three/missing";
 import { type User, useAuth, useRequireAuth } from "./auth";
 import { Button, Spinner } from "./ui";
@@ -19,7 +20,8 @@ const PREVIEW = process.env.NEXT_PUBLIC_PREVIEW === "1";
 /** The ink behind every page. There is one, and it flows on while the pages change. */
 export function Backdrop() {
   const path = usePathname();
-  return <InkField intensity={/^\/(welcome|join)?$/.test(path) ? 1.3 : 1} />;
+  const tint = path.startsWith("/admin") ? "#ff6fae" : NAV.find((n) => path.startsWith(n.href))?.color ?? (path.startsWith("/reviews") ? "#ff6fae" : "#ffe14d");
+  return <><Alive /><InkField intensity={/^\/(welcome|join)?$/.test(path) ? 1.35 : 1} tint={tint} /></>;
 }
 
 export function Logo({ className }: { className?: string }) {
@@ -30,7 +32,7 @@ export function Logo({ className }: { className?: string }) {
         <span className="relative z-10">margin</span>
         <span className="absolute -inset-x-1 bottom-[.12em] z-0 h-[.42em] origin-left rounded-sm bg-hi/90 transition-transform duration-500 group-hover:scale-x-[1.12]" />
       </span>{" "}
-      <span className="rounded-md border border-hi/50 px-1.5 py-px text-[10px] font-bold tracking-normal text-hi">AI</span>
+      <span className="rounded-md border border-hi/50 px-1.5 py-px text-xs font-bold tracking-normal text-hi">AI</span>
     </Link>
   );
 }
@@ -77,7 +79,7 @@ function NavPill({ item, on }: { item: (typeof NAV)[number]; on: boolean }) {
       {on && <motion.span layoutId="nav-top" className="absolute inset-0 rounded-full border" transition={{ type: "spring", stiffness: 420, damping: 34 }}
         style={{ background: `${item.color}22`, borderColor: `${item.color}66`}} />}
       <span className="relative flex items-center gap-2">
-        <I size={15} strokeWidth={2.2} className="transition-transform group-hover:-rotate-6 group-hover:scale-110" style={{ color: on ? item.color : undefined }} />
+        <I size={20} strokeWidth={2.2} className="transition-transform group-hover:-rotate-6 group-hover:scale-110" style={{ color: on ? item.color : undefined }} />
         {item.label}
       </span>
     </Link>
@@ -105,8 +107,8 @@ function AdminMenu({ path }: { path: string }) {
       <button onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu"
         className={cn("focus-ring group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors", on ? "text-ink" : "text-ink-2 hover:text-ink")}>
         {on && <motion.span layoutId="nav-top" className="absolute inset-0 rounded-full border border-margin/60 bg-margin/15" />}
-        <span className="relative flex items-center gap-2"><Shield size={14} className="text-margin" /> Admin
-          <motion.span animate={{ rotate: open ? 180 : 0 }}><ChevronDown size={14} /></motion.span></span>
+        <span className="relative flex items-center gap-2"><Shield size={19} className="text-margin" /> Admin
+          <motion.span animate={{ rotate: open ? 180 : 0 }}><ChevronDown size={19} /></motion.span></span>
       </button>
       <AnimatePresence>
         {open && (
@@ -117,7 +119,7 @@ function AdminMenu({ path }: { path: string }) {
               return (
                 <motion.div key={href} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
                   <Link href={href} role="menuitem" onClick={() => setOpen(false)}
-                    className={cn("group flex items-center gap-2.5 rounded-2xl px-3 py-2 text-[13px] transition", act ? "bg-margin/15 font-semibold text-ink" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
+                    className={cn("group flex items-center gap-2.5 rounded-2xl px-3 py-2 text-sm transition", act ? "bg-margin/15 font-semibold text-ink" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
                     {label}
                   </Link>
                 </motion.div>);
@@ -153,14 +155,14 @@ function UserMenu({ user, logout }: { user: any; logout: () => void }) {
                   <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.012, type: "spring", stiffness: 500, damping: 20 }}
                     className="h-3 w-1.5 rounded-sm" style={{ background: i < used ? "#ffe14d" : "#2c3672" }} />))}
               </div>
-              <p className="mt-2 text-[11px] text-ink-3">Free beta. Each bar is one review.</p>
+              <p className="mt-2 text-xs text-ink-3">Free beta. Each bar is one review.</p>
             </div>
             {user.role === "admin" && <Link href="/invite" onClick={() => setOpen(false)} role="menuitem" className="group mt-3 flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm font-semibold text-hi transition hover:bg-paper-2">
-              <UserPlus size={15} /> Invite testers</Link>}
+              <UserPlus size={20} /> Invite testers</Link>}
             <Link href="/settings" onClick={() => setOpen(false)} role="menuitem" className={cn("group flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm text-ink-2 transition hover:bg-paper-2 hover:text-ink", user.role !== "admin" && "mt-3")}>
-              <Settings size={15} className="transition-transform group-hover:rotate-45" /> Settings</Link>
+              <Settings size={20} className="transition-transform group-hover:rotate-45" /> Settings</Link>
             <button onClick={logout} role="menuitem" className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-sm text-ink-2 transition hover:bg-margin-soft hover:text-margin">
-              <LogOut size={15} /> Sign out</button>
+              <LogOut size={20} /> Sign out</button>
           </motion.div>)}
       </AnimatePresence>
     </div>
@@ -213,7 +215,7 @@ export function Frame() {
     {on && <Bar>
       <div className="flex h-11 items-center lg:hidden"><AnimatePresence mode="popLayout" initial={false}>
         <motion.div key={back?.href ?? "logo"} initial={{ opacity: 0, x: back ? 22 : -22 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: back ? -22 : 22 }} transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}>
-          {back ? <Link href={back.href} transitionTypes={["back"]} className="focus-ring flex h-11 items-center gap-2 rounded-full pr-4 font-display text-lg font-bold"><ArrowLeft size={20} /> {back.label}</Link> : <Logo className="pl-1" />}
+          {back ? <Link href={back.href} transitionTypes={["back"]} className="focus-ring flex h-11 items-center gap-2 rounded-full pr-4 font-display text-lg font-bold"><ArrowLeft size={25} /> {back.label}</Link> : <Logo className="pl-1" />}
         </motion.div></AnimatePresence></div>
       <Logo className="max-lg:!hidden" />
       <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/65 p-1 lg:flex" aria-label="Main">
@@ -226,12 +228,12 @@ export function Frame() {
   </>);
 }
 
-export const TAB = "focus-ring relative flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[11.5px] font-bold";
+export const TAB = "focus-ring relative flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold";
 /** One place in the bar at the bottom of a phone. The highlighter slides over the name of the page that is open. */
 export function TabFace({ icon: I, label, on, bar, count }: { icon: typeof Menu; label: string; on: boolean; bar: string; count?: number }) {
   return (<>
-    <motion.span animate={on ? { y: [0, -5, 0], rotate: [0, -9, 0] } : { y: 0, rotate: 0 }} transition={{ duration: 0.38, ease: "easeOut" }} className={cn("relative transition-colors", on ? "text-hi" : "text-ink-3")}><I size={21} strokeWidth={on ? 2.4 : 2} />
-      <AnimatePresence>{!!count && <motion.span key={count} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} className="absolute -right-3 -top-1.5 min-w-[17px] rounded-[5px] bg-margin px-1 text-center text-[10.5px] font-extrabold leading-[16px] text-paper">{count}</motion.span>}</AnimatePresence></motion.span>
+    <motion.span animate={on ? { y: [0, -5, 0], rotate: [0, -9, 0] } : { y: 0, rotate: 0 }} transition={{ duration: 0.38, ease: "easeOut" }} className={cn("relative transition-colors", on ? "text-hi" : "text-ink-3")}><I size={25} strokeWidth={on ? 2.4 : 2} />
+      <AnimatePresence>{!!count && <motion.span key={count} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} className="absolute -right-3 -top-1.5 min-w-[17px] rounded-[5px] bg-margin px-1 text-center text-xs font-extrabold leading-[16px] text-paper">{count}</motion.span>}</AnimatePresence></motion.span>
     <span className={cn("relative px-1.5 leading-[1.35] transition-colors duration-200", on ? "text-paper" : "text-ink-2")}>
       {on && <motion.span layoutId={bar} className="absolute inset-0 -rotate-1 rounded-[4px] bg-hi" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}<span className="relative">{label}</span></span>
   </>);
@@ -243,13 +245,13 @@ function TabBar({ user, logout, path }: { user: User; logout: () => void; path: 
   const at = path.startsWith("/reviews") ? "/essays" : path, on = (href: string) => at.startsWith(href) && at !== "/essays/new";
   const tab = (n: (typeof NAV)[number], label = n.label) => <Link key={n.href} href={n.href} aria-current={on(n.href) ? "page" : undefined} className={TAB}><TabFace icon={n.icon} label={label} on={on(n.href)} bar="tab-marker" /></Link>;
   const rest = !NAV.some((n) => n.href !== "/projects" && n.href !== "/academy" && on(n.href)) && at !== "/essays/new";
-  const row = "focus-ring flex min-h-[54px] items-center gap-4 rounded-2xl px-3 text-[17px] font-semibold";
+  const row = "focus-ring flex min-h-[54px] items-center gap-4 rounded-2xl px-3 text-lg font-semibold";
   return (<>
     <motion.nav aria-label="Main" className={cn(BOTTOM, "lg:hidden")} initial={{ y: 90 }} animate={{ y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 36, delay: 0.1 }}>
       <div className="mx-auto flex h-[66px] max-w-lg items-stretch px-1.5 py-1">
         {tab(NAV[0], "Desk")}{tab(NAV[1])}
         <Link href="/essays/new" aria-label="New essay" aria-current={path === "/essays/new" ? "page" : undefined} className="focus-ring group relative mx-1 flex w-[62px] shrink-0 items-center justify-center rounded-2xl">
-          <motion.span whileTap={{ rotate: -16, scale: 0.9 }} animate={path === "/essays/new" ? { rotate: -6, y: -2 } : { rotate: 0, y: -8 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="flex h-[54px] w-[54px] items-center justify-center rounded-[1.1rem] bg-hi text-paper"><PenLine size={24} strokeWidth={2.3} /></motion.span></Link>
+          <motion.span whileTap={{ rotate: -16, scale: 0.9 }} animate={path === "/essays/new" ? { rotate: -6, y: -2 } : { rotate: 0, y: -8 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="flex h-[54px] w-[54px] items-center justify-center rounded-[1.1rem] bg-hi text-paper"><PenLine size={28} strokeWidth={2.3} /></motion.span></Link>
         {tab(NAV[4])}
         <button type="button" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)} className={TAB}><TabFace icon={Menu} label="More" on={rest} bar="tab-marker" /></button>
       </div>
@@ -257,14 +259,14 @@ function TabBar({ user, logout, path }: { user: User; logout: () => void; path: 
     <Sheet open={more} close={close} label="More">
       <div className="overflow-y-auto overscroll-contain px-4 pb-5">
         <div className="flex items-center justify-between gap-4 px-3 pb-3 pt-1"><p className="min-w-0"><span className="block truncate font-display text-xl font-bold">{user.name || user.email}</span><span className="block truncate text-sm text-ink-3">{user.name ? user.email : ""}</span></p>
-          <p className="shrink-0 text-right text-[13px] leading-snug text-ink-3"><span className="font-display text-xl font-bold text-ink">{user.usage.remaining}</span><br />reviews left</p></div>
+          <p className="shrink-0 text-right text-sm leading-snug text-ink-3"><span className="font-display text-xl font-bold text-ink">{user.usage.remaining}</span><br />reviews left</p></div>
         <nav aria-label="More" className="stagger grid">
           {[...(user.role === "admin" ? [INVITE] : []), NAV[2], NAV[3], SETTINGS].map((n) => (
-            <Link key={n.href} href={n.href} onClick={close} aria-current={on(n.href) ? "page" : undefined} className={row}><n.icon size={22} style={{ color: n.color }} /><span className={cn("pick", on(n.href) && "on")}>{n.label}</span></Link>))}
+            <Link key={n.href} href={n.href} onClick={close} aria-current={on(n.href) ? "page" : undefined} className={row}><n.icon size={26} style={{ color: n.color }} /><span className={cn("pick", on(n.href) && "on")}>{n.label}</span></Link>))}
         </nav>
-        {user.role === "admin" && <details className="group mt-1 rounded-2xl"><summary className={cn(row, "cursor-pointer list-none text-ink-2")}><Shield size={22} className="text-margin" /> Owner&rsquo;s pages <ChevronDown size={18} className="ml-auto transition-transform group-open:rotate-180" /></summary>
-          <div className="grid grid-cols-2 gap-x-2 pb-2 pl-[3.1rem]">{ADMIN_NAV.map(([href, label]) => <Link key={href} href={href} onClick={close} className={cn("py-2.5 text-[15px]", path === href ? "font-semibold text-hi" : "text-ink-2")}>{label}</Link>)}</div></details>}
-        <button type="button" onClick={logout} className={cn(row, "w-full text-ink-2")}><LogOut size={22} className="text-ink-3" /> Sign out</button>
+        {user.role === "admin" && <details className="group mt-1 rounded-2xl"><summary className={cn(row, "cursor-pointer list-none text-ink-2")}><Shield size={26} className="text-margin" /> Owner&rsquo;s pages <ChevronDown size={23} className="ml-auto transition-transform group-open:rotate-180" /></summary>
+          <div className="grid grid-cols-2 gap-x-2 pb-2 pl-[3.1rem]">{ADMIN_NAV.map(([href, label]) => <Link key={href} href={href} onClick={close} className={cn("py-2.5 text-base", path === href ? "font-semibold text-hi" : "text-ink-2")}>{label}</Link>)}</div></details>}
+        <button type="button" onClick={logout} className={cn(row, "w-full text-ink-2")}><LogOut size={26} className="text-ink-3" /> Sign out</button>
       </div>
     </Sheet>
   </>);

@@ -22,7 +22,7 @@ export default function Dataset() {
   return (
     <AppShell admin wide>
       <div className="mx-auto max-w-7xl">
-        <PageHeader title="Annotation dataset" actions={<><Button variant="outline" onClick={async () => { const r = await api("/admin/dataset/split", { method: "POST" }); notice("action", { good: true, text: Object.entries(r).map(([k, v]) => `${k}: ${v}`).join(", ") }); reload(); }}>Assign splits</Button><Button variant="outline" onClick={exportAll}><Download size={14} /> Export</Button></>}>
+        <PageHeader title="Annotation dataset" actions={<><Button variant="outline" onClick={async () => { const r = await api("/admin/dataset/split", { method: "POST" }); notice("action", { good: true, text: Object.entries(r).map(([k, v]) => `${k}: ${v}`).join(", ") }); reload(); }}>Assign splits</Button><Button variant="outline" onClick={exportAll}><Download size={19} /> Export</Button></>}>
           Curate fictional or permissioned essays and record human judgments. Multiple reviewers per item are supported and disagreements are surfaced — subjective labels are not treated as ground truth. Student essays are never added automatically.
         </PageHeader>
         <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
@@ -41,7 +41,7 @@ export default function Dataset() {
           </div>
           {item && (
             <Card className="space-y-4 p-6">
-              <p className="whitespace-pre-wrap font-serif text-[15px] leading-relaxed">{item.text}</p>
+              <p className="whitespace-pre-wrap font-serif text-base leading-relaxed">{item.text}</p>
               <p className="text-xs font-semibold text-ink-3">Your labels (1–5)</p>
               <div className="grid grid-cols-2 gap-3">{LABELS.map((l) => <Field key={l} label={l.replace(/_/g, " ")}><Select value={labels[l] ?? ""} onChange={(e) => setLabels({ ...labels, [l]: e.target.value ? Number(e.target.value) : undefined })}><option value="">—</option>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</Select></Field>)}</div>
               <Field label="Identified weaknesses / reasoning"><Textarea rows={3} value={reasoning} onChange={(e) => setReasoning(e.target.value)} /></Field>

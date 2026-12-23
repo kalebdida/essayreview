@@ -19,7 +19,7 @@ export default function Academy() {
           <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{mods.map((m, i) => (
             <Link key={m.slug} href={`/academy/${m.slug}`} className="group relative rounded-2xl border border-rule bg-card p-5 transition lift">
               <span className="font-display text-sm text-ink-3">{String(i + 1).padStart(2, "0")}</span>
-              {m.completed && <CheckCircle2 size={18} className="absolute right-4 top-4 text-sage" />}
+              {m.completed && <CheckCircle2 size={23} className="absolute right-4 top-4 text-sage" />}
               <h3 className="mt-1 font-display text-lg leading-snug group-hover:text-margin">{m.title}</h3>
               <p className="mt-1 text-sm text-ink-2">{m.summary}</p>
             </Link>))}</div>

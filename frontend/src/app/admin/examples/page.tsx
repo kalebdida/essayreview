@@ -1,69 +1,90 @@
 "use client";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import * as React from "react";
 import { AnnotatedText } from "@/components/annotated-text";
 import { useFetch } from "@/components/auth";
-import { AppShell } from "@/components/shell";
+import { Browse, Find, Groups } from "@/components/browse";
 import { Select } from "@/components/pick";
-import { Badge, Button, Card, ErrorNote, Field, Input, PageHeader, Textarea } from "@/components/ui";
-import { api, CATEGORY_LABELS, cn } from "@/lib/api";
 import { sure } from "@/components/questions";
+import { AppShell } from "@/components/shell";
+import { Button, ErrorNote, Field, Input, PageHeader, Spinner, Textarea } from "@/components/ui";
+import { api, CATEGORY_LABELS } from "@/lib/api";
 
 const empty = { title: "", text: "", category: "personal_statement", prompt: "", word_limit: null, institution: "", verification: "unverified", source: "", permission: "user_created", strengths: "", weaknesses: "", characteristics: "", principle_ids: [], published: false };
+const MAY_SHOW: Record<string, string> = { user_created: "Written for MARGIN", permission_granted: "Its author allows it", public_domain: "Free for everyone", open_license: "Open license" };
 
-export default function Examples() {
-  const { data, reload } = useFetch<any[]>("/examples");
-  const [edit, setEdit] = React.useState<any>(null);
-  const [err, setErr] = React.useState<string | null>(null);
-  const [sel, setSel] = React.useState(""); const [note, setNote] = React.useState(""); const [kind, setKind] = React.useState("effective");
-  const open = async (id: number) => setEdit(await api(`/examples/${id}`));
+/** One essay with the notes on it. A passage that is selected can get a note. */
+function Read({ e, onEdit, onChange }: { e: any; onEdit: () => void; onChange: (e: any) => void }) {
+  const [sel, setSel] = React.useState(""), [note, setNote] = React.useState(""), [kind, setKind] = React.useState("effective"), [err, setErr] = React.useState<string | null>(null);
+  const add = async () => { setErr(null); try { onChange(await api(`/examples/${e.id}/annotations`, { method: "POST", json: { quote: sel, note, kind } })); setSel(""); setNote(""); } catch (x: any) { setErr(x.message); } };
+  const words = e.text.split(/\s+/).length;
+  return (
+    <article>
+      <p className="text-sm text-ink-3">{CATEGORY_LABELS[e.category] || "Essay"}, {words} words. {e.published ? "Students can read it." : e.permission === "private_study" ? "Only you and MARGIN can read it." : "Not shown to students."}</p>
+      <h2 className="mt-1 font-display text-3xl font-bold leading-tight">{e.title}</h2>
+      {e.prompt && <p className="mt-3 text-base leading-relaxed text-ink-2">{e.prompt}</p>}
+      <div className="mt-5 text-lg" onMouseUp={() => setSel(window.getSelection()?.toString().trim() || "")}><AnnotatedText text={e.text} annotations={e.annotations || []} /></div>
+      {sel ? (
+        <div className="sticky bottom-0 mt-4 animate-rise space-y-3 rounded-2xl bg-paper-2 p-5">
+          <p className="line-clamp-2 font-serif text-lg italic">“{sel}”</p>
+          <div className="grid gap-3 sm:grid-cols-[12rem_1fr]"><Select aria-label="Kind of note" className="!h-13" value={kind} onChange={(x) => setKind(x.target.value)}><option value="effective">This works</option><option value="ineffective">This doesn&rsquo;t</option><option value="neutral">A note</option></Select>
+            <Input placeholder="Why?" value={note} onChange={(x) => setNote(x.target.value)} /></div>
+          <Button size="sm" onClick={add}>Add the note</Button><ErrorNote error={err} />
+        </div>) : <p className="mt-4 text-sm text-ink-3">Mark a passage with the mouse to write a note on it.</p>}
+      {e.annotations?.length > 0 && <ul className="mt-6">{e.annotations.map((a: any) => (
+        <li key={a.id} className="flex items-start justify-between gap-4 border-t border-rule/60 py-3 text-base"><span><span className={a.kind === "ineffective" ? "font-semibold text-margin" : "font-semibold text-sage"}>{a.kind === "ineffective" ? "Doesn’t work" : a.kind === "effective" ? "Works" : "Note"}</span> <span className="font-serif">“{a.quote.slice(0, 90)}{a.quote.length > 90 ? "…" : ""}”</span> {a.note}</span>
+          <Button size="sm" variant="ghost" onClick={async () => { await api(`/examples/${e.id}/annotations/${a.id}`, { method: "DELETE" }); onChange(await api(`/examples/${e.id}`)); }}>Remove</Button></li>))}</ul>}
+      <div className="mt-7"><Button variant="outline" onClick={onEdit}><Pencil size={20} /> Edit</Button></div>
+    </article>);
+}
+
+function Edit({ start, onDone, onDeleted }: { start: any; onDone: (saved?: any) => void; onDeleted: () => void }) {
+  const [edit, setEdit] = React.useState<any>(start), [err, setErr] = React.useState<string | null>(null);
+  const set = (k: string) => (e: any) => setEdit({ ...edit, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
   const save = async () => {
     setErr(null);
-    try { const r = await api<any>(edit.id ? `/examples/${edit.id}` : "/examples", { method: edit.id ? "PUT" : "POST", json: { ...edit, word_limit: edit.word_limit ? Number(edit.word_limit) : null } }); setEdit(r); reload(); } catch (e: any) { setErr(e.message); }
+    try { onDone(await api<any>(edit.id ? `/examples/${edit.id}` : "/examples", { method: edit.id ? "PUT" : "POST", json: { ...edit, word_limit: edit.word_limit ? Number(edit.word_limit) : null } })); } catch (e: any) { setErr(e.message); }
   };
-  const set = (k: string) => (e: any) => setEdit({ ...edit, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  return (
+    <div className="space-y-5">
+      <Field label="Title"><Input value={edit.title} onChange={set("title")} /></Field>
+      <Field label="Essay"><Textarea rows={12} className="!font-serif !text-lg" value={edit.text} onChange={set("text")} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Kind"><Select value={edit.category} onChange={set("category")}>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+        <Field label="Word limit"><Input type="number" value={edit.word_limit ?? ""} onChange={set("word_limit")} /></Field>
+        <Field label="May it be shown?" hint="Only what may be shown can reach the students."><Select value={edit.permission} onChange={set("permission")}>{edit.permission === "private_study" && <option value="private_study">No, private study only</option>}{Object.entries(MAY_SHOW).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+        <Field label="Checked"><Select value={edit.verification} onChange={set("verification")}>{["unverified", "verified_author", "verified_source", "fictional"].map((p) => <option key={p} value={p}>{p.replace(/_/g, " ")}</option>)}</Select></Field>
+      </div>
+      <Field label="Prompt"><Textarea rows={2} value={edit.prompt} onChange={set("prompt")} /></Field>
+      <Field label="What it does well"><Textarea rows={2} value={edit.strengths} onChange={set("strengths")} /></Field>
+      <Field label="What it could do better"><Textarea rows={2} value={edit.weaknesses} onChange={set("weaknesses")} /></Field>
+      <Field label="How it is built"><Textarea rows={2} value={edit.characteristics} onChange={set("characteristics")} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2"><Field label="College, if it is public"><Input value={edit.institution} onChange={set("institution")} /></Field><Field label="Where it comes from"><Input value={edit.source} onChange={set("source")} /></Field></div>
+      <label className="flex items-center gap-3 text-lg"><input type="checkbox" checked={edit.published} onChange={set("published")} /> Show it to students</label>
+      <ErrorNote error={err} />
+      <div className="flex flex-wrap justify-between gap-3"><div className="flex gap-3"><Button onClick={save}>Save</Button><Button variant="ghost" onClick={() => onDone()}>Cancel</Button></div>
+        {edit.id && <Button variant="danger" onClick={async () => { if (await sure("Delete this essay?", "Delete")) { await api(`/examples/${edit.id}`, { method: "DELETE" }); onDeleted(); } }}>Delete</Button>}</div>
+    </div>);
+}
+
+export default function Examples() {
+  const { data, reload } = useFetch<any[]>("/examples"), [now, setNow] = React.useState<any>(null), [editing, setEditing] = React.useState(false);
+  const [q, setQ] = React.useState(""), late = React.useDeferredValue(q.trim().toLowerCase()), [group, setGroup] = React.useState("");
+  const all = React.useMemo(() => data || [], [data]), seen = all.filter((e) => e.published), own = all.filter((e) => !e.published && e.permission !== "private_study"), study = all.filter((e) => e.permission === "private_study" && !e.published);
+  const at = group || (seen.length ? "seen" : own.length ? "own" : "study"), rows = ({ seen, own, study } as Record<string, any[]>)[at].filter((e) => !late || `${e.title} ${e.excerpt} ${e.prompt} ${e.institution}`.toLowerCase().includes(late));
+  const show = React.useCallback(async (e: any) => { setEditing(false); setNow(e ? await api(`/examples/${e.id}`) : null); }, []);
   return (
     <AppShell admin wide>
-      <div className="mx-auto max-w-7xl">
-        <PageHeader title="Example essays" actions={<Button onClick={() => setEdit({ ...empty })}><Plus size={15} /> New example</Button>}>Add essays only where you have permission. Highlight passages and explain why they work or don&rsquo;t.</PageHeader>
-        <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
-          <div className="space-y-2">{(data || []).map((e) => (
-            <button key={e.id} onClick={() => open(e.id)} className={cn("focus-ring block w-full rounded-xl p-3 text-left text-sm transition-colors", edit?.id === e.id ? "bg-paper-2" : "bg-card hover:bg-paper-2/60")}>
-              <span className="font-medium">{e.title}</span><div className="mt-1 flex gap-1"><Badge tone={e.published ? "green" : "neutral"}>{e.published ? "published" : "draft"}</Badge><Badge>{e.permission.replace(/_/g, " ")}</Badge></div></button>))}</div>
-          {edit && (
-            <div className="grid gap-6 xl:grid-cols-2">
-              <Card className="space-y-3 p-5">
-                <Field label="Title"><Input value={edit.title} onChange={set("title")} /></Field>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Category"><Select value={edit.category} onChange={set("category")}>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-                  <Field label="Word limit"><Input type="number" value={edit.word_limit ?? ""} onChange={set("word_limit")} /></Field>
-                  <Field label="Permission"><Select value={edit.permission} onChange={set("permission")}>{["user_created", "permission_granted", "public_domain", "open_license"].map((p) => <option key={p} value={p}>{p.replace(/_/g, " ")}</option>)}</Select></Field>
-                  <Field label="Verification"><Select value={edit.verification} onChange={set("verification")}>{["unverified", "verified_author", "verified_source", "fictional"].map((p) => <option key={p} value={p}>{p.replace(/_/g, " ")}</option>)}</Select></Field>
-                </div>
-                <Field label="Original prompt"><Textarea rows={2} value={edit.prompt} onChange={set("prompt")} /></Field>
-                <Field label="Institution (only if public and relevant)"><Input value={edit.institution} onChange={set("institution")} /></Field>
-                <Field label="Essay text"><Textarea rows={10} className="font-serif" value={edit.text} onChange={set("text")} /></Field>
-                <Field label="Strengths"><Textarea rows={2} value={edit.strengths} onChange={set("strengths")} /></Field>
-                <Field label="Weaknesses"><Textarea rows={2} value={edit.weaknesses} onChange={set("weaknesses")} /></Field>
-                <Field label="Narrative & structural characteristics"><Textarea rows={2} value={edit.characteristics} onChange={set("characteristics")} /></Field>
-                <Field label="Source / attribution"><Input value={edit.source} onChange={set("source")} /></Field>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.published} onChange={set("published")} /> Published to students</label>
-                <ErrorNote error={err} />
-                <div className="flex justify-between"><Button onClick={save}>Save</Button>{edit.id && <Button variant="danger" onClick={async () => { if (await sure("Delete this essay?", "Delete")) { await api(`/examples/${edit.id}`, { method: "DELETE" }); setEdit(null); reload(); } }}>Delete</Button>}</div>
-              </Card>
-              {edit.id && (
-                <Card className="space-y-4 p-5">
-                  <h3 className="font-display text-xl">Annotations</h3>
-                  <p className="text-xs text-ink-3">Select text in the essay below, then describe why it is effective or ineffective.</p>
-                  <div onMouseUp={() => setSel(window.getSelection()?.toString() || "")} className="max-h-[50vh] overflow-y-auto rounded-xl bg-paper/60 p-4"><AnnotatedText text={edit.text} annotations={edit.annotations || []} /></div>
-                  {sel && <p className="rounded-lg bg-paper-2 p-2 font-serif text-sm italic">“{sel}”</p>}
-                  <Select aria-label="Kind of note" value={kind} onChange={(e) => setKind(e.target.value)}><option value="effective">Effective</option><option value="ineffective">Ineffective</option><option value="neutral">Note</option></Select>
-                  <Textarea rows={2} placeholder="Why?" value={note} onChange={(e) => setNote(e.target.value)} />
-                  <Button size="sm" disabled={!sel} onClick={async () => { try { setEdit(await api(`/examples/${edit.id}/annotations`, { method: "POST", json: { quote: sel, note, kind } })); setSel(""); setNote(""); } catch (e: any) { setErr(e.message); } }}>Add annotation</Button>
-                  <ul className="space-y-2 text-sm">{(edit.annotations || []).map((a: any) => <li key={a.id} className="flex justify-between gap-2 border-t border-rule pt-2"><span><Badge tone={a.kind === "ineffective" ? "red" : "green"}>{a.kind}</Badge> “{a.quote.slice(0, 60)}” — {a.note}</span><button className="text-xs text-margin" onClick={async () => { await api(`/examples/${edit.id}/annotations/${a.id}`, { method: "DELETE" }); open(edit.id); }}>remove</button></li>)}</ul>
-                </Card>)}
-            </div>)}
-        </div>
+      <div className="mx-auto max-w-[1360px]">
+        <PageHeader title="Example essays" actions={<Button onClick={() => { setNow({ ...empty }); setEditing(true); }}><Plus size={22} /> New example</Button>}>The accepted essays you sent taught MARGIN what works. They stay private: students only ever see essays that may be shown.</PageHeader>
+        {!data ? <Spinner /> : (<>
+          <Find value={q} onChange={setQ} placeholder="Search the first lines" className="max-w-2xl" />
+          <Groups label="Which essays" className="mb-6 mt-4" value={at} onChange={(k) => { setGroup(k); show(null); }} groups={[{ key: "seen", label: "Shown to students", count: seen.length }, { key: "own", label: "Not shown yet", count: own.length }, { key: "study", label: "Studied in private", count: study.length }]} />
+          <Browse rows={rows} id={(e) => e.id} open={now ? now.id ?? "new" : null} onOpen={show} name="Essay" turn={`${at} ${late}`} many={7}
+            nothing={late ? "No essay starts like this." : at === "seen" ? "Students see no example essays yet. Add one that may be shown." : "Nothing here yet."}
+            row={(e) => <><span className="line-clamp-2 font-serif text-xl leading-snug">{e.excerpt}</span><span className="mt-1.5 block text-sm text-ink-3">{CATEGORY_LABELS[e.category] || "Essay"}{e.permission === "private_study" ? "" : `, ${e.title}`}</span></>}
+            panel={now && (editing ? <Edit key={now.id ?? "new"} start={now} onDeleted={() => { setNow(null); reload(); }} onDone={(s) => { setEditing(false); if (s) { setNow(s); reload(); } else if (!now.id) setNow(null); }} /> : <Read e={now} onEdit={() => setEditing(true)} onChange={setNow} />)} />
+        </>)}
       </div>
     </AppShell>
   );

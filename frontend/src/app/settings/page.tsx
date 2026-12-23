@@ -20,9 +20,9 @@ function ThisDevice() {
   return (
     <Card className="space-y-6 p-5 md:p-6">
       <h2 className="font-display text-xl">This device</h2>
-      <div><h3 className="mb-2 text-[13px] font-semibold text-ink-2">Animations</h3>
+      <div><h3 className="mb-2 text-sm font-semibold text-ink-2">Animations</h3>
         <Choices<Moves> strip label="Animations" value={moves.choice} onChange={moves.choose} items={[{ value: "auto", label: "Automatic" }, { value: "full", label: "On" }, { value: "calm", label: "Off" }]} />
-        <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{moves.choice === "full" ? "Everything moves, whatever this device asks for." : moves.choice === "calm" ? "Things appear where they belong, without moving." : moves.asked ? "This device asks apps to keep still, so MARGIN does. Choose On to see everything move anyway." : "Everything moves, unless this device asks for less."}</p></div>
+        <p className="mt-2 text-base leading-relaxed text-ink-2">{moves.choice === "full" ? "Everything moves, whatever this device asks for." : moves.choice === "calm" ? "Things appear where they belong, without moving." : moves.asked ? "This device asks apps to keep still, so MARGIN does. Choose On to see everything move anyway." : "Everything moves, unless this device asks for less."}</p></div>
       <Field label="Pictures in 3D" hint={DEPTH[how]}>
         <Select value={choice} onChange={(e) => choose(e.target.value as Depth)}><option value="auto">When the device is fast enough</option><option value="always">Always</option><option value="never">Never</option></Select>
       </Field>
@@ -73,12 +73,12 @@ export default function Settings() {
           <Field label="Email"><Input value={user.email} disabled /></Field>
           <Button onClick={() => save()}>Save</Button>
           {note("you")}
-          <p className="text-[13px] text-ink-3">{user.usage.used} of {user.usage.limit} reviews used in the last 30 days (free beta).</p>
+          <p className="text-sm text-ink-3">{user.usage.used} of {user.usage.limit} reviews used in the last 30 days (free beta).</p>
         </Card>
         <Card className="space-y-4 p-5 md:p-6">
           <h2 className="font-display text-xl">Personal writing profile</h2>
           <p className="text-sm text-ink-2">Built only from your own reviews, only with your consent, visible only to you, and never used to train shared models.</p>
-          <label className="flex cursor-pointer items-center gap-3 text-[15px]"><input type="checkbox" checked={user.profile_consent} onChange={(e) => consent(e.target.checked)} /> Allow MARGIN to build my writing profile</label>
+          <label className="flex cursor-pointer items-center gap-3 text-base"><input type="checkbox" checked={user.profile_consent} onChange={(e) => consent(e.target.checked)} /> Allow MARGIN to build my writing profile</label>
           {user.profile_consent && p && (
             <div className="space-y-3 rounded-xl bg-paper-2/60 p-4 text-sm">
               <p>Based on {p.reviews_analysed} review(s){p.avg_sentence_length ? ` · average sentence length ${p.avg_sentence_length} words` : ""}.</p>
@@ -102,7 +102,7 @@ export default function Settings() {
         <Card className="grid gap-6 p-5 md:p-6 lg:col-span-2 lg:grid-cols-2">
           <div className="space-y-4">
             <h2 className="font-display text-xl">Your data</h2>
-            <Button variant="outline" onClick={() => exportData()}><Download size={15} /> Export everything (JSON)</Button>
+            <Button variant="outline" onClick={() => exportData()}><Download size={20} /> Export everything (JSON)</Button>
             {note("data")}
           </div>
           <div className="border-t border-rule pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-1">

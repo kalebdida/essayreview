@@ -29,7 +29,7 @@ export function Select({ value, onChange, children, className, disabled, "aria-l
     <button ref={button} type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} {...(of && !name ? { "aria-labelledby": `${of.id} ${id}` } : { "aria-label": `${label}: ${now?.label ?? ""}` })}
       onClick={() => setOpen(true)} className={cn(field, "flex h-11 items-center justify-between gap-2 px-3.5 text-left disabled:opacity-45", className)}>
       <span id={id} className="block truncate first-letter:uppercase">{now?.label}</span>
-      <motion.span animate={{ rotate: open ? 180 : 0 }} className="shrink-0 text-ink-3"><ChevronDown size={16} /></motion.span>
+      <motion.span animate={{ rotate: open ? 180 : 0 }} className="shrink-0 text-ink-3"><ChevronDown size={21} /></motion.span>
     </button>
     <Sheet open={open} close={close} label={label} at={button}>
       <List label={label} options={options} chosen={now?.value} choose={(v) => { if (v !== now?.value) onChange({ target: { value: v } }); }} close={close} />
@@ -59,8 +59,8 @@ function List({ label, options, chosen, choose, close }: { label: string; option
       {options.map((o, i) => (
         <motion.li key={o.value} id={`${id}-${i}`} role="option" aria-selected={o.value === chosen} aria-disabled={o.off} data-at={i === at} onClick={() => take(o)} onPointerMove={() => { if (i !== at && big && !o.off) setAt(i); }}
           initial={{ opacity: 0, y: big ? 4 : 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 9) * 0.022, duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
-          className={cn("flex min-h-[52px] cursor-pointer select-none items-center rounded-xl px-3 py-2 text-[17px] leading-snug md:min-h-10 md:text-[15px] md:data-[at=true]:bg-paper-2", o.off && "cursor-default opacity-40")}>
-          <span><span className={cn("pick", o.about && "font-semibold")}>{o.label.charAt(0).toUpperCase() + o.label.slice(1)}</span>{o.about && <span className="mt-1 block text-[14px] leading-snug text-ink-3">{o.about}</span>}</span>
+          className={cn("flex min-h-[52px] cursor-pointer select-none items-center rounded-xl px-3 py-2 text-lg leading-snug md:min-h-10 md:text-base md:data-[at=true]:bg-paper-2", o.off && "cursor-default opacity-40")}>
+          <span><span className={cn("pick", o.about && "font-semibold")}>{o.label.charAt(0).toUpperCase() + o.label.slice(1)}</span>{o.about && <span className="mt-1 block text-sm leading-snug text-ink-3">{o.about}</span>}</span>
         </motion.li>))}
     </ul>
   </>);
@@ -84,11 +84,11 @@ export function Choices<T extends string>({ label, value, onChange, items, strip
         const on = x.value === value;
         return (
           <button key={x.value} type="button" role="radio" aria-checked={on} tabIndex={on || (!items.some((y) => y.value === value) && i === 0) ? 0 : -1} onClick={() => onChange(x.value)}
-            className={cn("focus-ring relative", strip ? cn("min-h-11 rounded-xl px-2 py-2 text-center text-[15px] font-semibold leading-tight transition-colors", on ? "text-paper" : "text-ink-2 hover:text-ink")
+            className={cn("focus-ring relative", strip ? cn("min-h-11 rounded-xl px-2 py-2 text-center text-base font-semibold leading-tight transition-colors", on ? "text-paper" : "text-ink-2 hover:text-ink")
               : "group flex items-center gap-4 border-t border-rule/60 py-4 text-left first:border-t-0")}>
             {strip ? <>{on && <motion.span layoutId={`marker-${id}`} className="absolute inset-0 rounded-xl bg-hi" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}<span className="relative">{x.label}</span></> : <>
               <span className="min-w-0 flex-1"><span className="pick font-display text-[1.2rem] font-bold leading-snug">{x.label}</span>
-                {x.text && <span className={cn("mt-1 block text-[14.5px] leading-relaxed transition-colors", on ? "text-ink" : "text-ink-3 group-hover:text-ink-2")}>{x.text}</span>}</span>
+                {x.text && <span className={cn("mt-1 block text-sm leading-relaxed transition-colors", on ? "text-ink" : "text-ink-3 group-hover:text-ink-2")}>{x.text}</span>}</span>
               <Tick on={on} /></>}
           </button>);
       })}

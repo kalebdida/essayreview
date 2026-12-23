@@ -25,10 +25,10 @@ export default function Invite() {
         <section><ShareLink className="rounded-3xl bg-card p-5 md:p-6" />
           {entry?.invite_required && <p className="mt-4 px-1 leading-relaxed text-ink-2"><span className="font-semibold text-ochre">Each of them needs a code as well,</span> because you asked for one. Make codes, or stop asking, under <Link href="/admin/settings" className="font-semibold text-hi underline-offset-4 hover:underline">Settings &amp; flags</Link>.</p>}
           {flags && <label className="mt-5 flex cursor-pointer items-start gap-4 px-1"><input type="checkbox" checked={!!open} onChange={(e) => change(e.target.checked)} />
-            <span><span className="block font-semibold">New people can join</span><span className="block text-[15px] leading-relaxed text-ink-2">Take the tick away once everyone you want is in. Those who have an account keep it.</span></span></label>}
+            <span><span className="block font-semibold">New people can join</span><span className="block text-base leading-relaxed text-ink-2">Take the tick away once everyone you want is in. Those who have an account keep it.</span></span></label>}
         </section>
         <section className="lg:row-span-2"><h2 className="mb-6 font-display text-2xl font-bold">What they do</h2><Steps />
-          <p className="mt-6 text-[15px] text-ink-2">That is what the link shows them. <Link href="/join" className="font-semibold text-hi underline-offset-4 hover:underline">Open it yourself</Link></p></section>
+          <p className="mt-6 text-base text-ink-2">That is what the link shows them. <Link href="/join" className="font-semibold text-hi underline-offset-4 hover:underline">Open it yourself</Link></p></section>
         <section><h2 className="mb-2 font-display text-2xl font-bold">Who has joined</h2>
           {!people ? <Spinner /> : !people.length ? <p className="leading-relaxed text-ink-2">Nobody yet. Everyone who creates an account shows up here.</p> : (
             <ul>{people.map((p, i) => (

@@ -28,7 +28,7 @@ function DropPanel({ kind, title, children, color, icon: Icon, accept, onFiles }
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
       onDrop={(e) => { e.preventDefault(); setOver(false); onFiles(Array.from(e.dataTransfer.files)); }}
       className="flex flex-col rounded-3xl border-2 border-dashed bg-card/80 p-6 transition-colors md:p-8" style={{ borderColor: over ? color : "#2c3672", background: over ? `${color}1f` : undefined }}>
-      <motion.span animate={{ y: over ? -6 : 0 }} className="flex h-12 w-12 items-center justify-center rounded-2xl" style={{ background: color, color: "#0e1433" }}><Icon size={22} strokeWidth={2.2} /></motion.span>
+      <motion.span animate={{ y: over ? -6 : 0 }} className="flex h-12 w-12 items-center justify-center rounded-2xl" style={{ background: color, color: "#0e1433" }}><Icon size={26} strokeWidth={2.2} /></motion.span>
       <h2 className="mt-5 font-display text-2xl font-bold">{title}</h2>
       <div className="mt-2 flex-1 text-sm leading-relaxed text-ink-2">{children}</div>
       <Button type="button" className="mt-6 self-start" style={{ background: color }} onClick={() => input.current?.click()}>{over ? "Let go to send" : "Choose files"}</Button>
@@ -43,7 +43,7 @@ function Spine({ s, on, onClick, i }: { s: Source; on: boolean; onClick: () => v
   const reduce = useCalm();
   const ink = s.state === "failed" ? "#5b628f" : INKS[s.id % INKS.length];
   const height = 168 + ((s.id * 37) % 5) * 13, width = Math.min(74, 40 + Math.round(Math.sqrt(s.pages || 20)));
-  const label = <span className="absolute inset-0 flex items-center justify-center overflow-hidden px-1 py-3 [writing-mode:vertical-rl]"><span className="line-clamp-2 max-h-full rotate-180 text-center font-display text-[13px] font-bold leading-tight">{s.title}</span></span>;
+  const label = <span className="absolute inset-0 flex items-center justify-center overflow-hidden px-1 py-3 [writing-mode:vertical-rl]"><span className="line-clamp-2 max-h-full rotate-180 text-center font-display text-sm font-bold leading-tight">{s.title}</span></span>;
   return (
     <motion.button layout onClick={onClick} aria-pressed={on} initial={reduce ? false : { y: -60, opacity: 0, rotate: 5 }} animate={{ y: on ? -14 : 0, opacity: 1, rotate: 0 }}
       whileHover={{ y: -14 }} exit={{ y: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 20, delay: reduce ? 0 : Math.min(i, 12) * 0.04 }}
@@ -66,8 +66,8 @@ function SourcePanel({ s, reload, close }: { s: Source; reload: () => void; clos
           <div className="min-w-0"><h3 className="font-display text-xl font-bold">{s.title}</h3>
             <p className="text-sm text-ink-3">{[s.author, s.pages && `${s.pages} pages`, s.filename].filter(Boolean).join(", ")}</p></div>
           <div className="flex gap-2">
-            {(s.state === "failed" || s.state === "done") && <Button size="sm" variant="outline" onClick={() => act(() => api(`/supply/sources/${s.id}/read`, { method: "POST" }))}><RotateCcw size={13} /> {s.state === "failed" ? "Try again" : "Read again"}</Button>}
-            <Button size="sm" variant="danger" onClick={async () => { if (await sure(`Remove “${s.title}”?`, "Remove", "Everything MARGIN learned from it goes with it.")) act(async () => { await api(`/knowledge/sources/${s.id}`, { method: "DELETE" }); close(); }); }}><Trash2 size={13} /> Remove</Button>
+            {(s.state === "failed" || s.state === "done") && <Button size="sm" variant="outline" onClick={() => act(() => api(`/supply/sources/${s.id}/read`, { method: "POST" }))}><RotateCcw size={18} /> {s.state === "failed" ? "Try again" : "Read again"}</Button>}
+            <Button size="sm" variant="danger" onClick={async () => { if (await sure(`Remove “${s.title}”?`, "Remove", "Everything MARGIN learned from it goes with it.")) act(async () => { await api(`/knowledge/sources/${s.id}`, { method: "DELETE" }); close(); }); }}><Trash2 size={18} /> Remove</Button>
           </div>
         </div>
         <p className={cn("mt-3 text-sm", s.state === "failed" ? "text-margin" : "text-ink-2")}>{s.message}</p>
@@ -192,7 +192,7 @@ export default function Supply() {
           <div className="mt-5 flex flex-wrap gap-2">
             {Array.from({ length: data.library_parts }, (_, i) => (
               <a key={i} href={`/api/supply/library?part=${i + 1}`} download className="focus-ring inline-flex items-center gap-2 rounded-full bg-hi px-5 py-2.5 text-sm font-bold text-paper transition hover:-translate-y-0.5">
-                <Download size={15} /> {data.library_parts > 1 ? `Save part ${i + 1} of ${data.library_parts}` : "Save everything"}</a>))}
+                <Download size={20} /> {data.library_parts > 1 ? `Save part ${i + 1} of ${data.library_parts}` : "Save everything"}</a>))}
           </div>
         </motion.section>)}
     </AppShell>

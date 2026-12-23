@@ -44,7 +44,7 @@ export function Examples() {
                 <span className="flex flex-wrap items-center justify-between gap-2">
                   <span className="ml-[.32em] font-display text-xl font-bold tracking-[-.01em] md:text-2xl"><span className="pick">{e.title}</span></span>
                   <span className={cn("rounded-full px-3 py-1 text-xs font-bold", level.tone)}>{level.label}</span></span>
-                <span className="mt-2.5 block font-serif text-[15px] leading-relaxed text-ink-2">{e.r.reviewed_text.slice(0, 118).replace(/\s\S*$/, "")}…</span>
+                <span className="mt-2.5 block font-serif text-base leading-relaxed text-ink-2">{e.r.reviewed_text.slice(0, 118).replace(/\s\S*$/, "")}…</span>
               </button>);
           })}
         </div>
@@ -59,7 +59,7 @@ export function Examples() {
               <h2 className="font-display text-3xl font-extrabold tracking-[-.02em] md:text-4xl">Now a draft of your own.</h2>
               <p className="mt-2 max-w-xl font-serif text-lg leading-relaxed text-paper/80">Paste it and choose what you want to know. The first notes appear within seconds.</p>
             </div>
-            <Button asChild size="lg" variant="dark"><Link href={user ? "/essays/new" : "/register"}>Review my essay <ArrowRight size={16} /></Link></Button>
+            <Button asChild size="lg" variant="dark"><Link href={user ? "/essays/new" : "/register"}>Review my essay <ArrowRight size={21} /></Link></Button>
           </section>)}
       </div>
     </PublicShell>);
