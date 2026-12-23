@@ -16,7 +16,7 @@ const SLIDE = { from: (by: number) => ({ x: by * 64, opacity: 0 }), here: { x: 0
 
 export default function Onboarding() {
   const { user, loading } = useRequireAuth();
-  useTab("Welcome");
+  useTab("Setting up");
   const { refresh } = useAuth();
   const router = useRouter();
   const ai = useAi();
@@ -37,11 +37,11 @@ export default function Onboarding() {
   const title = "font-display text-[2.4rem] font-extrabold leading-[1.05] tracking-[-.03em] outline-none md:text-5xl";
   return (
     <Page><div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col px-5 pt-7 md:px-8">
-      <Logo className="w-fit" />
+      <header><Logo className="w-fit" />
       <div className="mt-8 flex gap-2.5" role="progressbar" aria-label="Setting up" aria-valuemin={1} aria-valuemax={STEPS} aria-valuenow={step + 1} aria-valuetext={`Step ${step + 1} of ${STEPS}`}>
         {Array.from({ length: STEPS }, (_, i) => (
           <span key={i} className="h-2.5 flex-1 -rotate-[.6deg] overflow-hidden rounded-[3px] bg-paper-2"><motion.span className="block h-full origin-left rounded-[3px] bg-hi" initial={{ scaleX: 0 }} animate={{ scaleX: i <= step ? 1 : 0 }} transition={{ duration: 0.45, ease: [0.6, 0, 0.3, 1] }} /></span>))}
-      </div>
+      </div></header>
       <main className="flex-1 overflow-x-clip pb-10 pt-9">
         <AnimatePresence mode="popLayout" initial={false} custom={by} onExitComplete={() => top.current?.focus({ preventScroll: true })}>
           <motion.div key={step} custom={by} variants={SLIDE} initial="from" animate="here" exit="to" transition={{ type: "spring", stiffness: 330, damping: 34, opacity: { duration: 0.2 } }}>

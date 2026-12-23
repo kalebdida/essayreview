@@ -36,7 +36,7 @@ export function Welcome({ invited }: { invited?: boolean }) {
   React.useEffect(() => { if (user && !invited) router.replace("/dashboard"); }, [user, invited, router]);
   return (
     <Page><div className="mx-auto grid min-h-[100dvh] max-w-7xl grid-rows-[auto_1fr] px-6 py-7 md:px-10">
-      <Logo className="w-fit" />
+      <header><Logo className="w-fit" /></header>
       <div className="grid items-center gap-x-16 lg:grid-cols-[1fr_1fr] lg:pt-8">
         <div className={`relative -mx-6 min-h-[150px] lg:order-2 ${invited ? "h-[20dvh] lg:h-[62dvh]" : "h-[31dvh] lg:h-[68dvh]"}`} aria-hidden><HeroScene /></div>
         <main className="mx-auto w-full max-w-md self-end pb-2 lg:mx-0 lg:max-w-xl lg:self-center">
