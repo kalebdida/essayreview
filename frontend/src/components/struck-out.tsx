@@ -23,7 +23,7 @@ export function StruckOut(p: Said) {
 
 /** The same inside the workspace, for what the server doesn't give: it was deleted, the address is wrong, or it belongs to someone else. */
 export function NotHere({ error, to, admin, children }: { error: string; to: string; admin?: boolean; children: React.ReactNode }) {
-  const gone = /not found|nothing at this address/i.test(error);
+  const gone = /not found|nothing (here|at this address)|no such/i.test(error);
   useTab(gone ? "Not here" : "Can’t be shown");
   return (
     <AppShell admin={admin}>

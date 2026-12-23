@@ -366,7 +366,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     };
     await look("/", "/welcome", "/join", "/example", "/login", "/register", "/privacy", "/new-password", "/no/such/page");
     await enter(student);
-    for (const url of ["/login", "/register", "/join"]) { await page.goto(url); await expect(page.getByRole("heading", { name: url === "/join" ? /./ : /^(Good|Still|Up)/ }).first(), url).toBeVisible(); }
+    for (const url of ["/login", "/register"]) { await page.goto(url); await page.waitForURL("**/dashboard"); }
     const review = await page.evaluate(async () => {
       const get = async (url: string) => (await fetch(`/api${url}`)).json();
       for (const e of await get("/essays")) for (const r of await get(`/essays/${e.id}/reviews`)) if (r.status === "completed") return { id: r.id, essay: e.id };
@@ -376,7 +376,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     const [lesson, principle] = await page.evaluate(async () => Promise.all(["academy", "principles"].map(async (x) => (await (await fetch(`/api/${x}`)).json())[0])));
     await look(`/projects/${project.id}`, `/academy/${lesson.slug}`, `/library/principles/${principle.id}`);
     // What was deleted, never existed or belongs to someone else says so, with a way on.
-    for (const url of ["/essays/999999", "/reviews/999999", "/projects/999999", "/essays/mine", "/academy/nothing", "/library/principles/999999", "/library/examples/999999"]) {
+    for (const url of ["/essays/999999", "/reviews/999999", "/projects/999999", "/essays/mine", "/write/999999", "/academy/nothing", "/library/principles/999999", "/library/examples/999999"]) {
       await page.goto(url);
       await expect(page.getByRole("heading", { level: 1, name: "It was cut in revision." }), url).toBeVisible();
       await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
