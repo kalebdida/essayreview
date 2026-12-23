@@ -57,3 +57,21 @@ test("the walk-through can be used with the keyboard alone", async ({ page }) =>
   await expect(layer).toHaveCount(0);
   await expect(start).toBeFocused();
 });
+
+test("every tab of a report leads to its part and stays the lit one", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/example");
+  const bar = page.getByRole("navigation", { name: "Report sections" });
+  await expect(bar).toBeVisible();
+  const names = await bar.getByRole("button").allInnerTexts();
+  expect(names.length).toBeGreaterThan(3);
+  await expect(page.locator("[id^=sec-]")).toHaveCount(names.length); // once a tab was left whose part had moved into another one
+  for (const name of [...names].reverse()) {
+    await bar.getByRole("button", { name, exact: true }).click();
+    await page.waitForTimeout(1400); // until the page has arrived
+    await expect(bar.locator("[aria-current]")).toHaveText(name);
+    await expect(bar.locator("[aria-current]")).toBeInViewport({ ratio: 0.9 });
+  }
+  const filters = await page.getByText("Priority", { exact: true }).boundingBox(), end = await bar.boundingBox();
+  expect(filters!.y).toBeGreaterThan(end!.y + end!.height); // not half under the bar
+});

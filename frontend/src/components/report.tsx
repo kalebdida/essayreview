@@ -447,12 +447,26 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
 
   React.useEffect(() => { try { setPlan(JSON.parse(localStorage.getItem(`margin-plan-${r.id}`) || "{}")); } catch {} }, [r.id]);
   React.useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); } }, [toast]);
+  const pressed = React.useRef(0); // when a tab was: until the page has arrived there, the ones it passes don't light up
   React.useEffect(() => {
-    const obs = new IntersectionObserver((es) => { const v = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (v) setSection(v.target.id.replace("sec-", "")); },
-      { rootMargin: "-15% 0px -70% 0px" });
-    document.querySelectorAll("[id^=sec-]").forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
+    let asked = 0;
+    const look = () => {
+      asked = 0;
+      if (Date.now() - pressed.current < 1200) return;
+      const line = 15 * parseFloat(getComputedStyle(document.documentElement).fontSize), all = [...document.querySelectorAll("[id^=sec-]")]; // just below where a section stops
+      const at = all.filter((el) => el.getBoundingClientRect().top <= line).pop() || all[0];
+      if (at) setSection(at.id.slice(4));
+    };
+    const soon = () => { asked ||= requestAnimationFrame(look); };
+    look(); window.addEventListener("scroll", soon, { passive: true }); window.addEventListener("resize", soon);
+    return () => { cancelAnimationFrame(asked); window.removeEventListener("scroll", soon); window.removeEventListener("resize", soon); };
   }, []);
+
+  const tabs = React.useRef<HTMLElement>(null);
+  React.useEffect(() => { // the lit tab stays in sight in a bar that is wider than the phone
+    const bar = tabs.current, lit = bar?.querySelector<HTMLElement>("[aria-current]");
+    if (bar && lit) bar.scrollTo({ left: lit.offsetLeft - (bar.clientWidth - lit.offsetWidth) / 2, behavior: "smooth" });
+  }, [section]);
 
   const notes = React.useMemo(() => buildNotes(r), [r]);
   const { spot, place } = useSpot(notes, (nid) => { setActive(nid); document.getElementById(`span-${nid}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); });
@@ -468,11 +482,12 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
   const walkOrder = [...byKind("issue"), ...byKind("line"), ...byKind("fix")].sort((a, b) => (PORDER[a.priority] - PORDER[b.priority]) || ((a.ref?.start ?? 1e9) - (b.ref?.start ?? 1e9))).concat(byKind("strength"));
   const planDone = res.recommendations.filter((_: any, i: number) => plan[i]).length;
   const counts = { issue: byKind("issue").length, line: byKind("line").length, fix: byKind("fix").length, strength: byKind("strength").length };
+  const analysed = res.scores?.length && res.analyses.every((a: any) => a.score) ? 0 : res.analyses.length; // what the scores say already isn't said again
   const sectionCount: Record<string, number> = { issues: counts.issue, lines: counts.line, fixes: counts.fix, plan: res.recommendations.length, strengths: counts.strength,
-    scores: res.scores?.length || 0, analysis: res.analyses.length, prompt: res.prompt_analysis ? 1 : 0, sources: r.sources?.length || 0 };
+    scores: res.scores?.length || 0, analysis: analysed, prompt: res.prompt_analysis ? 1 : 0, sources: r.sources?.length || 0 };
   const SEC_OF: Record<Kind, string> = { issue: "issues", line: "lines", fix: "fixes", strength: "strengths" };
 
-  const scrollTo = (sec: string) => document.getElementById(`sec-${sec}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const scrollTo = (sec: string) => { pressed.current = Date.now(); setSection(sec); document.getElementById(`sec-${sec}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const pick = (nid: string) => { setActive(nid); document.getElementById(`item-${nid}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
   const locate = (nid: string) => { setActive(nid); document.getElementById(`span-${nid}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
   const act = async (n: Note, action: "accept" | "reject" | "reset") => {
@@ -567,9 +582,9 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
           </section>
 
           <section className="min-w-0">
-            <nav className="sticky top-[var(--bar,84px)] z-20 mb-6 transition-[top] duration-300 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 bg-card/98 p-1.5 print:hidden" aria-label="Report sections">
+            <nav ref={tabs} className="sticky top-[var(--bar,84px)] z-20 mb-6 transition-[top] duration-300 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 bg-card/98 p-1.5 print:hidden" aria-label="Report sections">
               {SECTIONS.filter(([k]) => sectionCount[k] > 0).map(([k, l]) => (
-                <button key={k} onClick={() => scrollTo(k)}
+                <button key={k} onClick={() => scrollTo(k)} aria-current={section === k || undefined}
                   className={cn("focus-ring relative min-h-11 whitespace-nowrap rounded-xl px-3.5 text-base font-semibold transition-colors", section === k ? "text-paper" : "text-ink-2 hover:text-ink")}>
                   {section === k && <motion.span layoutId="sec-pill" className="absolute inset-0 rounded-xl" style={{ background: SEC_COLOR[k] }} transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                   <span className="relative">{l}</span>
@@ -624,7 +639,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
                     {s.confidence !== "low" && q && <p className="mt-2.5 rounded-xl border-l-2 border-hi bg-paper/50 px-3.5 py-2 font-serif text-base italic text-ink-2">&ldquo;{q}&rdquo;</p>}
                   </div>); })}
               </Section>}
-              {res.analyses.length > 0 && !(res.scores?.length && res.analyses.every((a: any) => a.score)) && <Section id="analysis" title="Analysis by dimension">
+              {analysed > 0 && <Section id="analysis" title="Analysis by dimension">
                 {res.analyses.map((a: any, i: number) => (
                   <div key={i} className="overflow-hidden rounded-2xl border border-rule/70 bg-card/80">
                     <button onClick={() => setOpenDim(openDim === i ? null : i)} className="flex w-full items-center justify-between px-5 py-3.5 text-left font-semibold" aria-expanded={openDim === i}>
@@ -687,7 +702,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
 const SEC_COLOR: Record<string, string> = { issues: "#ff6fae", lines: "#ffa34d", fixes: "#7cc4ff", plan: "#ffe14d", strengths: "#5fe8b5", scores: "#ffe14d", analysis: "#b9a6ff", prompt: "#7cc4ff", sources: "#a7b0e0" };
 function Section({ id, title, sub, children }: { id: string; title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <section id={`sec-${id}`} className="scroll-mt-44">
+    <section id={`sec-${id}`} className="scroll-mt-44 first:scroll-mt-[16.5rem] lg:first:scroll-mt-56">{/* the first one: with the row of filters above it in sight */}
       <h2 className="font-display text-[1.7rem] font-bold tracking-[-.015em]">{title}</h2>
       {sub && <p className="mt-1 text-base text-ink-3">{sub}</p>}
       <div className="mt-5 space-y-3">{children}</div>
