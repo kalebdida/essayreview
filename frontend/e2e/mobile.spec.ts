@@ -68,9 +68,11 @@ test("a tester comes with the owner's link, makes an account and writes, on a ph
   await fits();
   await page.getByRole("button", { name: "Continue" }).tap();
   await page.getByRole("button", { name: "Start writing" }).tap();
-  await page.waitForURL("**/essays/new");
+  await page.waitForURL("**/write");
   expect((await (await page.request.get("/api/auth/me")).json()).preferences).toEqual({ applicant_type: "international", english_variant: "british", tone: "direct", editing_intensity: "thorough" });
 
+  await page.getByRole("link", { name: "I already have a draft" }).tap();
+  await page.waitForURL("**/essays/new");
   await page.getByRole("radio", { name: /^Supplemental essay/ }).tap();
   await page.getByRole("button", { name: /^Category/ }).tap();
   await page.getByRole("dialog", { name: "Category" }).getByRole("option", { name: "Community" }).tap();

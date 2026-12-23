@@ -71,11 +71,13 @@ def test_the_export_has_everything_about_a_student_and_nothing_else(client):
     from app.models import AcademyModule, AcademyProgress, EssayVersion, Review, ReviewFeedback, SavedResource, Suggestion
     personal = {t.name for t in Base.metadata.sorted_tables for fk in t.foreign_keys if fk.column.table.name in ("users", "essays", "reviews")}
     assert personal == {"projects", "essays", "essay_versions", "reviews", "suggestions", "review_feedback", "saved_resources", "academy_progress", "usage_events",
-                        "writing_profiles"} | {"annotations", "knowledge_sources"}  # a new table goes into the export as well, unless it is an administrator's work on the library
+                        "writing_profiles", "guides"} | {"annotations", "knowledge_sources"}  # a new table goes into the export as well, unless it is an administrator's work on the library
     h = make_user(client)
     uid = client.get("/api/auth/me", headers=h).json()["id"]
     e = client.post("/api/essays", json={"title": "Rice", "content_html": "<p>My grandmother measures rice.</p>", "deadline": "2027-01-01"}, headers=h).json()
     client.post("/api/projects", json={"name": "Fall"}, headers=h)
+    g = client.post("/api/guides", json={"kind": "personal_statement"}, headers=h).json()
+    client.patch(f"/api/guides/{g['id']}", json={"put": [{"key": "answers", "id": g["plan"]["collect"][0]["id"], "value": "I weigh rice by hand."}]}, headers=h)
     client.post("/api/essays", json={"title": "Other", "content_html": "<p>Somebody else's words.</p>"}, headers=make_user(client))
     with SessionLocal() as db:
         v = db.query(EssayVersion).filter_by(essay_id=e["id"]).first()
@@ -85,12 +87,13 @@ def test_the_export_has_everything_about_a_student_and_nothing_else(client):
         db.flush()
         db.add_all([Suggestion(review_id=r.id, essay_id=e["id"], original="measures", suggested="counts", reason="x", status="edited", final_text="weighs"),
                     ReviewFeedback(review_id=r.id, user_id=uid, rating=4, comment="Helpful."), SavedResource(user_id=uid, kind="principle", ref_id="1"),
-                    AcademyProgress(user_id=uid, module_id=db.query(AcademyModule.id).first()[0], completed=True)])
+                    AcademyProgress(user_id=uid, module_id=db.query(AcademyModule.id).first()[0], completed=True, practice="The scale was never used.")])
         db.commit()
     got = client.get("/api/me/export", headers=h)
     d, text = got.json(), got.text
     assert d["essays"][0]["deadline"] == "2027-01-01" and d["essays"][0]["reviews"][0]["suggestions"][0]["final_text"] == "weighs"
     assert d["ratings"][0]["comment"] == "Helpful." and d["saved"][0]["kind"] == "principle" and d["academy"][0]["completed"]
+    assert list(d["guides"][0]["data"]["answers"].values()) == ["I weigh rice by hand."] and d["academy"][0]["practice"] == "The scale was never used."
     assert d["projects"][0]["name"] == "Fall" and [a["kind"] for a in d["activity"]] == ["register"] and d["user"]["name"] is not None
     assert "A book" in text and not any(x in text for x in ("may not pass on", "password_hash", "argon2", "Somebody else"))
 

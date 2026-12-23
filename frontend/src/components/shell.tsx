@@ -45,7 +45,8 @@ export function Page({ children }: { children: React.ReactNode }) {
 
 /* Each destination has its own highlighter colour. */
 const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, color: "#ffe14d" },
+  { href: "/dashboard", label: "Desk", icon: LayoutDashboard, color: "#cfd6ff" },
+  { href: "/write", label: "Write", icon: PenLine, color: "#ffe14d" },
   { href: "/essays", label: "Essays", icon: FileText, color: "#ff6fae" },
   { href: "/projects", label: "Applications", icon: FolderKanban, color: "#7cc4ff" },
   { href: "/academy", label: "Academy", icon: GraduationCap, color: "#5fe8b5" },
@@ -54,7 +55,7 @@ const NAV = [
 const SETTINGS = { href: "/settings", label: "Settings", icon: Settings, color: "#b9a6ff" };
 const INVITE = { href: "/invite", label: "Invite testers", icon: UserPlus, color: "#ffe14d" };
 const ADMIN_NAV = [
-  ["/admin/supply", "Send files"], ["/admin", "Overview"], ["/admin/knowledge", "Knowledge base"], ["/admin/principles", "Principle Cards"], ["/admin/examples", "Example essays"],
+  ["/admin/supply", "Send files"], ["/admin", "Overview"], ["/admin/knowledge", "Knowledge base"], ["/admin/principles", "Principles"], ["/admin/examples", "Example essays"],
   ["/admin/academy", "Academy content"], ["/admin/models", "AI model"], ["/admin/users", "Users & quotas"], ["/admin/settings", "Settings & flags"],
   ["/admin/quality", "Review quality"], ["/admin/dataset", "Annotation dataset"], ["/admin/errors", "Errors"],
 ];
@@ -75,11 +76,11 @@ function NavPill({ item, on }: { item: (typeof NAV)[number]; on: boolean }) {
   const I = item.icon;
   return (
     <Link href={item.href} aria-current={on ? "page" : undefined}
-      className={cn("focus-ring group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors", on ? "text-ink" : "text-ink-2 hover:text-ink")}>
+      className={cn("focus-ring group relative flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition-colors xl:px-3.5", on ? "text-ink" : "text-ink-2 hover:text-ink")}>
       {on && <motion.span layoutId="nav-top" className="absolute inset-0 rounded-full border" transition={{ type: "spring", stiffness: 420, damping: 34 }}
         style={{ background: `${item.color}22`, borderColor: `${item.color}66`}} />}
       <span className="relative flex items-center gap-2">
-        <I size={20} strokeWidth={2.2} className="transition-transform group-hover:-rotate-6 group-hover:scale-110" style={{ color: on ? item.color : undefined }} />
+        <I size={20} strokeWidth={2.2} className="transition-transform group-hover:-rotate-6 group-hover:scale-110 max-xl:hidden" style={{ color: on ? item.color : undefined }} />
         {item.label}
       </span>
     </Link>
@@ -218,7 +219,7 @@ export function Frame() {
           {back ? <Link href={back.href} transitionTypes={["back"]} className="focus-ring flex h-11 items-center gap-2 rounded-full pr-4 font-display text-lg font-bold"><ArrowLeft size={25} /> {back.label}</Link> : <Logo className="pl-1" />}
         </motion.div></AnimatePresence></div>
       <Logo className="max-lg:!hidden" />
-      <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/65 p-1 lg:flex" aria-label="Main">
+      <nav className="hidden items-center rounded-full border border-rule/60 bg-paper/65 p-1 lg:flex xl:gap-0.5" aria-label="Main">
         {NAV.map((n) => <NavPill key={n.href} item={n} on={path.startsWith(n.href)} />)}
         {user.role === "admin" && <AdminMenu path={path} />}
       </nav>
@@ -242,17 +243,17 @@ export const BOTTOM = "no-print bar-tabs fixed inset-x-0 bottom-0 z-40 border-t 
 
 function TabBar({ user, logout, path }: { user: User; logout: () => void; path: string }) {
   const [more, setMore] = React.useState(false), close = React.useCallback(() => setMore(false), []);
-  const at = path.startsWith("/reviews") ? "/essays" : path, on = (href: string) => at.startsWith(href) && at !== "/essays/new";
+  const at = path.startsWith("/reviews") ? "/essays" : path, pen = path === "/essays/new" || path.startsWith("/write"), on = (href: string) => at.startsWith(href) && !pen;
   const tab = (n: (typeof NAV)[number], label = n.label) => <Link key={n.href} href={n.href} aria-current={on(n.href) ? "page" : undefined} className={TAB}><TabFace icon={n.icon} label={label} on={on(n.href)} bar="tab-marker" /></Link>;
-  const rest = !NAV.some((n) => n.href !== "/projects" && n.href !== "/academy" && on(n.href)) && at !== "/essays/new";
+  const rest = !pen && !NAV.some((n) => n.href !== "/projects" && n.href !== "/academy" && on(n.href));
   const row = "focus-ring flex min-h-[54px] items-center gap-4 rounded-2xl px-3 text-lg font-semibold";
   return (<>
     <motion.nav aria-label="Main" className={cn(BOTTOM, "lg:hidden")} initial={{ y: 90 }} animate={{ y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 36, delay: 0.1 }}>
       <div className="mx-auto flex h-[66px] max-w-lg items-stretch px-1.5 py-1">
-        {tab(NAV[0], "Desk")}{tab(NAV[1])}
-        <Link href="/essays/new" aria-label="New essay" aria-current={path === "/essays/new" ? "page" : undefined} className="focus-ring group relative mx-1 flex w-[62px] shrink-0 items-center justify-center rounded-2xl">
-          <motion.span whileTap={{ rotate: -16, scale: 0.9 }} animate={path === "/essays/new" ? { rotate: -6, y: -2 } : { rotate: 0, y: -8 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="flex h-[54px] w-[54px] items-center justify-center rounded-[1.1rem] bg-hi text-paper"><PenLine size={28} strokeWidth={2.3} /></motion.span></Link>
-        {tab(NAV[4])}
+        {tab(NAV[0])}{tab(NAV[2])}
+        <Link href="/write" aria-label="Write" aria-current={pen ? "page" : undefined} className="focus-ring group relative mx-1 flex w-[62px] shrink-0 items-center justify-center rounded-2xl">
+          <motion.span whileTap={{ rotate: -16, scale: 0.9 }} animate={pen ? { rotate: -6, y: -2 } : { rotate: 0, y: -8 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="flex h-[54px] w-[54px] items-center justify-center rounded-[1.1rem] bg-hi text-paper"><PenLine size={28} strokeWidth={2.3} /></motion.span></Link>
+        {tab(NAV[5])}
         <button type="button" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)} className={TAB}><TabFace icon={Menu} label="More" on={rest} bar="tab-marker" /></button>
       </div>
     </motion.nav>
@@ -261,7 +262,7 @@ function TabBar({ user, logout, path }: { user: User; logout: () => void; path: 
         <div className="flex items-center justify-between gap-4 px-3 pb-3 pt-1"><p className="min-w-0"><span className="block truncate font-display text-xl font-bold">{user.name || user.email}</span><span className="block truncate text-sm text-ink-3">{user.name ? user.email : ""}</span></p>
           <p className="shrink-0 text-right text-sm leading-snug text-ink-3"><span className="font-display text-xl font-bold text-ink">{user.usage.remaining}</span><br />reviews left</p></div>
         <nav aria-label="More" className="stagger grid">
-          {[...(user.role === "admin" ? [INVITE] : []), NAV[2], NAV[3], SETTINGS].map((n) => (
+          {[...(user.role === "admin" ? [INVITE] : []), NAV[3], NAV[4], SETTINGS].map((n) => (
             <Link key={n.href} href={n.href} onClick={close} aria-current={on(n.href) ? "page" : undefined} className={row}><n.icon size={26} style={{ color: n.color }} /><span className={cn("pick", on(n.href) && "on")}>{n.label}</span></Link>))}
         </nav>
         {user.role === "admin" && <details className="group mt-1 rounded-2xl"><summary className={cn(row, "cursor-pointer list-none text-ink-2")}><Shield size={26} className="text-margin" /> Owner&rsquo;s pages <ChevronDown size={23} className="ml-auto transition-transform group-open:rotate-180" /></summary>

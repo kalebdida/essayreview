@@ -7,6 +7,7 @@ import * as React from "react";
 import { missing } from "@/components/three/missing";
 import { useAi } from "@/components/ai";
 import { useAuth } from "@/components/auth";
+import { TryGuide } from "@/components/guide/try";
 import { Reveal, Tilt } from "@/components/motion";
 import { Logo, Page, Visitor } from "@/components/shell";
 import { Button } from "@/components/ui";
@@ -75,12 +76,12 @@ export function Landing({ demo }: { demo: Demo }) {
       </header>
 
       <main>
-      <section className="relative mx-auto grid max-w-7xl items-center gap-6 px-6 pb-20 pt-6 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
+      <section className="relative mx-auto grid max-w-7xl items-center gap-6 px-6 pb-20 pt-6 lg:grid-cols-[1.25fr_1fr] lg:pt-10">
         <div>
           <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 inline-flex items-center gap-2 rounded-full border border-rule bg-card/70 px-3 py-1 text-xs font-semibold text-ink-2">
             Free beta for college application essays
           </motion.p>
-          <h1 className="font-display text-[3.2rem] font-extrabold leading-[.98] tracking-[-.035em] md:text-[5.4rem]">
+          <h1 className="font-display text-[3.2rem] font-extrabold leading-[1.02] tracking-[-.035em] md:text-[4.6rem] lg:whitespace-nowrap lg:text-[clamp(3.4rem,5.1vw,4.9rem)]">
             <motion.span className="block" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }}>
               <span className="hl-under [--hl:rgb(255_225_77/.85)] [animation-delay:700ms]">Write with intention.</span>
             </motion.span>
@@ -89,17 +90,25 @@ export function Landing({ demo }: { demo: Demo }) {
             </motion.span>
           </h1>
           <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.7 }} className="mt-8 max-w-xl font-serif text-xl leading-relaxed text-ink-2">
-            MARGIN reads your essay like a demanding editor. It quotes the exact sentences that work and the ones that don&rsquo;t, explains why, and suggests a fix you can take or leave, in your own voice.
+            MARGIN asks you the questions that get an essay onto the page. Then it reads your draft like a demanding editor: it quotes the exact sentences that work and the ones that don&rsquo;t, and says why.
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.42, duration: 0.7 }} className="mt-10 flex flex-wrap gap-3">
             {PREVIEW ? <Button asChild size="lg"><Link href="/example">See a whole review <ArrowRight size={21} /></Link></Button> : <>
-            <Button asChild size="lg"><Link href={user ? "/essays/new" : "/register"}>Review my essay <ArrowRight size={21} /></Link></Button>
+            <Button asChild size="lg"><Link href={user ? "/write" : "/register"}>Start my essay <ArrowRight size={21} /></Link></Button>
             <Button asChild size="lg" variant="outline"><Link href="/example">See a whole review</Link></Button></>}
           </motion.div>
           {PREVIEW ? <p className="mt-7 max-w-xl rounded-2xl border border-rule/70 bg-card/60 px-4 py-3 text-sm text-ink-2">This is a static preview of the interface. MARGIN runs reviews on an open-weight model on its own hardware, so nothing on this page sends your writing anywhere, and sign-up isn&rsquo;t open here yet.</p> :
           <p className="mt-7 min-h-4 text-xs text-ink-3">{ai && (ai.hosted ? `Runs on an open-weight model hosted by ${ai.by}. Reviews are limited during the beta.` : "Runs on an open-weight model on our own hardware. Reviews are limited during the beta.")}</p>}
         </div>
         <div className="relative h-[380px] md:h-[560px]" aria-hidden><HeroScene /></div>
+      </section>
+
+      <section id="write" className="mx-auto max-w-7xl px-6 py-20">
+        <Reveal>
+          <h2 className="max-w-3xl font-display text-4xl font-bold tracking-[-.02em] md:text-6xl">Nobody starts with an essay. You start with an answer.</h2>
+          <p className="mb-12 mt-4 max-w-2xl text-lg leading-relaxed text-ink-2">The guide takes you from a blank page to a first draft, one question at a time. It never writes a sentence for you.</p>
+        </Reveal>
+        <TryGuide open={!PREVIEW} />
       </section>
 
       <section id="demo" className="mx-auto max-w-7xl px-6 py-20">
@@ -113,14 +122,14 @@ export function Landing({ demo }: { demo: Demo }) {
       <section id="how" className="mx-auto max-w-7xl px-6 py-20">
         <div className="grid gap-5 md:grid-cols-3">
           {[
-            ["Bring your draft", "Paste or upload a personal statement or supplement. Add the exact prompt, word limit and any research you've verified."],
-            ["Choose a lens", "Run a full review or a focused pass on structure, reflection, authenticity, grammar, prompt compliance and more."],
+            ["Collect and choose", "Small questions about your hands, your mistakes, the job at home that is yours. You answer in a line or two, and choose the answer that you could talk about for ten minutes."],
+            ["Write it part by part", "Your answers are laid into a shape that suits them. You write one part at a time, with your own words beside you. Or paste a draft that you already have."],
             ["Revise on your terms", "Work through the notes beside your essay, and ask whether a rewritten passage works now. Nothing is overwritten without your click, and your earlier versions are kept."],
           ].map(([t, d], i) => (
             <Reveal key={t} delay={i * 0.12}>
               <Tilt className="h-full">
                 <div className="lift glass h-full rounded-3xl border border-rule/70 p-7">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-hi font-display text-lg font-extrabold text-paper">{i + 1}</span>
+                  <span className="inline-block h-11 w-11 -rotate-2 rounded-[5px] bg-hi text-center font-display text-2xl font-extrabold leading-[2.75rem] text-paper">{i + 1}</span>
                   <h3 className="mt-6 font-display text-2xl font-bold">{t}</h3>
                   <p className="mt-2 leading-relaxed text-ink-2">{d}</p>
                 </div>

@@ -263,8 +263,10 @@ class AcademyModule(Base):
     exercises: Mapped[list] = mapped_column(JSON, default=list)
     quiz: Mapped[list] = mapped_column(JSON, default=list)
     reading: Mapped[list] = mapped_column(JSON, default=list)
+    practice: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")  # a writing prompt to answer on the page: seed/academy.py
     order: Mapped[int] = mapped_column(Integer, default=0)
     published: Mapped[bool] = mapped_column(Boolean, default=True)
+    seeded: Mapped[str] = mapped_column(String(64), default="", server_default="")  # a mark of what MARGIN wrote here last: anything else is the owner's
 
 
 class AcademyProgress(Base):
@@ -275,6 +277,24 @@ class AcademyProgress(Base):
     module_id: Mapped[int] = mapped_column(ForeignKey("academy_modules.id", ondelete="CASCADE"))
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
     quiz_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    practice: Mapped[str] = mapped_column(Text, default="", server_default="")  # what the student wrote for the lesson's prompt
+    coached: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # what the AI said about it
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class Guide(Base):
+    """A student on the way from a blank page to a first draft (app/guide). `data`: what they wrote and chose, by step and then by question."""
+    __tablename__ = "guides"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(40))
+    institution: Mapped[str] = mapped_column(String(200), default="")
+    prompt: Mapped[str] = mapped_column(Text, default="")
+    word_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    step: Mapped[str] = mapped_column(String(20), default="collect")
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    essay_id: Mapped[int | None] = mapped_column(ForeignKey("essays.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
 

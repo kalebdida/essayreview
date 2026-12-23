@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { api, ApiError, entrance } from "@/lib/api";
 import { saveDrafts } from "./draft";
+import { saveGuides } from "./guide/keep";
 import { couldNotLoad, Notices } from "./notice";
 import { keepInTouch } from "./waking";
 import { Questions, sure } from "./questions";
@@ -27,7 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_PREVIEW !== "1" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
   const logout = async () => {
-    if (!(await saveDrafts()) && !(await sure("Sign out anyway?", "Sign out", "Your last changes couldn’t be saved yet. They would be lost."))) return;
+    if (!(await Promise.all([saveDrafts(), saveGuides()])).every(Boolean) && !(await sure("Sign out anyway?", "Sign out", "Your last changes couldn’t be saved yet. They would be lost."))) return;
     await api("/auth/logout", { method: "POST" }); setUser(null); window.location.href = "/";
   };
   return <AuthCtx.Provider value={{ user, loading, refresh, logout }}>{children}<Notices /><Questions /><LikeAnApp /></AuthCtx.Provider>;

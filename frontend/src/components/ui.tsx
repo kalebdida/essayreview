@@ -175,11 +175,11 @@ export function ErrorNote({ error }: { error?: string | null }) {
 
 export function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: React.ReactNode }) {
   return (
-    <div>
-      <p className="text-sm font-medium text-ink-3">{label}</p>
-      <p className="mt-1 font-display text-4xl font-bold tabular-nums">{value}</p>
-      {hint && <p className="text-xs text-ink-3">{hint}</p>}
-    </div>
+    <span className="block">
+      <span className="block text-base font-medium leading-snug text-ink-2">{label}</span>
+      <span className="mt-1 block font-display text-4xl font-bold tabular-nums md:text-5xl">{value}</span>
+      {hint && <span className="mt-1 block text-sm leading-snug text-ink-3">{hint}</span>}
+    </span>
   );
 }
 

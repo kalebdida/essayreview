@@ -27,7 +27,7 @@ export function Select({ value, onChange, children, className, disabled, "aria-l
   const close = React.useCallback(() => setOpen(false), []);
   return (<>
     <button ref={button} type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} {...(of && !name ? { "aria-labelledby": `${of.id} ${id}` } : { "aria-label": `${label}: ${now?.label ?? ""}` })}
-      onClick={() => setOpen(true)} className={cn(field, "flex h-11 items-center justify-between gap-2 px-3.5 text-left disabled:opacity-45", className)}>
+      onClick={() => setOpen(true)} className={cn(field, "flex h-13 items-center justify-between gap-2 px-4 text-left disabled:opacity-45", className)}>
       <span id={id} className="block truncate first-letter:uppercase">{now?.label}</span>
       <motion.span animate={{ rotate: open ? 180 : 0 }} className="shrink-0 text-ink-3"><ChevronDown size={21} /></motion.span>
     </button>

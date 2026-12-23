@@ -9,12 +9,13 @@ from ..db import get_db
 from ..deps import forget_session, get_current_user
 from ..inputs import Input
 from ..llm.registry import active_model, get_provider
-from ..models import (AcademyModule, AcademyProgress, Essay, EssayVersion, Project, Review, ReviewFeedback, SavedResource, Suggestion, UsageEvent, User,
+from ..models import (AcademyModule, AcademyProgress, Essay, EssayVersion, Guide, Project, Review, ReviewFeedback, SavedResource, Suggestion, UsageEvent, User,
                       WritingProfile)
 from ..security import verify_password
 from ..services.profile import update_profile
 from ..services.quota import usage
 from .auth import user_out
+from .guide import line
 from .reviews import review_out
 
 router = APIRouter(prefix="/api/me", tags=["me"])
@@ -55,7 +56,9 @@ async def dashboard(user: User = Depends(get_current_user), db: Session = Depend
     model = active_model(db)
     ready, waiting = h["ok"] and model in h.get("models", []), get_settings().ai_to_connect  # what exactly is missing is on /admin/models
     upcoming = list(db.scalars(select(Essay).where(Essay.user_id == user.id, Essay.deadline.is_not(None), Essay.status.not_in(["submitted"])).order_by(Essay.deadline).limit(5)))
+    guides = db.scalars(select(Guide).where(Guide.user_id == user.id, Guide.essay_id.is_(None)).order_by(Guide.updated_at.desc()).limit(3))
     return {
+        "guides": [line(g) for g in guides],
         "essays": [{"id": e.id, "title": e.title, "category": e.category, "word_count": word_count(e.content_text), "word_limit": e.word_limit, "updated_at": e.updated_at, "status": e.status} for e in essays],
         "reviews": [{"id": r.id, "essay_id": r.essay_id, "essay_title": title, "mode": r.mode, "status": r.status, "created_at": r.created_at, "readiness": ((r.result or {}).get("readiness") or {}).get("level")} for r, title in reviews],
         "pending_suggestions": pending, "projects": [{"id": p.id, "name": p.name} for p in projects],
@@ -100,7 +103,7 @@ def export_all(user: User = Depends(get_current_user), db: Session = Depends(get
     return {"user": _row(user, "password_hash"), "writing_profile": profile.data if profile else None,
             "essays": [_row(e) | {"versions": rows(EssayVersion, EssayVersion.essay_id, e.id), "reviews": reviews(e)}
                        for e in db.scalars(select(Essay).where(Essay.user_id == user.id).order_by(Essay.id))],
-            **{name: rows(m, m.user_id, user.id, "user_id") for name, m in (("projects", Project), ("ratings", ReviewFeedback), ("saved", SavedResource),
+            **{name: rows(m, m.user_id, user.id, "user_id") for name, m in (("projects", Project), ("guides", Guide), ("ratings", ReviewFeedback), ("saved", SavedResource),
                                                                            ("academy", AcademyProgress), ("activity", UsageEvent))}}
 
 

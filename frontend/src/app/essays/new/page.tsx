@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { Suspense } from "react";
 import { useFetch } from "@/components/auth";
+import Link from "@/components/link";
 import { AppShell } from "@/components/shell";
 import { type Choice, Choices, Select } from "@/components/pick";
 import { useWide } from "@/components/sheet";
@@ -52,7 +53,7 @@ function NewEssay() {
   const wc = countWords(f.draft), major = ["why_major", "why_college", "academic", "intellectual"].includes(f.category);
   return (
     <AppShell>
-      <PageHeader title="What are you writing?" />
+      <PageHeader title="What are you writing?">Paste what you have. Nothing written yet? <Link href="/write" className="font-semibold text-hi underline underline-offset-4">Let MARGIN ask you questions</Link> until there’s a draft.</PageHeader>
       <Choices label="What are you writing?" value={type} onChange={setType} items={KINDS} className="-mt-4 mb-8 md:grid-cols-2 md:gap-x-14 md:[&>*]:border-t-0" />
       <form onSubmit={submit} className="grid gap-x-12 gap-y-6 lg:grid-cols-[1.35fr_1fr]">
         <AnimatePresence initial={false}>{type === "supplemental" && (

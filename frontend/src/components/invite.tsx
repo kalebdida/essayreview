@@ -41,7 +41,7 @@ export function InviteCard() {
   const people = usePeople();
   if (!people) return null;
   if (people.length > 1) return (
-    <Link href="/invite" className="focus-ring group flex items-center justify-between gap-4 rounded-2xl bg-paper-2/50 px-5 py-4"><span className="font-semibold">{people.length} people have joined</span><span className="flex items-center gap-1.5 text-sm font-semibold text-hi">Invite more <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" /></span></Link>);
+    <Link href="/invite" className="lift focus-ring group flex items-center justify-between gap-4 rounded-2xl bg-paper-2/50 px-6 py-5 text-lg"><span className="font-semibold">{people.length} people have joined</span><span className="flex items-center gap-1.5 text-base font-semibold text-hi">Invite more <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" /></span></Link>);
   return (
     <section className="animate-rise rounded-3xl bg-card p-5 md:flex md:items-center md:gap-10 md:p-7">
       <div className="md:flex-1"><h2 className="font-display text-2xl font-bold tracking-[-.01em]">Now invite your testers.</h2>

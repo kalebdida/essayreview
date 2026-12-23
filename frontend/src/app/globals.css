@@ -162,6 +162,31 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 @media (hover: hover) { .btn-ghost:hover { background-color: var(--color-paper-2); color: var(--color-ink); } }
 .skeleton { background: linear-gradient(90deg, var(--color-card) 0%, var(--color-paper-2) 50%, var(--color-card) 100%); background-size: 200% 100%; animation: var(--animate-shimmer); }
 
+/* Paper (components/guide): what somebody writes in the guide stands on paper, dark on light, and the paper lies on the water. */
+.sheet { --line: 2.2rem; --edge: 2.7rem; position: relative; color: #151b3f; background: #f8f3e6; font-family: var(--font-serif); border-radius: .3rem .5rem .35rem .45rem; box-shadow: 0 1.7rem 2.6rem -1.5rem rgb(3 6 26 / .95); transition: box-shadow .25s; }
+.sheet::before { content: ""; position: absolute; inset: 0 auto 0 var(--edge); width: 2px; background: rgb(255 111 174 / .5); }
+@media (max-width: 767px) { .sheet { --edge: 1.1rem; } .sheet textarea { padding-right: 1rem; } }
+.sheet:focus-within { box-shadow: 0 0 0 3px var(--color-hi), 0 1.7rem 2.6rem -1.5rem rgb(3 6 26 / .95); }
+.sheet textarea { display: block; width: 100%; resize: none; border: 0; outline: none; overflow: hidden; color: inherit; caret-color: #c01a66; line-height: var(--line); font-size: 1.32rem;
+  padding: .55rem 1.4rem .9rem calc(var(--edge) + 1.1rem); background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), rgb(21 27 63 / .1) 0 var(--line)) 0 .45rem; }
+.sheet textarea::placeholder { color: #6a7099; }
+.sheet ::selection { background: var(--color-hi); color: #151b3f; }
+.slip { --lie: -1deg; position: relative; isolation: isolate; color: #151b3f; font-family: var(--font-serif); rotate: var(--lie); filter: drop-shadow(0 .5rem .5rem rgb(3 6 26 / .55)); }
+.slip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #f8f3e6; transition: background-color .25s;
+  clip-path: polygon(0 2px, 34% 0, 71% 2px, 100% 0, 100% calc(100% - 7px), 95% calc(100% - 3px), 89% calc(100% - 7px), 83% 100%, 76% calc(100% - 5px), 70% calc(100% - 1px), 61% calc(100% - 6px), 54% 100%, 46% calc(100% - 4px),
+    39% calc(100% - 1px), 30% calc(100% - 7px), 24% calc(100% - 2px), 15% calc(100% - 6px), 9% 100%, 4% calc(100% - 4px), 0 calc(100% - 6px)); }
+.slip .q { font-family: var(--font-sans); color: #4a5078; }
+button.slip { transition: rotate .35s cubic-bezier(.2,1.2,.3,1.2), translate .35s cubic-bezier(.2,1.2,.3,1.2); }
+@media (hover: hover) { button.slip:hover { rotate: 0deg; translate: 0 -.3rem; } button.slip:hover::before { background: #fff7c9; } }
+button.slip:active { translate: 0 .1rem; }
+.slip.used::before { background: linear-gradient(98deg, #ffe97c 30%, #f8f3e6 31%); }
+.bob { animation: bob 7s ease-in-out var(--late, 0s) infinite; }
+@keyframes bob { 50% { transform: translateY(-.3rem) rotate(.5deg); } }
+/* The way through the guide: the highlighter runs under the steps that are done, and over the one that is open */
+.way { background: linear-gradient(99deg, var(--color-hi) calc(100% - .1em), transparent 0) no-repeat 0 100% / 0% 100%; transition: background-size .45s cubic-bezier(.6,0,.3,1), color .2s; }
+.way[aria-current] { background-size: 100% 100%; color: var(--color-paper); }
+.way.done:not([aria-current]) { background-image: linear-gradient(var(--color-sage), var(--color-sage)); background-size: 100% 3px; }
+
 .prose-essay { font-family: var(--font-serif); font-size: 1.2rem; line-height: 1.8; color: var(--color-ink); }
 .prose-essay p { margin: 0 0 1.1em; }
 .prose-essay h1, .prose-essay h2, .prose-essay h3 { font-family: var(--font-display); margin: 1.2em 0 .5em; font-weight: 650; }
@@ -241,7 +266,7 @@ html[data-motion="calm"]::view-transition-new(*) { animation: page-in .24s ease-
 /* Less movement (lib/calm.ts): things fade in where they belong, nothing travels, floats or shrinks under the finger. Colours and highlighter strokes may still change. */
 html[data-motion="calm"] {
   --animate-rise: fade .4s ease-out both; --animate-float: none; --animate-shimmer: none;
-  & .still-water, & .surface { animation: none; } & .ring { display: none; } & :is(.lift, .btn) { transform: none !important; } & .lucide { animation: none !important; }
+  & .still-water, & .surface, & .bob { animation: none; } & .ring { display: none; } & :is(.lift, .btn) { transform: none !important; } & .lucide { animation: none !important; }
   & *, & *::before, & *::after { transition-property: color, background-color, border-color, opacity, background-size, visibility !important; }
   & .animate-bounce, & .animate-spin, & .animate-pulse { animation: waits 1.4s ease-in-out infinite !important; }
   & .reading, & .drawn, & .stagger > * { animation: fade .4s ease-out both !important; }

@@ -319,7 +319,7 @@ test.describe.serial("MARGIN end-to-end", () => {
       const get = async (url: string) => (await fetch(`/api${url}`)).json();
       for (const e of await get("/essays")) for (const r of await get(`/essays/${e.id}/reviews`)) if (r.status === "completed") return { id: r.id, essay: e.id };
     });
-    await look("/dashboard", "/essays", "/essays/new", `/essays/${review!.essay}`, `/reviews/${review!.id}`, "/projects", "/academy", "/library", "/settings", "/onboarding");
+    await look("/dashboard", "/write", "/essays", "/essays/new", `/essays/${review!.essay}`, `/reviews/${review!.id}`, "/projects", "/academy", "/library", "/settings", "/onboarding");
     const project = await (await page.request.post("/api/projects", { data: { name: "Spring applications" } })).json();
     const [lesson, principle] = await page.evaluate(async () => Promise.all(["academy", "principles"].map(async (x) => (await (await fetch(`/api/${x}`)).json())[0])));
     await look(`/projects/${project.id}`, `/academy/${lesson.slug}`, `/library/principles/${principle.id}`);

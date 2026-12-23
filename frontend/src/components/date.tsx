@@ -18,7 +18,7 @@ export function DateField({ value, onChange, "aria-label": name }: { value?: str
   const take = (v: string) => { onChange({ target: { value: v } }); setTimeout(close, v ? 240 : 0); };
   return (<>
     <button ref={button} type="button" aria-haspopup="dialog" aria-expanded={open} {...(of && !name ? { "aria-labelledby": `${of.id} ${id}` } : { "aria-label": label })} onClick={() => setOpen(true)}
-      className={cn(field, "flex h-11 items-center justify-between gap-2 px-3.5 text-left")}>
+      className={cn(field, "flex h-13 items-center justify-between gap-2 px-4 text-left")}>
       <span id={id} className={cn("block truncate", !day && "text-ink-3")}>{day ? say(day, { day: "numeric", month: "short", year: "numeric" }) : "No date"}</span><CalendarDays size={21} className="shrink-0 text-ink-3" />
     </button>
     <Sheet open={open} close={close} label={label} at={button}><Month chosen={day} take={take} label={label} /></Sheet>

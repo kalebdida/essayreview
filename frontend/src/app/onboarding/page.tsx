@@ -31,7 +31,7 @@ export default function Onboarding() {
     try {
       await api("/me", { method: "PATCH", json: { onboarded: true, preferences: prefs, profile_consent: consent } });
       await refresh();
-      router.push(owner ? "/dashboard" : "/essays/new", { transitionTypes: ["forward"] }); // the owner finds the link for the testers there
+      router.push(owner ? "/dashboard" : "/write", { transitionTypes: ["forward"] }); // the owner finds the link for the testers there
     } finally { setBusy(false); }
   };
   const title = "font-display text-[2.4rem] font-extrabold leading-[1.05] tracking-[-.03em] outline-none md:text-5xl";

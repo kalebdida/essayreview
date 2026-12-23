@@ -7,5 +7,5 @@ export default defineConfig({
   timeout: 15 * 60_000,
   workers: 1,
   use: { baseURL: process.env.E2E_BASE_URL || "http://localhost:3000", trace: "off", actionTimeout: 90_000, navigationTimeout: 90_000, launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {} },
-  projects: [{ name: "desktop", use: { ...devices["Desktop Chrome"] } }, { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /mobile|revise|example/ }],
+  projects: [{ name: "desktop", use: { ...devices["Desktop Chrome"] } }, { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /mobile|revise|example|guide/ }],
 });
