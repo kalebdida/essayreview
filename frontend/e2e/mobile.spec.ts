@@ -74,9 +74,9 @@ test("a tester comes with the owner's link, makes an account and writes, on a ph
   await page.getByRole("link", { name: "I already have a draft" }).tap();
   await page.waitForURL("**/essays/new");
   await page.getByRole("radio", { name: /^Supplemental essay/ }).tap();
-  await page.getByRole("button", { name: /^Category/ }).tap();
-  await page.getByRole("dialog", { name: "Category" }).getByRole("option", { name: "Community" }).tap();
-  await expect(page.getByRole("button", { name: /^Category/ })).toHaveText("Community");
+  await page.getByRole("button", { name: /^Kind of essay/ }).tap();
+  await page.getByRole("dialog", { name: "Kind of essay" }).getByRole("option", { name: "Community" }).tap();
+  await expect(page.getByRole("button", { name: /^Kind of essay/ })).toHaveText("Community");
   await page.getByPlaceholder(/Paste your draft here/).fill("The ovens were hot by four.");
   await page.getByRole("button", { name: /^More about it/ }).tap();
   await page.getByRole("button", { name: /^Deadline/ }).tap();
