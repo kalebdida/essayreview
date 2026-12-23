@@ -3,6 +3,7 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 import { Stage } from "./stage";
+import { useCalm } from "@/lib/calm";
 
 /**
  * The finished report as an object: the student's own draft on a sheet of paper. Every line has the length it has in
@@ -118,9 +119,7 @@ function Sheet({ text, marks, onPick, still }: { text: string; marks: PageMark[]
 }
 
 export default function MarkedPage({ text, marks, onPick }: { text: string; marks: PageMark[]; onPick: (id: string) => void }) {
-  const [still, setStill] = React.useState<boolean | null>(null);
-  React.useEffect(() => { setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
-  if (still === null) return null;
+  const still = useCalm();
   return (
     <Stage instead={<FlatSheet text={text} marks={marks} onPick={onPick} />} dpr={[1, 2]} camera={{ position: [0, 0, 4.3], fov: 38 }} frameloop={still ? "demand" : "always"} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}>
       <ambientLight intensity={1.5} />

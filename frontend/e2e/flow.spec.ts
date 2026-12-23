@@ -24,8 +24,8 @@ async function register(page: any, u: { email: string; password: string }, name:
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/onboarding");
   for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Start writing" }).click();
-  await page.waitForURL("**/essays/new");
+  await page.getByRole("button", { name: /Start writing|Open MARGIN/ }).click(); // the owner goes to the desk, where the link for testers is
+  await page.waitForURL(/\/(essays\/new|dashboard)$/);
 }
 
 async function signIn(p: any, u: { email: string; password: string }) {
@@ -110,7 +110,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     await register(page, student, "Student");
     await page.getByPlaceholder(/e.g. The rice essay/).fill("The rice essay");
     await page.getByPlaceholder(/Paste your draft here/).fill(ESSAY);
-    await expect(page.getByText(/^\d+ \/ 650 words$/)).toBeVisible();
+    await expect(page.getByText(/^\d+ of 650 words$/)).toBeVisible();
     await page.getByRole("button", { name: "Open in workspace" }).click();
     await page.waitForURL(/\/essays\/\d+$/);
     const wc = page.getByTestId("word-count");
@@ -139,8 +139,8 @@ test.describe.serial("MARGIN end-to-end", () => {
     await choose3d(page, "never");
     await expect(page.locator("canvas")).toHaveCount(0);
     await expect(page.locator("aside svg rect.drawn").first()).toBeVisible();
-    await expect(page.getByText("Review complete →")).toBeVisible({ timeout: 12 * 60_000 });
-    await page.getByText("Review complete →").click();
+    await expect(page.getByText("Your review is ready.")).toBeVisible({ timeout: 12 * 60_000 });
+    await page.getByText("Your review is ready.").click();
     await page.waitForURL(/\/reviews\/\d+/);
     await expect(page.getByText(/quotations verified against your text/)).toBeVisible();
     await expect(page.getByRole("button", { name: /Walk through notes/ })).toBeVisible();
@@ -313,7 +313,7 @@ test.describe.serial("MARGIN end-to-end", () => {
       await page.getByRole("button", { name: "Sign in" }).click();
       await page.waitForURL("**/dashboard");
     };
-    await look("/", "/example", "/login", "/register", "/privacy", "/new-password", "/no/such/page");
+    await look("/", "/welcome", "/join", "/example", "/login", "/register", "/privacy", "/new-password", "/no/such/page");
     await enter(student);
     const review = await page.evaluate(async () => {
       const get = async (url: string) => (await fetch(`/api${url}`)).json();
@@ -332,7 +332,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     }
     await enter(admin);
     const source = await page.evaluate(async () => (await (await fetch("/api/knowledge/sources")).json())[0]);
-    await look(`/admin/knowledge/${source.id}`, ...["", "/supply", "/knowledge", "/principles", "/examples", "/academy", "/models", "/users", "/settings", "/quality", "/dataset", "/errors"].map((x) => `/admin${x}`));
+    await look("/invite", `/admin/knowledge/${source.id}`, ...["", "/supply", "/knowledge", "/principles", "/examples", "/academy", "/models", "/users", "/settings", "/quality", "/dataset", "/errors"].map((x) => `/admin${x}`));
   });
 
   test("a forgotten password: the owner makes a link, it works once, and other devices are signed out", async ({ page, browser }) => {

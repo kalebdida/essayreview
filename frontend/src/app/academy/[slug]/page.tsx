@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeft, Bookmark, Check } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
@@ -43,7 +43,8 @@ export default function Module() {
                 <div className="mt-3 space-y-2">{q.options.map((o: string, oi: number) => {
                   const r = result?.results[qi];
                   return (<button key={oi} onClick={() => { const a = [...answers]; a[qi] = oi; setAnswers(a); setResult(null); }}
-                    className={cn("block w-full rounded-lg border px-4 py-2 text-left text-sm", answers[qi] === oi ? "border-ink bg-paper-2" : "border-rule", r && oi === r.answer && "border-sage bg-sage-soft", r && answers[qi] === oi && !r.correct && "border-margin bg-margin-soft")}>{o}</button>);
+                    aria-pressed={answers[qi] === oi} className="focus-ring block min-h-11 w-full rounded-lg px-2 py-2 text-left text-[15px] leading-relaxed">
+                      <span className={cn("pick", r && oi === r.answer && "on [--pen:var(--color-sage)]", r && answers[qi] === oi && !r.correct && "[--pen:var(--color-margin)]")}>{o}</span></button>);
                 })}</div>
                 {result?.results[qi]?.explanation && <p className="mt-2 text-sm text-ink-2">{result.results[qi].explanation}</p>}
               </Card>))}

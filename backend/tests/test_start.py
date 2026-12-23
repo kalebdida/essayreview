@@ -2,6 +2,7 @@
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -45,11 +46,14 @@ def test_a_new_database_gets_its_tables_and_a_later_start_leaves_them_alone(tmp_
 
 
 def test_it_serves(tmp_path):
-    p = subprocess.Popen([sys.executable, "-m", "app.serve"], cwd=serve.HERE, env=_env(tmp_path, MARGIN_API_PORT="18765"), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    with socket.socket() as s:  # a free port: another run of these tests may be under way
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    p = subprocess.Popen([sys.executable, "-m", "app.serve"], cwd=serve.HERE, env=_env(tmp_path, MARGIN_API_PORT=str(port)), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
         for _ in range(150):
             try:
-                assert httpx.get("http://127.0.0.1:18765/api/live", trust_env=False).json()["ok"]
+                assert httpx.get(f"http://127.0.0.1:{port}/api/live", trust_env=False).json()["ok"]
                 break
             except httpx.TransportError:
                 assert p.poll() is None, p.stdout.read()[-1500:]

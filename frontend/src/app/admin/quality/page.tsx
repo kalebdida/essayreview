@@ -9,7 +9,7 @@ export default function Quality() {
   if (!data) return <AppShell admin><Spinner error={error} /></AppShell>;
   return (
     <AppShell admin>
-      <PageHeader eyebrow="Administration" title="Review quality">Fluent output isn&rsquo;t proof of good reviewing. Track grounding accuracy, failures, latency, student ratings and offline evaluation runs.</PageHeader>
+      <PageHeader title="Review quality">Fluent output isn&rsquo;t proof of good reviewing. Track grounding accuracy, failures, latency, student ratings and offline evaluation runs.</PageHeader>
       <h2 className="mb-3 font-display text-2xl">By model (last 300 reviews)</h2>
       {data.by_model.length === 0 ? <Empty title="No reviews yet" /> : (
         <WideTable label="Reviews by model">

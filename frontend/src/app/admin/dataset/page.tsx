@@ -3,8 +3,10 @@ import { Download } from "lucide-react";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, ErrorNote, Field, PageHeader, Select, Textarea } from "@/components/ui";
+import { Select } from "@/components/pick";
+import { Badge, Button, Card, ErrorNote, Field, PageHeader, Textarea } from "@/components/ui";
 import { api, cn } from "@/lib/api";
+import { notice } from "@/components/notice";
 
 const LABELS = ["specificity", "reflection", "authenticity", "clarity", "grammar", "narrative_effectiveness", "structural_effectiveness"];
 
@@ -20,7 +22,7 @@ export default function Dataset() {
   return (
     <AppShell admin wide>
       <div className="mx-auto max-w-7xl">
-        <PageHeader eyebrow="Phase B · Machine learning" title="Annotation dataset" actions={<><Button variant="outline" onClick={async () => { const r = await api("/admin/dataset/split", { method: "POST" }); alert(JSON.stringify(r)); reload(); }}>Assign splits</Button><Button variant="outline" onClick={exportAll}><Download size={14} /> Export</Button></>}>
+        <PageHeader title="Annotation dataset" actions={<><Button variant="outline" onClick={async () => { const r = await api("/admin/dataset/split", { method: "POST" }); notice("action", { good: true, text: Object.entries(r).map(([k, v]) => `${k}: ${v}`).join(", ") }); reload(); }}>Assign splits</Button><Button variant="outline" onClick={exportAll}><Download size={14} /> Export</Button></>}>
           Curate fictional or permissioned essays and record human judgments. Multiple reviewers per item are supported and disagreements are surfaced — subjective labels are not treated as ground truth. Student essays are never added automatically.
         </PageHeader>
         <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
@@ -34,7 +36,7 @@ export default function Dataset() {
               <Button size="sm" onClick={async () => { try { await api("/admin/dataset", { method: "POST", json: nw }); setNw({ ...nw, text: "" }); reload(); } catch (e: any) { setErr(e.message); } }}>Add</Button>
             </Card>
             <ul className="space-y-1.5">{(data || []).map((d) => (
-              <li key={d.id}><button onClick={() => open(d.id)} className={cn("block w-full rounded-lg border bg-card px-3 py-2 text-left text-sm", item?.id === d.id ? "border-ink" : "border-rule")}>
+              <li key={d.id}><button onClick={() => open(d.id)} className={cn("focus-ring block w-full rounded-lg px-3 py-2 text-left text-sm transition-colors", item?.id === d.id ? "bg-paper-2" : "bg-card hover:bg-paper-2/60")}>
                 <span className="line-clamp-1">{d.excerpt}</span><span className="mt-1 flex gap-1"><Badge>{d.provenance}</Badge><Badge>{d.split}</Badge><Badge tone="green">{d.annotations} annotations</Badge>{d.disagreements.length > 0 && <Badge tone="red">{d.disagreements.length} disagreements</Badge>}</span></button></li>))}</ul>
           </div>
           {item && (

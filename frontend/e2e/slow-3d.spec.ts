@@ -12,15 +12,15 @@ test("a device that would be slow gets flat pictures, until someone asks for 3D"
     await send("PATCH", "/api/me", { onboarded: true });
   }, `slow${Date.now()}${Math.random()}@example.com`);
   await page.goto("/settings");
-  const choice = page.getByLabel("Pictures in 3D");
-  await expect(choice).toHaveValue("auto");
+  const choice = page.getByRole("button", { name: /^Pictures in 3D/ }), choose = async (name: string) => { await choice.click(); await page.getByRole("option", { name }).click(); };
+  await expect(choice).toHaveText("When the device is fast enough");
   await expect(page.getByText(/This device would draw 3D slowly/)).toBeVisible();
-  await choice.selectOption("always");
+  await choose("Always");
   await expect(scenes.first()).toBeVisible();
   await page.reload();
-  await expect(choice).toHaveValue("always");
+  await expect(choice).toHaveText("Always");
   await expect(scenes.first()).toBeVisible();
-  await choice.selectOption("never");
+  await choose("Never");
   await expect(scenes).toHaveCount(0);
 });
 

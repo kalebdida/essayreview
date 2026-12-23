@@ -1,6 +1,7 @@
 "use client";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { ChevronDown } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/api";
 
@@ -27,7 +28,8 @@ export function Button({ className, variant, size, asChild, ...props }: React.Bu
   return <C className={cn(button({ variant, size }), className)} {...props} />;
 }
 
-const field = "focus-ring w-full rounded-xl border border-rule bg-paper/60 text-sm text-ink placeholder:text-ink-3 transition focus:border-hi/70 focus:bg-paper-2/60";
+// 16 pixels on a phone: an iPhone zooms into fields with smaller letters.
+export const field = "focus-ring w-full rounded-xl border border-rule bg-paper/60 text-base text-ink md:text-sm placeholder:text-ink-3 transition focus:border-hi/70 focus:bg-paper-2/60";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => (
   <input ref={ref} className={cn(field, "h-11 px-3.5", className)} {...p} />
@@ -39,16 +41,24 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
 ));
 Textarea.displayName = "Textarea";
 
-export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(field, "h-11 px-3", className)} {...p}>{children}</select>;
-}
+/** What a field is called, for the pickers that stand in it (pick.tsx, date.tsx). */
+export const InField = React.createContext<{ id: string; label: string } | null>(null);
+
+/** What a field still needs. It is said under the field, in place of the browser's own bubble. */
+const needs = (x: HTMLInputElement) => x.validity.valueMissing ? "This is still missing." : x.validity.typeMismatch ? `This isn’t a whole ${x.type === "email" ? "email" : "web"} address yet.` : x.validity.tooShort ? `At least ${x.minLength} characters.` : x.validationMessage;
 
 export function Field({ label, hint, children, className }: { label: string; hint?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  const id = React.useId(), [wrong, setWrong] = React.useState("");
+  const refused = (e: React.FormEvent) => {
+    const x = e.target as HTMLInputElement;
+    e.preventDefault(); setWrong(needs(x));
+    if ([...(x.form?.elements ?? [])].find((y) => (y as HTMLInputElement).validity?.valid === false) === x) x.focus(); // the first one of the form
+  };
   return (
-    <label className={cn("block space-y-1.5", className)}>
-      <span className="text-[13px] font-semibold text-ink-2">{label}</span>
-      {children}
-      {hint && <span className="block text-xs text-ink-3">{hint}</span>}
+    <label className={cn("block space-y-1.5", className)} onInvalid={refused} onInput={() => setWrong("")}>
+      <span id={id} className="text-[13px] font-semibold text-ink-2">{label}</span>
+      <InField.Provider value={React.useMemo(() => ({ id, label }), [id, label])}>{children}</InField.Provider>
+      {wrong ? <span role="alert" className="block animate-rise text-[13px] font-semibold text-margin">{wrong}</span> : hint && <span className="block text-xs text-ink-3">{hint}</span>}
     </label>
   );
 }
@@ -63,6 +73,20 @@ export function Badge({ className, tone = "neutral", ...p }: React.HTMLAttribute
     ochre: "bg-ochre-soft text-ochre", ink: "bg-ink text-paper", hi: "bg-hi text-paper", sky: "bg-sky-soft text-sky",
   };
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", tones[tone], className)} {...p} />;
+}
+
+/** Something not everybody needs: its heading, and the rest once it is opened. `open`: how it starts. */
+export function Fold({ title, text, open: starts = false, children, className }: { title: string; text?: string; open?: boolean; children: React.ReactNode; className?: string }) {
+  const [open, setOpen] = React.useState(starts), id = React.useId();
+  return (
+    <section className={className}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="focus-ring group flex w-full items-center justify-between gap-4 rounded-xl py-2 text-left">
+        <span><span className="block font-display text-xl font-bold">{title}</span>{text && <span className="mt-0.5 block text-sm leading-relaxed text-ink-3">{text}</span>}</span>
+        <span className={cn("shrink-0 text-ink-2 transition-transform duration-300", open && "rotate-180")}><ChevronDown size={20} /></span>
+      </button>
+      <div id={id} className={cn("grid transition-[grid-template-rows,opacity] duration-[380ms] ease-[cubic-bezier(.2,.8,.2,1)]", open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!open}>
+        <div className="-mx-1 overflow-hidden px-1"><div className="pb-1 pt-4">{children}</div></div></div>
+    </section>);
 }
 
 /** Loading, or why it can't be loaded. */
@@ -101,24 +125,28 @@ export function PageHeader({ eyebrow, title, children, actions }: { eyebrow?: st
   );
 }
 
-/** For a layer that covers the page: the keyboard goes into it, stays in it, and returns to where it was; the page behind doesn't scroll. */
-export function useLayer(open: boolean, close?: () => void) {
+/** For a layer that covers the page: the keyboard goes into it, stays in it, and returns to where it was; the page behind doesn't scroll (`still`).
+ *  Escape closes it, and so does a phone's back button instead of leaving the page. Something marked data-first is where the keyboard starts. */
+export function useLayer(open: boolean, close?: () => void, still = true) {
   const ref = React.useRef<HTMLDivElement>(null), shut = React.useRef(close);
   shut.current = close;
   React.useEffect(() => {
     const box = ref.current, before = document.activeElement as HTMLElement | null;
     if (!open || !box) return;
-    box.focus({ preventScroll: true }); document.body.style.overflow = "hidden";
+    (box.querySelector<HTMLElement>("[data-first]") || box).focus({ preventScroll: true });
+    if (still) document.body.style.overflow = "hidden";
+    const Watcher = (window as any).CloseWatcher, watcher = Watcher && shut.current ? new Watcher() : null;
+    if (watcher) watcher.onclose = () => shut.current?.();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") shut.current?.();
+      if (e.key === "Escape" && !watcher) shut.current?.();
       if (e.key !== "Tab") return;
-      const all = [...box.querySelectorAll<HTMLElement>("a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex='0']")].filter((x) => x.getClientRects().length);
+      const all = [...box.querySelectorAll<HTMLElement>("a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex='0']")].filter((x) => x.tabIndex >= 0 && x.getClientRects().length);
       const at = document.activeElement, out = !box.contains(at) || at === box;
       if (e.shiftKey ? out || at === all[0] : out || at === all[all.length - 1]) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0]?.focus(); }
     };
     document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("keydown", key); document.body.style.overflow = ""; before?.focus({ preventScroll: true }); };
-  }, [open]);
+    return () => { document.removeEventListener("keydown", key); watcher?.destroy(); if (still) document.body.style.overflow = ""; before?.focus({ preventScroll: true }); };
+  }, [open, still]);
   return ref;
 }
 

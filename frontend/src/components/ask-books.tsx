@@ -7,6 +7,7 @@ import * as React from "react";
 import { useAi } from "@/components/ai";
 import { Button, ErrorNote, useStay } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useCalm } from "@/lib/calm";
 
 export const INKS = ["#ffe14d", "#ff6fae", "#5fe8b5", "#7cc4ff", "#ffa34d", "#b9a6ff"];
 const DARK = "#0e1433", COVER = 10.4, TURN = 48;
@@ -87,12 +88,12 @@ export function AskBooks({ books, only, setOnly }: { books: Book[] | null; only:
   const [q, setQ] = React.useState("");
   const [answers, setAnswers] = React.useState<Answer[]>([]), [shown, setShown] = React.useState(0), [hot, setHot] = React.useState<number[] | null>(null);
   const [busy, setBusy] = React.useState(""), [err, setErr] = React.useState<string | null>(null);
-  const shelf = React.useRef<HTMLDivElement>(null), stay = useStay(!!busy), a = busy ? undefined : answers[shown];
+  const calm = useCalm(), shelf = React.useRef<HTMLDivElement>(null), stay = useStay(!!busy), a = busy ? undefined : answers[shown];
   const ask = async (question: string) => {
     question = question.trim();
     if (busy || question.length < 3) return;
     setQ(question); setBusy(question); setErr(null); setHot(null);
-    shelf.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); // the books and their answer on one screen
+    shelf.current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" }); // the books and their answer on one screen
     try {
       const got = await api<Omit<Answer, "question">>("/knowledge/ask", { method: "POST", json: { question, books: only } });
       setAnswers((all) => [{ ...got, question }, ...all]); setShown(0); setQ("");

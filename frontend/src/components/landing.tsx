@@ -2,13 +2,13 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Cpu, Feather, Quote, ShieldCheck } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
 import { missing } from "@/components/three/missing";
 import { useAi } from "@/components/ai";
 import { useAuth } from "@/components/auth";
 import { Reveal, Tilt } from "@/components/motion";
-import { InkField, Logo, Visitor } from "@/components/shell";
+import { Logo, Page, Visitor } from "@/components/shell";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/api";
 
@@ -64,8 +64,7 @@ export function Landing({ demo }: { demo: Demo }) {
   const { user } = useAuth();
   const ai = useAi();
   return (
-    <div className="overflow-x-hidden">
-      <InkField intensity={1.3} />
+    <Page><div className="overflow-x-hidden">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
         <Logo />
         <nav className="flex items-center gap-2 text-sm">
@@ -172,7 +171,7 @@ export function Landing({ demo }: { demo: Demo }) {
             <p className="mx-auto mt-5 max-w-2xl font-serif text-lg leading-relaxed text-paper/80">
               MARGIN is a writing tool, not an admissions office. Its scores are diagnostic, never predictions. {ai?.hosted ? "It is written by an AI model and it can be wrong." : "A local model is slower than a commercial cloud service (notes start within seconds, but a full review takes a couple of minutes) and it can be wrong."} Use it to see your draft more clearly, then trust your judgment.
             </p>
-            {!PREVIEW && <Button asChild size="lg" variant="dark" className="mt-9"><Link href={user ? "/dashboard" : "/register"}>Join the free beta</Link></Button>}
+            {!PREVIEW && <Button asChild size="lg" variant="dark" className="mt-9"><Link href={user ? "/dashboard" : "/register"}>{user ? "Open workspace" : "Create my account"}</Link></Button>}
           </Reveal>
         </div>
       </section>
@@ -182,6 +181,6 @@ export function Landing({ demo }: { demo: Demo }) {
         <Logo className="text-base" />
         <p>Free beta. Not affiliated with any college or admissions organization.{!PREVIEW && <> <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">Privacy</Link></>}</p>
       </footer>
-    </div>
+    </div></Page>
   );
 }

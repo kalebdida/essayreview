@@ -1,10 +1,11 @@
 "use client";
 import { Link2, RefreshCw, Upload } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
 import { useFetch, usePoll } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, Empty, ErrorNote, Field, Input, PageHeader, Select, Spinner, Textarea, WideTable } from "@/components/ui";
+import { Select } from "@/components/pick";
+import { Badge, Button, Card, Empty, ErrorNote, Field, Input, PageHeader, Spinner, Textarea, WideTable } from "@/components/ui";
 import { MetaFields, RIGHTS, sourceTone as tone } from "@/components/knowledge-meta";
 import { api, cn } from "@/lib/api";
 
@@ -37,7 +38,7 @@ export default function Knowledge() {
   };
   return (
     <AppShell admin>
-      <PageHeader eyebrow="Administration" title="Knowledge base" actions={<Button variant="outline" onClick={async () => { await api("/knowledge/reindex", { method: "POST" }); reload(); }}><RefreshCw size={14} /> Re-index all</Button>}>
+      <PageHeader title="Knowledge base" actions={<Button variant="outline" onClick={async () => { await api("/knowledge/reindex", { method: "POST" }); reload(); }}><RefreshCw size={14} /> Re-index all</Button>}>
         Upload writing guides, articles and excerpts you have the right to use. Text is extracted, split into passages and indexed automatically.
       </PageHeader>
       <Card className="mb-10 p-6">

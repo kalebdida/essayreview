@@ -4,20 +4,22 @@ import { motion } from "framer-motion";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, Input, PageHeader, Select, Spinner, WideTable } from "@/components/ui";
+import { Select } from "@/components/pick";
+import { Badge, Button, Card, Input, PageHeader, Spinner, WideTable } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
+import { notice } from "@/components/notice";
 
 export default function Users() {
   const { data, reload } = useFetch<any[]>("/admin/users");
-  const patch = async (id: number, body: any) => { try { await api(`/admin/users/${id}`, { method: "PATCH", json: body }); } catch (e: any) { alert(e.message); } reload(); };
+  const patch = async (id: number, body: any) => { try { await api(`/admin/users/${id}`, { method: "PATCH", json: body }); } catch (e: any) { notice("action", { text: e.message }); } reload(); };
   const [link, setLink] = React.useState<{ who: string; url: string; hours: number; copied?: boolean } | null>(null);
   const newPassword = async (u: any) => {
-    try { const r = await api<any>(`/admin/users/${u.id}/password-link`, { method: "POST" }); setLink({ who: u.name || u.email, url: window.location.origin + r.path, hours: r.hours }); window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e: any) { alert(e.message); }
+    try { const r = await api<any>(`/admin/users/${u.id}/password-link`, { method: "POST" }); setLink({ who: u.name || u.email, url: window.location.origin + r.path, hours: r.hours }); window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e: any) { notice("action", { text: e.message }); }
   };
   const copy = async () => { try { await navigator.clipboard.writeText(link!.url); setLink({ ...link!, copied: true }); } catch { (document.getElementById("password-link") as HTMLInputElement | null)?.select(); } };
   return (
     <AppShell admin>
-      <PageHeader eyebrow="Administration" title="Users & quotas">Per-user quota overrides the global default. Leave blank to use the default.</PageHeader>
+      <PageHeader title="Users & quotas">Per-user quota overrides the global default. Leave blank to use the default.</PageHeader>
       {link && <motion.div key={link.url} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><Card className="mb-6 space-y-3 p-5">
         <h2 className="font-display text-xl font-bold">New password for {link.who}</h2>
         <p className="text-sm leading-relaxed text-ink-2">Send them this link in a private message. It works once, within {link.hours} hours, and whoever opens it gets into this account. Until then the old password keeps working.</p>

@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 const A = "I learned a lot about patience in that kitchen.", B = "I was very proud that day.";
 const NEW = "For three winters I was not allowed to touch the pot.", MORE = " Then he went blind.";
 
-test("a review is worked through note by note, beside the essay", async ({ page }) => {
+test("a review is worked through note by note, beside the essay", async ({ page, isMobile }) => {
   await page.goto("/register");
   const call = (method: string, url: string, body?: unknown) => page.evaluate(async ([method, url, body]: any) => {
     const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
@@ -26,12 +26,15 @@ test("a review is worked through note by note, beside the essay", async ({ page 
   await page.route("**/api/reviews/1/leave", (r) => r.fulfill({ json: { left: true } }));
 
   await page.goto(`/essays/${essay.id}`);
-  const list = page.getByTestId("revise"), first = list.getByRole("listitem").nth(0), second = list.getByRole("listitem").nth(1);
+  const list = page.getByTestId("revise"), first = list.locator("li").nth(0), second = list.locator("li").nth(1);
   await expect(list).toContainText("0 of 2 done");
   await expect(page.locator(".ProseMirror .open-note")).toHaveText([A, B]); // underlined in the essay
-  // rewriting the passage crosses the note off, and MARGIN can be asked about it
-  const selected = () => page.evaluate(() => getSelection()!.toString());
+  // rewriting the passage crosses the note off, and MARGIN can be asked about it. A phone shows the essay or the notes: the note that is tapped comes along.
+  const selected = () => page.evaluate(() => getSelection()!.toString()), rewrite = async () => { if (isMobile) await page.getByRole("button", { name: "Rewrite it" }).click(); };
+  if (isMobile) { await expect(list).toBeHidden(); await page.getByRole("tab", { name: "Review" }).click(); }
   await first.getByRole("button").first().click();
+  if (isMobile) { await expect(page.locator(".ProseMirror .spot")).toHaveText(A); await expect(first).toBeVisible(); await expect(second).toBeHidden(); }
+  await rewrite();
   await expect.poll(selected).toBe(A);
   state = "changed";
   await page.keyboard.type(NEW);
@@ -45,6 +48,7 @@ test("a review is worked through note by note, beside the essay", async ({ page 
   // changed once more: the answer is about an older version, and MARGIN can be asked again
   now = NEW + MORE;
   await first.getByRole("button", { name: "Show in essay" }).click();
+  await rewrite();
   await expect.poll(selected).toBe(NEW);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.type(MORE);
@@ -52,6 +56,7 @@ test("a review is worked through note by note, beside the essay", async ({ page 
   await expect(first.getByRole("button", { name: "Check it again" })).toBeVisible();
   expect(asked).toBe(3);
   // an answer that can't be fitted in is not lost
+  if (isMobile) await page.getByRole("button", { name: "The next note" }).click();
   await second.getByRole("button", { name: "Answer it" }).click();
   await expect(second.getByRole("button", { name: "Fit it in" })).toBeDisabled();
   await second.getByLabel("Your answer").fill("he put the lid back on");

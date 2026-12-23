@@ -4,6 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 import { FlatPages, Stage } from "./three/stage";
+import { useCalm } from "@/lib/calm";
 
 /** Layered manuscript pages drifting in space; highlighter strokes hint at revision. */
 function Page({ position, rotation, scale = 1, seed = 0, marked = false }: { position: [number, number, number]; rotation: [number, number, number]; scale?: number; seed?: number; marked?: boolean }) {
@@ -52,8 +53,7 @@ function Rig({ reduced }: { reduced: boolean }) {
 }
 
 export default function HeroScene() {
-  const [reduced, setReduced] = React.useState(false);
-  React.useEffect(() => { setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
+  const reduced = useCalm();
   return (
     <Stage instead={<FlatPages many />} shadows dpr={[1, 1.75]} camera={{ position: [0, 0, 5], fov: 38 }} frameloop={reduced ? "demand" : "always"} gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}>
       <ambientLight intensity={0.9} color="#c9d2ff" />

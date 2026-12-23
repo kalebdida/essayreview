@@ -1,20 +1,31 @@
 "use client";
-import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, FileText, FolderKanban, GraduationCap, LayoutDashboard, Library, LogOut, Menu, Settings, Shield, X } from "lucide-react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { ArrowLeft, ChevronDown, FileText, FolderKanban, GraduationCap, LayoutDashboard, Library, LogOut, Menu, PenLine, Settings, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
+import Link, { useGoing } from "@/components/link";
 import { cn } from "@/lib/api";
+import { useCalm } from "@/lib/calm";
+import { essay, inside, travelled, up } from "@/lib/ways";
+import { Sheet } from "./sheet";
 import { missing } from "./three/missing";
-import { useAuth, useRequireAuth } from "./auth";
-import { Button, Spinner, useLayer } from "./ui";
+import { type User, useAuth, useRequireAuth } from "./auth";
+import { Button, Spinner } from "./ui";
 
-export const InkField = dynamic(() => import("./three/ink-field").catch(missing), { ssr: false });
+const InkField = dynamic(() => import("./three/ink-field").catch(missing), { ssr: false });
+const PREVIEW = process.env.NEXT_PUBLIC_PREVIEW === "1";
+
+/** The ink behind every page. There is one, and it flows on while the pages change. */
+export function Backdrop() {
+  const path = usePathname();
+  return <InkField intensity={/^\/(welcome|join)?$/.test(path) ? 1.3 : 1} />;
+}
 
 export function Logo({ className }: { className?: string }) {
+  const { user } = useAuth();
   return (
-    <Link href="/" className={cn("group inline-flex items-center gap-2 font-display text-[1.35rem] font-extrabold tracking-[-.03em]", className)} aria-label="MARGIN AI home">
+    <Link href={user?.onboarded ? "/dashboard" : "/"} className={cn("group inline-flex items-center gap-2 font-display text-[1.35rem] font-extrabold tracking-[-.03em]", className)} aria-label="MARGIN AI home">
       <span className="relative">
         <span className="relative z-10">margin</span>
         <span className="absolute -inset-x-1 bottom-[.12em] z-0 h-[.42em] origin-left rounded-sm bg-hi/90 transition-transform duration-500 group-hover:scale-x-[1.12]" />
@@ -24,7 +35,13 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
-/* Each destination has its own highlighter colour, used for its dot and its active pill. */
+const WAYS = { forward: "page-forward", back: "page-back", right: "page-right", left: "page-left", still: "none", default: "page-fade" };
+/** A whole page. It leaves and arrives like a sheet of paper, in the direction that lib/ways.ts gives. */
+export function Page({ children }: { children: React.ReactNode }) {
+  return <React.ViewTransition enter={WAYS} exit={WAYS} default="none">{children}</React.ViewTransition>;
+}
+
+/* Each destination has its own highlighter colour. */
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, color: "#ffe14d" },
   { href: "/essays", label: "Essays", icon: FileText, color: "#ff6fae" },
@@ -32,6 +49,8 @@ const NAV = [
   { href: "/academy", label: "Academy", icon: GraduationCap, color: "#5fe8b5" },
   { href: "/library", label: "Library", icon: Library, color: "#ffa34d" },
 ];
+const SETTINGS = { href: "/settings", label: "Settings", icon: Settings, color: "#b9a6ff" };
+const INVITE = { href: "/invite", label: "Invite testers", icon: UserPlus, color: "#ffe14d" };
 const ADMIN_NAV = [
   ["/admin/supply", "Send files"], ["/admin", "Overview"], ["/admin/knowledge", "Knowledge base"], ["/admin/principles", "Principle Cards"], ["/admin/examples", "Example essays"],
   ["/admin/academy", "Academy content"], ["/admin/models", "AI model"], ["/admin/users", "Users & quotas"], ["/admin/settings", "Settings & flags"],
@@ -50,12 +69,12 @@ function useOutside(open: boolean, close: () => void) {
   return ref;
 }
 
-function NavPill({ item, on, onClick, idp }: { item: (typeof NAV)[number]; on: boolean; onClick?: () => void; idp: string }) {
+function NavPill({ item, on }: { item: (typeof NAV)[number]; on: boolean }) {
   const I = item.icon;
   return (
-    <Link href={item.href} onClick={onClick} aria-current={on ? "page" : undefined}
+    <Link href={item.href} aria-current={on ? "page" : undefined}
       className={cn("focus-ring group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors", on ? "text-ink" : "text-ink-2 hover:text-ink")}>
-      {on && <motion.span layoutId={`nav-${idp}`} className="absolute inset-0 rounded-full border" transition={{ type: "spring", stiffness: 420, damping: 34 }}
+      {on && <motion.span layoutId="nav-top" className="absolute inset-0 rounded-full border" transition={{ type: "spring", stiffness: 420, damping: 34 }}
         style={{ background: `${item.color}22`, borderColor: `${item.color}66`}} />}
       <span className="relative flex items-center gap-2">
         <I size={15} strokeWidth={2.2} className="transition-transform group-hover:-rotate-6 group-hover:scale-110" style={{ color: on ? item.color : undefined }} />
@@ -136,7 +155,9 @@ function UserMenu({ user, logout }: { user: any; logout: () => void }) {
               </div>
               <p className="mt-2 text-[11px] text-ink-3">Free beta. Each bar is one review.</p>
             </div>
-            <Link href="/settings" onClick={() => setOpen(false)} role="menuitem" className="group mt-3 flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm text-ink-2 transition hover:bg-paper-2 hover:text-ink">
+            {user.role === "admin" && <Link href="/invite" onClick={() => setOpen(false)} role="menuitem" className="group mt-3 flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm font-semibold text-hi transition hover:bg-paper-2">
+              <UserPlus size={15} /> Invite testers</Link>}
+            <Link href="/settings" onClick={() => setOpen(false)} role="menuitem" className={cn("group flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm text-ink-2 transition hover:bg-paper-2 hover:text-ink", user.role !== "admin" && "mt-3")}>
               <Settings size={15} className="transition-transform group-hover:rotate-45" /> Settings</Link>
             <button onClick={logout} role="menuitem" className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-sm text-ink-2 transition hover:bg-margin-soft hover:text-margin">
               <LogOut size={15} /> Sign out</button>
@@ -146,92 +167,129 @@ function UserMenu({ user, logout }: { user: any; logout: () => void }) {
   );
 }
 
-/** The bar at the top: clear at the start of a page, solid as soon as something is scrolled under it. */
-function Bar({ children }: { children: React.ReactNode }) {
-  const [scrolled, setScrolled] = React.useState(false);
-  React.useEffect(() => {
-    const f = () => setScrolled(window.scrollY > 8);
-    f(); window.addEventListener("scroll", f, { passive: true });
-    return () => window.removeEventListener("scroll", f);
-  }, []);
+/** The bar at the top: clear at the start of a page, solid as soon as something is scrolled under it. On a phone it makes room while someone reads on. */
+function Bar({ children, stays }: { children: React.ReactNode; stays?: boolean }) {
+  const { scrollY } = useScroll(), [at, setAt] = React.useState({ solid: false, away: false }), turn = React.useRef(0);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const was = scrollY.getPrevious() ?? 0;
+    if (y > was !== turn.current > 0) turn.current = y > was ? Math.max(y, 1) : -Math.max(y, 1); // where the direction changed last
+    const far = Math.abs(y - Math.abs(turn.current)) > 24, away = !stays && y > 120 && (far ? turn.current > 0 : at.away), solid = y > 8;
+    if (away !== at.away || solid !== at.solid) setAt({ away, solid });
+  });
+  React.useEffect(() => { document.documentElement.style.setProperty("--bar", at.away && window.innerWidth < 1024 ? "8px" : "84px"); }, [at.away]);
   return (
-    <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} className="no-print sticky top-0 z-40 px-3 pt-3 md:px-6">
+    <header className={cn("no-print bar-top sticky top-0 z-40 px-3 pt-3 transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] md:px-6", at.away && "max-lg:-translate-y-[120%]")}>
       <div className={cn("mx-auto flex max-w-[1440px] items-center justify-between gap-3 rounded-full border px-3 py-1.5 transition-all duration-300 md:pl-6",
-        scrolled ? "bg-paper/95 border-rule/80" : "border-transparent")}>{children}</div>
-    </motion.header>);
+        at.solid ? "border-rule/80 bg-paper/95" : "border-transparent")}>{children}</div>
+    </header>);
+}
+
+/** The stroke along the top edge while a page is on its way. */
+function OnItsWay() {
+  const going = useGoing();
+  return <AnimatePresence>{going && <motion.div key="going" aria-hidden className="no-print fixed inset-x-0 top-0 z-[90] h-1 origin-left bg-hi" initial={{ scaleX: 0, opacity: 1 }} animate={{ scaleX: 0.85 }} exit={{ scaleX: 1, opacity: 0 }} transition={{ scaleX: { duration: going ? 5 : 0.2, ease: [0.1, 0.7, 0.2, 1] }, opacity: { duration: 0.35 } }} />}</AnimatePresence>;
+}
+
+/** What stays where it is while the pages change: the bar at the top, and on a phone the one at the bottom. */
+export function Frame() {
+  const still = useCalm();
+  const { user, logout } = useAuth(), path = usePathname(), back = up(path), last = React.useRef(path), returned = React.useRef("");
+  last.current = path;
+  React.useEffect(() => {
+    const first = (e: PopStateEvent) => { returned.current = travelled(last.current, window.location.pathname, (e as any).hasUAVisualTransition)[0] ?? ""; };
+    const then = () => { const how = returned.current; if (how) React.startTransition(() => React.addTransitionType(how)); };
+    window.addEventListener("popstate", first, true);
+    const t = setTimeout(() => window.addEventListener("popstate", then)); // after the router's own: a page that has to be fetched first is told as well
+    return () => { clearTimeout(t); window.removeEventListener("popstate", first, true); window.removeEventListener("popstate", then); };
+  }, []);
+  // With the back button React puts a page that it still has in place at once, without a view transition. Then the page comes in by itself.
+  React.useLayoutEffect(() => {
+    const how = returned.current, from = ({ back: -30, left: -38, forward: 72, right: 38 } as Record<string, number>)[how]; returned.current = "";
+    if (from && !(document as any).activeViewTransition) document.querySelector("main")?.animate([{ transform: still ? "none" : `translateX(${from}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: still ? 240 : 420, easing: "cubic-bezier(.16,1,.3,1)" });
+  }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+  const on = !!user?.onboarded && inside(path);
+  return (<>
+    <OnItsWay />
+    {on && <Bar>
+      <div className="flex h-11 items-center lg:hidden"><AnimatePresence mode="popLayout" initial={false}>
+        <motion.div key={back?.href ?? "logo"} initial={{ opacity: 0, x: back ? 22 : -22 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: back ? -22 : 22 }} transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}>
+          {back ? <Link href={back.href} transitionTypes={["back"]} className="focus-ring flex h-11 items-center gap-2 rounded-full pr-4 font-display text-lg font-bold"><ArrowLeft size={20} /> {back.label}</Link> : <Logo className="pl-1" />}
+        </motion.div></AnimatePresence></div>
+      <Logo className="max-lg:!hidden" />
+      <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/65 p-1 lg:flex" aria-label="Main">
+        {NAV.map((n) => <NavPill key={n.href} item={n} on={path.startsWith(n.href)} />)}
+        {user.role === "admin" && <AdminMenu path={path} />}
+      </nav>
+      <div className="hidden lg:block"><UserMenu user={user} logout={logout} /></div>
+    </Bar>}
+    {on && !essay(path) && <TabBar user={user} logout={logout} path={path} />}
+  </>);
+}
+
+export const TAB = "focus-ring relative flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[11.5px] font-bold";
+/** One place in the bar at the bottom of a phone. The highlighter slides over the name of the page that is open. */
+export function TabFace({ icon: I, label, on, bar, count }: { icon: typeof Menu; label: string; on: boolean; bar: string; count?: number }) {
+  return (<>
+    <motion.span animate={on ? { y: [0, -5, 0], rotate: [0, -9, 0] } : { y: 0, rotate: 0 }} transition={{ duration: 0.38, ease: "easeOut" }} className={cn("relative transition-colors", on ? "text-hi" : "text-ink-3")}><I size={21} strokeWidth={on ? 2.4 : 2} />
+      <AnimatePresence>{!!count && <motion.span key={count} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} className="absolute -right-3 -top-1.5 min-w-[17px] rounded-[5px] bg-margin px-1 text-center text-[10.5px] font-extrabold leading-[16px] text-paper">{count}</motion.span>}</AnimatePresence></motion.span>
+    <span className={cn("relative px-1.5 leading-[1.35] transition-colors duration-200", on ? "text-paper" : "text-ink-2")}>
+      {on && <motion.span layoutId={bar} className="absolute inset-0 -rotate-1 rounded-[4px] bg-hi" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}<span className="relative">{label}</span></span>
+  </>);
+}
+export const BOTTOM = "no-print bar-tabs fixed inset-x-0 bottom-0 z-40 border-t border-rule/70 bg-[#0b1029] pb-[env(safe-area-inset-bottom)]";
+
+function TabBar({ user, logout, path }: { user: User; logout: () => void; path: string }) {
+  const [more, setMore] = React.useState(false), close = React.useCallback(() => setMore(false), []);
+  const at = path.startsWith("/reviews") ? "/essays" : path, on = (href: string) => at.startsWith(href) && at !== "/essays/new";
+  const tab = (n: (typeof NAV)[number], label = n.label) => <Link key={n.href} href={n.href} aria-current={on(n.href) ? "page" : undefined} className={TAB}><TabFace icon={n.icon} label={label} on={on(n.href)} bar="tab-marker" /></Link>;
+  const rest = !NAV.some((n) => n.href !== "/projects" && n.href !== "/academy" && on(n.href)) && at !== "/essays/new";
+  const row = "focus-ring flex min-h-[54px] items-center gap-4 rounded-2xl px-3 text-[17px] font-semibold";
+  return (<>
+    <motion.nav aria-label="Main" className={cn(BOTTOM, "lg:hidden")} initial={{ y: 90 }} animate={{ y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 36, delay: 0.1 }}>
+      <div className="mx-auto flex h-[66px] max-w-lg items-stretch px-1.5 py-1">
+        {tab(NAV[0], "Desk")}{tab(NAV[1])}
+        <Link href="/essays/new" aria-label="New essay" aria-current={path === "/essays/new" ? "page" : undefined} className="focus-ring group relative mx-1 flex w-[62px] shrink-0 items-center justify-center rounded-2xl">
+          <motion.span whileTap={{ rotate: -16, scale: 0.9 }} animate={path === "/essays/new" ? { rotate: -6, y: -2 } : { rotate: 0, y: -8 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="flex h-[54px] w-[54px] items-center justify-center rounded-[1.1rem] bg-hi text-paper"><PenLine size={24} strokeWidth={2.3} /></motion.span></Link>
+        {tab(NAV[4])}
+        <button type="button" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)} className={TAB}><TabFace icon={Menu} label="More" on={rest} bar="tab-marker" /></button>
+      </div>
+    </motion.nav>
+    <Sheet open={more} close={close} label="More">
+      <div className="overflow-y-auto overscroll-contain px-4 pb-5">
+        <div className="flex items-center justify-between gap-4 px-3 pb-3 pt-1"><p className="min-w-0"><span className="block truncate font-display text-xl font-bold">{user.name || user.email}</span><span className="block truncate text-sm text-ink-3">{user.name ? user.email : ""}</span></p>
+          <p className="shrink-0 text-right text-[13px] leading-snug text-ink-3"><span className="font-display text-xl font-bold text-ink">{user.usage.remaining}</span><br />reviews left</p></div>
+        <nav aria-label="More" className="stagger grid">
+          {[...(user.role === "admin" ? [INVITE] : []), NAV[2], NAV[3], SETTINGS].map((n) => (
+            <Link key={n.href} href={n.href} onClick={close} aria-current={on(n.href) ? "page" : undefined} className={row}><n.icon size={22} style={{ color: n.color }} /><span className={cn("pick", on(n.href) && "on")}>{n.label}</span></Link>))}
+        </nav>
+        {user.role === "admin" && <details className="group mt-1 rounded-2xl"><summary className={cn(row, "cursor-pointer list-none text-ink-2")}><Shield size={22} className="text-margin" /> Owner&rsquo;s pages <ChevronDown size={18} className="ml-auto transition-transform group-open:rotate-180" /></summary>
+          <div className="grid grid-cols-2 gap-x-2 pb-2 pl-[3.1rem]">{ADMIN_NAV.map(([href, label]) => <Link key={href} href={href} onClick={close} className={cn("py-2.5 text-[15px]", path === href ? "font-semibold text-hi" : "text-ink-2")}>{label}</Link>)}</div></details>}
+        <button type="button" onClick={logout} className={cn(row, "w-full text-ink-2")}><LogOut size={22} className="text-ink-3" /> Sign out</button>
+      </div>
+    </Sheet>
+  </>);
 }
 
 /** Where a visitor can go from a page that everyone may read. */
 export function Visitor() {
   const { user } = useAuth();
-  if (process.env.NEXT_PUBLIC_PREVIEW === "1") return <span className="rounded-full border border-hi/50 px-3 py-1.5 text-xs font-semibold text-hi">Preview</span>;
+  if (PREVIEW) return <span className="rounded-full border border-hi/50 px-3 py-1.5 text-xs font-semibold text-hi">Preview</span>;
   return user ? <Button asChild size="sm"><Link href="/dashboard">Open workspace</Link></Button> : (<>
     <Link href="/login" className="whitespace-nowrap px-3 py-2 text-ink-2 transition hover:text-ink">Sign in</Link>
-    <Button asChild size="sm"><Link href="/register">Join the free beta</Link></Button></>);
+    <Button asChild size="sm"><Link href="/register">Create account</Link></Button></>);
 }
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen">
-      <InkField />
-      <Bar><Logo className="pl-2 md:pl-0" /><nav className="flex items-center gap-2 text-sm"><Visitor /></nav></Bar>
+    <Page><div className="min-h-screen">
+      <Bar stays><Logo className="pl-2 md:pl-0" /><nav className="flex items-center gap-2 text-sm"><Visitor /></nav></Bar>
       <main className="mx-auto w-full max-w-[1500px] px-4 pb-12 pt-8 md:px-10 md:pt-10">{children}</main>
-    </div>);
+    </div></Page>);
 }
 
+/** A page of the workspace. The bars around it are in Frame. */
 export function AppShell({ children, admin = false, wide = false }: { children: React.ReactNode; admin?: boolean; wide?: boolean }) {
-  const { user, loading, logout } = useRequireAuth({ admin });
-  const path = usePathname();
-  const [open, setOpen] = React.useState(false);
-  const menu = useLayer(open, () => setOpen(false));
-  if (loading || !user || (admin && user.role !== "admin")) {
-    return <div className="flex min-h-screen items-center justify-center text-ink-3"><InkField /><Spinner /></div>;
-  }
-  return (
-    <div className="min-h-screen">
-      <InkField />
-      <Bar>
-        <Logo />
-        <nav className="hidden items-center gap-0.5 rounded-full border border-rule/60 bg-paper/65 p-1 lg:flex" aria-label="Main">
-          {NAV.map((n) => <NavPill key={n.href} item={n} on={path.startsWith(n.href)} idp="top" />)}
-          {user.role === "admin" && <AdminMenu path={path} />}
-        </nav>
-        <div className="flex items-center gap-1">
-          <div className="hidden lg:block"><UserMenu user={user} logout={logout} /></div>
-          <button aria-label="Open menu" onClick={() => setOpen(true)} className="focus-ring rounded-full p-2.5 text-ink transition hover:bg-paper-2 lg:hidden"><Menu size={20} /></button>
-        </div>
-      </Bar>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div className="fixed inset-0 z-50 bg-black/70 lg:hidden" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.div ref={menu} role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1} className="absolute inset-x-3 top-3 outline-none max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-[2rem] border border-rule bg-paper p-5" onClick={(e) => e.stopPropagation()}
-              initial={{ y: -40, opacity: 0, scale: 0.97 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}>
-              <div className="mb-5 flex items-center justify-between"><Logo /><button aria-label="Close menu" onClick={() => setOpen(false)} className="focus-ring rounded-full p-2 hover:bg-paper-2"><X size={20} /></button></div>
-              <nav className="grid gap-1" aria-label="Main">
-                {[...NAV, { href: "/settings", label: "Settings", icon: Settings, color: "#b9a6ff" }].map((n, i) => (
-                  <motion.div key={n.href} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i }}>
-                    <NavPill item={n} on={path.startsWith(n.href)} onClick={() => setOpen(false)} idp="drawer" />
-                  </motion.div>))}
-              </nav>
-              {user.role === "admin" && (
-                <div className="mt-5 border-t border-rule pt-4">
-                  <p className="mb-2 flex items-center gap-2 px-2 text-xs font-semibold text-margin"><Shield size={13} /> Administration</p>
-                  <div className="grid grid-cols-2 gap-1">{ADMIN_NAV.map(([href, label]) => (
-                    <Link key={href} href={href} onClick={() => setOpen(false)} className={cn("group flex items-center gap-2 rounded-xl px-2 py-1.5 text-[13px]", path === href ? "bg-margin/15 text-ink" : "text-ink-2")}>
-                      {label}</Link>))}</div>
-                </div>)}
-              <div className="mt-5 flex items-center justify-between border-t border-rule pt-4 text-sm">
-                <span className="text-ink-2">{user.usage.limit - user.usage.remaining} of {user.usage.limit} reviews used</span>
-                <button onClick={logout} className="inline-flex items-center gap-1.5 text-ink-2 hover:text-margin"><LogOut size={14} /> Sign out</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <motion.main key={path} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
-        className={cn("min-w-0 px-4 pb-12 pt-8 md:px-10 md:pt-10", wide ? "mx-auto w-full max-w-[1500px]" : "mx-auto w-full max-w-6xl")}>{children}</motion.main>
-    </div>
-  );
+  const { user, loading } = useRequireAuth({ admin });
+  if (loading || !user || (admin && user.role !== "admin")) return <div className="flex min-h-[80dvh] items-center justify-center text-ink-3"><Spinner /></div>;
+  return <Page><main className={cn("mx-auto w-full min-w-0 px-4 pb-32 pt-6 md:px-10 md:pt-10 lg:pb-12", wide ? "max-w-[1500px]" : "max-w-6xl")}>{children}</main></Page>;
 }

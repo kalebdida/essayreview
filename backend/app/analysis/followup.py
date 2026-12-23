@@ -107,14 +107,14 @@ async def small_answer(prompt: tuple[str, str], schema: dict, shape, model: str,
     return None
 
 
-async def check(*, essay, model: str, text: str, note: dict, passage: str) -> dict:
+async def check(*, essay, model: str, text: str, note: dict, passage: str, wants: dict | None = None) -> dict:
     """`note`: an entry of progress.since(), the passage rewritten; `text`: the draft as it is now; `passage`: what stands there."""
     context = context_of(essay)
     said = [f"Where: P{note['paragraph']}" if note["paragraph"] else "Where: see the passage", f"The passage at that time: \"{note['before']}\"", f"What was wrong: {note['text']}",
             *([f"What to do: {note['step']}"] if note["step"] else []), *([f"Question asked: {note['question']}"] if note["question"] else [])]
     known = "\n".join([text, note["before"], note["text"], note["step"], note["question"]])
     try:
-        got = await small_answer(follow_up("check", essay=essay, text=text, note=said, own={"new_version": passage}), CHECK, Checked, model,
+        got = await small_answer(follow_up("check", essay=essay, text=text, note=said, own={"new_version": passage}, wants=wants), CHECK, Checked, model,
                          lambda a, last: _checked(a, text, known, context, passage, last))
     finally:
         forget()

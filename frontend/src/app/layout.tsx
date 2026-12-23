@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { AuthProvider } from "@/components/auth";
 import { Calm } from "@/components/motion";
+import { Backdrop, Frame } from "@/components/shell";
+import { MOTION } from "@/lib/calm";
+import { KEEP_OFFER } from "@/lib/offer";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,9 +21,9 @@ const TOO_OLD = 'if(!self.reads||!self.CSSLayerBlockRule)location.replace("/too-
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head><script dangerouslySetInnerHTML={{ __html: READS }} /><script dangerouslySetInnerHTML={{ __html: TOO_OLD }} /></head>
-      <body><Calm><AuthProvider>{children}</AuthProvider></Calm></body>
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: READS }} /><script dangerouslySetInnerHTML={{ __html: TOO_OLD }} /><script dangerouslySetInnerHTML={{ __html: `${MOTION};${KEEP_OFFER}` }} /></head>
+      <body tabIndex={-1}><Calm><AuthProvider><Backdrop /><Frame />{children}</AuthProvider></Calm></body>
     </html>
   );
 }

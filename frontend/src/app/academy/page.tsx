@@ -1,6 +1,6 @@
 "use client";
 import { CheckCircle2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { PageHeader, Spinner } from "@/components/ui";
@@ -12,7 +12,7 @@ export default function Academy() {
   const done = (data || []).filter((m) => m.completed).length;
   return (
     <AppShell>
-      <PageHeader eyebrow="Writing Academy" title="Learn the craft">Short, practical lessons with examples, exercises and quizzes. {data && <span className="font-semibold">{done} of {data.length} complete.</span>}</PageHeader>
+      <PageHeader title="Learn the craft">Short, practical lessons with examples, exercises and quizzes. {data && <span className="font-semibold">{done} of {data.length} complete.</span>}</PageHeader>
       {!data ? <Spinner /> : Object.entries(tracks).map(([t, mods]) => (
         <section key={t} className="mb-12">
           <h2 className="mb-4 font-display text-2xl">{t}</h2>

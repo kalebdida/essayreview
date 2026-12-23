@@ -1,18 +1,21 @@
 "use client";
-import { animate, motion, MotionConfig, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
+import { animate, motion, MotionConfig, useInView, useMotionValue, useSpring, useTransform } from "framer-motion";
 import * as React from "react";
 import { cn } from "@/lib/api";
+import { useCalm } from "@/lib/calm";
 
-/** For people who have asked their device for less motion: things are where they belong at once instead of moving there. (globals.css does the same for CSS.) */
+/** For people who have asked for less motion: things fade in where they belong instead of moving there. (globals.css does the same for CSS.) */
 export function Calm({ children }: { children: React.ReactNode }) {
-  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+  const calm = useCalm();
+  React.useEffect(() => { document.documentElement.dataset.motion = calm ? "calm" : "full"; }, [calm]);
+  return <MotionConfig reducedMotion={calm ? "always" : "never"}>{children}</MotionConfig>;
 }
 
 /** Counts up to a number when it scrolls into view. */
 export function AnimatedNumber({ value, className, duration = 1.1 }: { value: number; className?: string; duration?: number }) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const [shown, setShown] = React.useState(0); // also with reduced motion: the server, which doesn't know about it, has drawn a 0
   React.useEffect(() => {
     if (reduce) { setShown(value); return; }
@@ -38,7 +41,7 @@ export function Tilt({ children, className, max = 6 }: { children: React.ReactNo
   const x = useMotionValue(0.5), y = useMotionValue(0.5);
   const rx = useSpring(useTransform(y, [0, 1], [max, -max]), { stiffness: 200, damping: 18 });
   const ry = useSpring(useTransform(x, [0, 1], [-max, max]), { stiffness: 200, damping: 18 });
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   return (
     <motion.div className={className} style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 900 }}
       onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); x.set((e.clientX - r.left) / r.width); y.set((e.clientY - r.top) / r.height); }}

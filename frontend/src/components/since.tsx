@@ -9,6 +9,7 @@ import { diffWords } from "@/components/diff";
 import { AnimatedNumber } from "@/components/motion";
 import type { Looked, Told } from "@/components/second-look";
 import { cn, READINESS } from "@/lib/api";
+import { Select } from "@/components/pick";
 
 type Span = { start: number; end: number };
 export type Past = {
@@ -121,8 +122,8 @@ export function Since({ r, marks = [], live, onNote = () => {}, onPlace, classNa
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-3">
             <h2 className="text-sm font-medium tracking-normal">Since your review of</h2>
             {d.earlier.length > 1
-              ? <select value={past.id} onChange={(e) => setOther(+e.target.value)} aria-label="Compare with another review" className="focus-ring -ml-1.5 max-w-full rounded-lg border border-rule bg-paper/60 px-2 py-1 text-sm font-semibold text-ink-2 print:border-0 print:bg-transparent">
-                {d.earlier.map((e: any) => <option key={e.id} value={e.id}>{when(e.created_at)}, {e.mode_label.replace(/ Review$/, "")}</option>)}</select>
+              ? <Select value={past.id} onChange={(e) => setOther(+e.target.value)} aria-label="Compare with another review" className="-ml-1.5 !h-9 !w-auto max-w-full rounded-lg !px-2 !text-sm font-semibold text-ink-2 print:border-0 print:bg-transparent">
+                {d.earlier.map((e: any) => <option key={e.id} value={e.id}>{when(e.created_at)}, {e.mode_label.replace(/ Review$/, "")}</option>)}</Select>
               : <span className="-ml-1.5 font-semibold text-ink-2">{when(past.created_at)}</span>}
           </div>
           <p className={cn("mt-3 font-display font-bold leading-[1.15] tracking-[-.02em]", live ? "text-xl md:text-2xl" : "text-2xl md:text-[2.3rem]")}>

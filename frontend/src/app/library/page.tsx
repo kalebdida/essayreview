@@ -1,6 +1,6 @@
 "use client";
 import { Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
 import { AskBooks, type Book } from "@/components/ask-books";
 import { useFetch } from "@/components/auth";
@@ -18,7 +18,7 @@ export default function Library() {
   const [only, setOnly] = React.useState<number[]>([]);
   return (
     <AppShell>
-      <PageHeader eyebrow="Library" title="Ask the books">Everything MARGIN has read about writing essays. Ask a question: the books that know the answer turn to you, with the page it stands on.</PageHeader>
+      <PageHeader title="Ask the books">Everything MARGIN has read about writing essays. Ask a question: the books that know the answer turn to you, with the page it stands on.</PageHeader>
       <AskBooks books={books} only={only} setOnly={setOnly} />
       <div className="mb-6 flex flex-wrap gap-1 text-sm">{([["principles", "Lessons"], ["examples", "Example essays"], ["saved", "Saved"]] as const).map(([k, l]) => (
         <button key={k} onClick={() => setTab(k)} className={cn("rounded-full px-4 py-1.5", tab === k ? "bg-hi text-paper" : "text-ink-2 hover:bg-paper-2")}>{l}</button>))}</div>

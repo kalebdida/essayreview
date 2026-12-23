@@ -8,11 +8,12 @@ from datetime import datetime, timezone
 
 from ..analysis import grounding
 from ..analysis.engine import ReviewError, read_ahead, run_review
+from ..analysis.wishes import wishes
 from ..config import get_settings
 from ..db import SessionLocal
 from ..knowledge.retrieve import learn_phrases, make_review_retriever
 from ..llm.base import LLMUnavailable
-from ..models import AppSetting, Essay, ErrorLog, EssayVersion, Review, Suggestion
+from ..models import AppSetting, Essay, ErrorLog, EssayVersion, Review, Suggestion, User
 
 _cancel: dict[int, asyncio.Event] = {}
 _sem: asyncio.Semaphore | None = None
@@ -121,7 +122,7 @@ async def execute(review_id: int):
             now.tell(status=rv.status, progress=rv.progress)
             essay = db.get(Essay, rv.essay_id)
             ver = db.get(EssayVersion, rv.version_id)
-            text = ver.content_text
+            text, wants = ver.content_text, wishes(db.get(User, rv.user_id).preferences)
 
             async def progress(msg):
                 now.tell(progress=msg)
@@ -133,7 +134,8 @@ async def execute(review_id: int):
             await _settle((essay.id, rv.mode, rv.model, hash(text)))
             db.commit()  # nothing to save for a while: somebody else can have the connection
             t_run = time.perf_counter()
-            out = await run_review(essay=essay, text=text, mode=rv.mode, model=rv.model, retrieve=retr, cancel_event=ev, progress=progress, live=live)
+            out = await run_review(essay=essay, text=text, mode=rv.mode, model=rv.model, retrieve=retr, cancel_event=ev, progress=progress, live=live,
+                                   wants=wants)
             engine_ms = int((time.perf_counter() - t_run) * 1000)
             t_db = time.perf_counter()
             rv.result, rv.metrics, rv.validation, rv.sources = out["result"], out["stats"], out["validation"], out["sources"]
@@ -235,7 +237,8 @@ async def _read(essay_id: int, mode: str, model: str):
     db = SessionLocal()
     try:
         essay = db.get(Essay, essay_id)
-        await read_ahead(essay=essay, text=essay.content_text, mode=mode, model=model, retrieve=make_review_retriever() if flag_enabled(db, "rag") else None)
+        await read_ahead(essay=essay, text=essay.content_text, mode=mode, model=model, retrieve=make_review_retriever() if flag_enabled(db, "rag") else None,
+                         wants=wishes(db.get(User, essay.user_id).preferences))
     except Exception:  # noqa: BLE001, S110  only a head start: the review itself reports what is wrong
         pass
     finally:

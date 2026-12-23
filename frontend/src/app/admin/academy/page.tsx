@@ -5,6 +5,7 @@ import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Button, Card, ErrorNote, Field, Input, PageHeader, Textarea } from "@/components/ui";
 import { api, cn } from "@/lib/api";
+import { sure } from "@/components/questions";
 
 const lines = (a: any[]) => (a || []).map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join("\n");
 
@@ -25,7 +26,7 @@ export default function AcademyAdmin() {
   return (
     <AppShell admin wide>
       <div className="mx-auto max-w-7xl">
-        <PageHeader eyebrow="Administration" title="Academy content" actions={<Button onClick={() => setEdit({ slug: "", track: "Writing Techniques", title: "", summary: "", body_md: "", order: 99, published: false, quiz_json: "[]", examples_json: "[]", mistakes_t: "", exercises_t: "", reading_t: "", isNew: true })}><Plus size={15} /> New module</Button>} />
+        <PageHeader title="Academy content" actions={<Button onClick={() => setEdit({ slug: "", track: "Writing Techniques", title: "", summary: "", body_md: "", order: 99, published: false, quiz_json: "[]", examples_json: "[]", mistakes_t: "", exercises_t: "", reading_t: "", isNew: true })}><Plus size={15} /> New module</Button>} />
         <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
           <div className="max-h-[75vh] space-y-1 overflow-y-auto">{(data || []).map((m) => <button key={m.slug} onClick={() => open(m.slug)} className={cn("block w-full rounded-lg px-3 py-2 text-left text-sm", edit?.slug === m.slug ? "bg-hi text-paper" : "hover:bg-paper-2")}><span className="block text-[11px] opacity-60">{m.track}</span>{m.title}{!m.published && " (draft)"}</button>)}</div>
           {edit && (
@@ -43,7 +44,7 @@ export default function AcademyAdmin() {
               <Field label="Suggested reading (one per line; only verified sources)"><Textarea rows={3} value={edit.reading_t} onChange={set("reading_t")} /></Field>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.published} onChange={set("published")} /> Published</label>
               <ErrorNote error={err} />
-              <div className="flex justify-between"><Button onClick={save}>Save module</Button>{!edit.isNew && <Button variant="danger" onClick={async () => { if (confirm("Delete module?")) { await api(`/academy/${edit.slug}`, { method: "DELETE" }); setEdit(null); reload(); } }}>Delete</Button>}</div>
+              <div className="flex justify-between"><Button onClick={save}>Save module</Button>{!edit.isNew && <Button variant="danger" onClick={async () => { if (await sure("Delete this module?", "Delete")) { await api(`/academy/${edit.slug}`, { method: "DELETE" }); setEdit(null); reload(); } }}>Delete</Button>}</div>
             </Card>)}
         </div>
       </div>

@@ -3,7 +3,7 @@
  *  They are real: its answers, saved as they came (src/examples). Left out is only what it had consulted from the library, which isn't public. */
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
 import { useAuth } from "@/components/auth";
 import { Report } from "@/components/report";
@@ -40,11 +40,9 @@ export function Examples() {
             const on = e.name === name, level = READINESS[e.r.result.readiness.level];
             return (
               <button key={e.name} aria-pressed={on} onClick={() => choose(e.name)}
-                className={cn("focus-ring group rounded-3xl border p-5 text-left transition-colors md:px-7 md:py-6", on ? "border-hi/70 bg-card" : "border-rule/70 bg-card/50 hover:border-ink-3")}>
+                className={cn("focus-ring group rounded-3xl p-5 text-left transition-colors md:px-7 md:py-6", on ? "bg-card" : "bg-card/40 hover:bg-card/80")}>
                 <span className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="relative font-display text-xl font-bold tracking-[-.01em] md:text-2xl">
-                    {on && <motion.span layoutId="example" className="absolute inset-x-0 bottom-[.05em] h-[.34em] rounded-sm bg-hi/80" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
-                    <span className={cn("relative", !on && "text-ink-2 group-hover:text-ink")}>{e.title}</span></span>
+                  <span className="ml-[.32em] font-display text-xl font-bold tracking-[-.01em] md:text-2xl"><span className="pick">{e.title}</span></span>
                   <span className={cn("rounded-full px-3 py-1 text-xs font-bold", level.tone)}>{level.label}</span></span>
                 <span className="mt-2.5 block font-serif text-[15px] leading-relaxed text-ink-2">{e.r.reviewed_text.slice(0, 118).replace(/\s\S*$/, "")}…</span>
               </button>);

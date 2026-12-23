@@ -5,8 +5,10 @@ import * as React from "react";
 import { Suspense } from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, ErrorNote, Field, Input, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
+import { Select } from "@/components/pick";
+import { Badge, Button, Card, ErrorNote, Field, Input, PageHeader, Spinner, Textarea } from "@/components/ui";
 import { api, cn } from "@/lib/api";
+import { sure } from "@/components/questions";
 
 const CONF = ["established_principle", "expert_opinion", "research_finding", "anecdotal_advice", "stylistic_preference", "contested"];
 const CATS = ["opening", "narrative", "specificity", "reflection", "authenticity", "character", "voice", "structure", "ending", "technical", "prompt_fulfillment", "institutional_fit", "concision", "subject", "process", "general"];
@@ -29,13 +31,13 @@ function Principles() {
   const set = (k: string) => (e: any) => setEdit({ ...edit, [k]: e.target.value });
   return (
     <AppShell admin>
-      <PageHeader eyebrow="Administration" title="Principle Cards" actions={<Button onClick={() => setEdit({ ...empty })}><Plus size={15} /> New card</Button>}>The advice reviews draw on. Cards marked &ldquo;read automatically&rdquo; came from files you sent. Only approved cards are used in reviews and shown to students.</PageHeader>
+      <PageHeader title="Principle Cards" actions={<Button onClick={() => setEdit({ ...empty })}><Plus size={15} /> New card</Button>}>The advice reviews draw on. Cards marked &ldquo;read automatically&rdquo; came from files you sent. Only approved cards are used in reviews and shown to students.</PageHeader>
       <div className="mb-5 flex flex-wrap gap-2"><Input className="max-w-xs" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         {["", "draft", "approved", "archived"].map((s) => <button key={s} onClick={() => setStatus(s)} className={cn("rounded-full px-3 py-1 text-sm", status === s ? "bg-hi text-paper" : "hover:bg-paper-2")}>{s || "all"}</button>)}
         <Select aria-label="Source" className="max-w-xs" value={source} onChange={(e) => setSource(e.target.value)}><option value="">Every source</option>{(sources || []).map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</Select></div>
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-2">{!data ? <Spinner /> : data.map((c) => (
-          <button key={c.id} onClick={() => setEdit({ ...c })} className={cn("block w-full rounded-xl border bg-card p-4 text-left", edit?.id === c.id ? "border-ink" : "border-rule hover:border-ink-3")}>
+          <button key={c.id} onClick={() => setEdit({ ...c })} className={cn("focus-ring block w-full rounded-xl p-4 text-left transition-colors", edit?.id === c.id ? "bg-paper-2" : "bg-card hover:bg-paper-2/60")}>
             <div className="flex items-center justify-between gap-2"><span className="font-medium">{c.name}</span><Badge tone={c.status === "approved" ? "green" : c.status === "draft" ? "ochre" : "neutral"}>{c.status}</Badge></div>
             <p className="mt-1 text-xs text-ink-3">{c.category} · {c.confidence.replace(/_/g, " ")} · {ORIGIN[c.origin] || c.origin}</p></button>))}</div>
         {edit && (
@@ -61,7 +63,7 @@ function Principles() {
                   className={cn("rounded-full border px-2 py-0.5 text-xs", edit.related_ids.includes(c.id) ? "border-hi bg-hi text-paper" : "border-rule")}>{c.name}</button>))}</div></Field>
             <ErrorNote error={err} />
             <div className="flex justify-between"><div className="flex gap-2"><Button onClick={save}>Save</Button><Button variant="ghost" onClick={() => setEdit(null)}>Close</Button></div>
-              {edit.id && <Button variant="danger" onClick={async () => { if (confirm("Delete card?")) { await api(`/principles/${edit.id}`, { method: "DELETE" }); setEdit(null); reload(); } }}>Delete</Button>}</div>
+              {edit.id && <Button variant="danger" onClick={async () => { if (await sure("Delete this card?", "Delete")) { await api(`/principles/${edit.id}`, { method: "DELETE" }); setEdit(null); reload(); } }}>Delete</Button>}</div>
           </Card>)}
       </div>
     </AppShell>

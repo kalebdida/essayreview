@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Badge, Card, PageHeader, Spinner, Stat } from "@/components/ui";
@@ -26,7 +26,7 @@ export default function AdminHome() {
   const { data: kb } = useFetch<any>("/knowledge/stats");
   return (
     <AppShell admin>
-      <PageHeader eyebrow="Administration" title="Control center" />
+      <PageHeader title="Control center" />
       {!o ? <Spinner /> : (<div className="space-y-8">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <Card className="p-5"><Stat label="Users" value={o.users} /></Card>

@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CornerUpLeft, Undo2 } from "lucide-react";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
+import { useCard } from "@/components/hand";
 import { AnimatedNumber, FillBar } from "@/components/motion";
 import { AnswerQuestion, CheckPassage } from "@/components/second-look";
 import type { Past } from "@/components/since";
@@ -121,12 +122,17 @@ export function Revise({ essayId, editor, saved, locate, ready, onEssay, onSugge
 }
 
 function Item({ n, hit, rid, same, fresh, locate, ready, onEssay, onLeave }: { n: Past; hit: boolean; rid: number; same: boolean; fresh: boolean; locate: (t: string) => boolean; ready: () => Promise<boolean>; onEssay: Take; onLeave: (left: boolean) => void }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(false), { card, held, show: bring } = useCard(itemId(n));
   const now = !same && fresh ? n.now?.text : "", cut = !same && fresh && n.state === "cut";
-  const show = () => { setOpen(true); if (same) locate(n.quote); else if (now) locate(now); };
+  const show = () => { setOpen(true); bring(same ? n.quote : now); };
+  React.useEffect(() => { if (held) setOpen(true); }, [held]);
+  React.useEffect(() => { // its passage was tapped in the text
+    if (hit) bringNow.current();
+  }, [hit]);
+  const bringNow = React.useRef(show); bringNow.current = () => { if (window.innerWidth < 1024) show(); };
   return (
-    <li id={itemId(n)} className={cn("-mx-2 border-t border-rule/70 px-2 py-3.5 first:border-t-0", hit && "note-hit rounded-xl")}>
-      <button onClick={show} aria-expanded={open} className={cn("focus-ring group block w-full rounded-lg text-left transition-opacity", n.dismissed && "opacity-55")}>
+    <li id={itemId(n)} {...card} className={cn("-mx-2 border-t border-rule/70 px-2 py-3.5 first:border-t-0", hit && "note-hit rounded-xl")}>
+      <button data-show onClick={show} aria-expanded={open} className={cn("focus-ring group block w-full rounded-lg text-left transition-opacity", n.dismissed && "opacity-55")}>
         <span className={cn("block text-[14.5px] leading-relaxed", same && !n.dismissed ? "text-ink" : "text-ink-2")}>{n.step || n.text}</span>
         <span className="mt-1.5 block font-serif text-[14px] leading-[1.7] text-ink-3 transition group-hover:text-ink-2">
           {n.paragraph && <span className={cn("mr-2 font-sans text-[11.5px] font-bold", n.kind === "line" ? "text-ochre" : "text-margin")}>P{n.paragraph}</span>}

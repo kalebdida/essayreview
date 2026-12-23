@@ -1,5 +1,6 @@
 "use client";
-import { Field, Input, Select, Textarea } from "./ui";
+import { Select } from "./pick";
+import { Field, Input, Textarea } from "./ui";
 
 export const RIGHTS: Record<string, string> = { public_domain: "Public domain", open_license: "Openly licensed", permission_granted: "Permission granted", user_created: "Owner-created", private_research: "Private research (admin only)", reference_only: "Reference only (excerpts hidden)" };
 export const sourceTone = (s: string) => (s === "ready" ? "green" : s === "failed" ? "red" : s === "partial" ? "ochre" : "neutral") as any;

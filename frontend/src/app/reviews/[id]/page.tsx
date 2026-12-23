@@ -2,7 +2,7 @@
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useParams } from "next/navigation";
 import { useFetch, useLiveReview } from "@/components/auth";
 import { LiveReview, Report } from "@/components/report";

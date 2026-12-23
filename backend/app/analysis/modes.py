@@ -1,5 +1,6 @@
 """The 12 review modes. Each has dedicated instructions, focus dimensions, and a retrieval query.
 
+about: what the student is told about it; the instructions are for the model.
 in_parts: what to say instead of the instructions when a report is written in parts (schema.PARTS) and they describe the whole of it."""
 
 DIMENSIONS = ["opening", "narrative", "specificity", "reflection", "authenticity", "character", "voice", "structure",
@@ -17,6 +18,7 @@ SCORE_RUBRIC = {
 MODES = {
     "comprehensive": {
         "label": "Comprehensive Review", "dims": ["opening", "structure", "specificity", "reflection", "voice", "ending"],
+        "about": "The whole essay: what holds it back, what works, and the sentences worth changing. Start here.",
         "instructions": "Give a complete editorial review covering every listed dimension. Balance big-picture issues with a few precise line-level comments. Prioritise the few changes that would matter most and name what must be protected.",
         "in_parts": "Look at the whole draft: its opening, structure, specificity, reflection, voice and ending.",
         "query": "personal essay opening narrative specificity reflection voice structure ending revision",
@@ -24,6 +26,7 @@ MODES = {
     },
     "line_by_line": {
         "label": "Line-by-Line Review", "dims": ["specificity", "voice", "technical", "concision"],
+        "about": "Sentence by sentence, from the first one to the last.",
         "instructions": "Comment on exact sentences and passages in reading order. Every comment must quote the passage it is about. Aim for 6–10 comments spread across the whole essay, not just the opening. Offer a revision only when it clearly helps and keep the student's voice.",
         "in_parts": "Read every sentence, from the first paragraph to the last, not only the opening.",
         "query": "sentence level revision specificity word choice clarity",
@@ -31,60 +34,70 @@ MODES = {
     },
     "grammar": {
         "label": "Grammar Review", "dims": ["technical"],
+        "about": "Only real errors in grammar, spelling and punctuation.",
         "instructions": "Identify genuine grammar, punctuation, syntax, and spelling errors only. Do not rewrite for style. Each correction must quote the exact erroneous text and give the minimal corrected version. If a construction is a defensible stylistic choice (e.g. a deliberate fragment), say so rather than 'correcting' it.",
         "query": "grammar punctuation comma splice agreement syntax usage",
         "scores": False, "line_comments": (0, 4), "corrections": (0, 20),
     },
     "structural": {
         "label": "Structural Review", "dims": ["structure", "narrative", "opening", "ending"],
+        "about": "The order of your paragraphs, what each one does, and where the essay drags.",
         "instructions": "Evaluate organisation: paragraph order and purpose, transitions, coherence, balance between narration and reflection, redundancy, pacing. Describe what each paragraph does. Recommend reordering, cutting, or merging only with a clear rationale.",
         "query": "essay structure paragraph organization transitions pacing coherence",
         "scores": True, "line_comments": (2, 6), "corrections": (0, 0),
     },
     "narrative": {
         "label": "Narrative Review", "dims": ["narrative", "specificity", "reflection", "character"],
+        "about": "How you tell it: scenes, details, and whether something changes.",
         "instructions": "Evaluate storytelling: scene vs summary, progression, tension or change, concrete detail, and whether events connect to meaning. Note background that does not earn its place.",
         "query": "storytelling narrative scene detail progression show don't tell",
         "scores": True, "line_comments": (3, 7), "corrections": (0, 0),
     },
     "authenticity": {
         "label": "Authenticity Review", "dims": ["authenticity", "voice", "character"],
+        "about": "Whether it sounds like you, or like anyone.",
         "instructions": "Evaluate voice and believability: generic or borrowed language, clichés, inflated vocabulary, disproportionate emotion, manufactured vulnerability, and passages written for an imagined admissions officer rather than from genuine perspective. Identify where the writer sounds most like themself and protect those passages.",
         "query": "authentic voice cliches generic language sincerity",
         "scores": True, "line_comments": (3, 6), "corrections": (0, 0),
     },
     "reflection": {
         "label": "Reflection Review", "dims": ["reflection", "character", "ending"],
+        "about": "Whether your own thinking shows, and goes further than what happened.",
         "instructions": "Evaluate depth of reflection: does the writer explore significance, or report events? Is insight earned by what precedes it, specific rather than a general moral? Point to where reflection could deepen and pose questions the writer could answer in their own words—do not write the reflection for them.",
         "query": "reflection insight significance meaning personal growth",
         "scores": True, "line_comments": (2, 6), "corrections": (0, 0),
     },
     "prompt_compliance": {
         "label": "Prompt Compliance Review", "dims": ["prompt_fulfillment", "institutional_fit", "specificity"],
+        "about": "Whether your draft answers everything the prompt asks for.",
         "instructions": "First decompose the prompt into its central question and every explicit and implicit requirement. Then assess, requirement by requirement, whether the draft addresses it, quoting evidence. State what an incomplete answer would miss.",
         "query": "answering the prompt supplemental essay requirements why this college why major",
         "scores": True, "line_comments": (2, 6), "corrections": (0, 0), "needs_prompt": True,
     },
     "reader_simulation": {
         "label": "Admissions Reader Simulation", "dims": ["character", "authenticity", "specificity", "reflection", "opening", "ending"],
+        "about": "What a reader in a hurry would notice and remember. A simulation, not a real admissions officer.",
         "instructions": "Read as a hypothetical, attentive, time-pressed application reader would. Report what impression forms after the first paragraph, where attention drifts, what the reader learns about the writer, what questions remain, and what is memorable. You are a simulation; do not claim to represent any real admissions office or predict outcomes.",
         "query": "what readers look for personal statement impression memorable",
         "scores": False, "line_comments": (3, 6), "corrections": (0, 0),
     },
     "proofread": {
         "label": "Final Proofread", "dims": ["technical", "concision"],
+        "about": "The last check before you send it: typos, commas, and sentences a reader stumbles over.",
         "instructions": "Pre-submission check: typos, punctuation, capitalisation, consistency (tense, spelling variant, number style), word-limit compliance, and any sentence a reader might stumble on. Be exhaustive about errors and silent about style.",
         "query": "proofreading checklist punctuation consistency",
         "scores": False, "line_comments": (0, 4), "corrections": (0, 25),
     },
     "conciseness": {
         "label": "Conciseness Review", "dims": ["concision", "structure"],
+        "about": "Words you can cut without losing anything.",
         "instructions": "Find redundancy, throat-clearing, filler, stacked modifiers, and sentences that repeat earlier ideas. For each, quote the passage and offer a tighter version that preserves meaning and voice. Estimate total words that could be saved.",
         "query": "concision cutting words redundancy wordiness",
         "scores": False, "line_comments": (4, 8), "corrections": (0, 0),
     },
     "opening_ending": {
         "label": "Opening and Ending Review", "dims": ["opening", "ending"],
+        "about": "Your first lines, your last lines, and how they belong together.",
         "instructions": "Evaluate only the introduction and conclusion and how they relate. Opening: curiosity, distinctiveness, direction, and whether the essay fulfils expectations it creates; not every essay needs a dramatic hook. Ending: earned closure, predictability, repetition, moralising, final impression.",
         "query": "essay opening hook first sentence conclusion ending",
         "scores": True, "line_comments": (2, 5), "corrections": (0, 0),

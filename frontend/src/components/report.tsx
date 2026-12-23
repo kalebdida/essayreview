@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, ArrowLeft, ArrowRight, BookMarked, Check, ChevronDown, Copy, Info, Play, Printer, Star, Wand2, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { missing } from "@/components/three/missing";
@@ -233,11 +233,11 @@ function Walkthrough({ notes, text, start, onClose, onAct, busy }: { notes: Note
   const [i, setI] = React.useState(start);
   const [dir, setDir] = React.useState(1);
   const box = React.useRef<HTMLDivElement>(null);
-  const n = notes[i], layer = useLayer(!!n);
+  const n = notes[i], layer = useLayer(!!n, onClose);
   const go = React.useCallback((d: number) => { setDir(d); setI((x) => Math.max(0, Math.min(notes.length - 1, x + d))); }, [notes.length]);
   React.useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLTextAreaElement) { if (e.key === "Escape") e.target.blur(); return; } // the keys belong to the answer being written
+      if (e.target instanceof HTMLTextAreaElement) { if (e.key === "Escape") { e.preventDefault(); e.target.blur(); } return; } // the keys belong to the answer being written
       if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", k);
@@ -553,7 +553,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
           </section>
 
           <section className="min-w-0">
-            <nav className="sticky top-[84px] z-20 mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 bg-card/98 p-1.5 print:hidden" aria-label="Report sections">
+            <nav className="sticky top-[var(--bar,84px)] z-20 mb-6 transition-[top] duration-300 flex gap-1 overflow-x-auto rounded-2xl border border-rule/70 bg-card/98 p-1.5 print:hidden" aria-label="Report sections">
               {SECTIONS.filter(([k]) => sectionCount[k] > 0).map(([k, l]) => (
                 <button key={k} onClick={() => scrollTo(k)}
                   className={cn("relative whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors", section === k ? "text-paper" : "text-ink-2 hover:text-ink")}>

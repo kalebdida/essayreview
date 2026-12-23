@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 import { Stage } from "./stage";
+import { useCalm } from "@/lib/calm";
 
 /**
  * Ambient background for every app page: blue-black ink slowly diffusing in water,
@@ -69,8 +70,7 @@ function Field({ intensity, reduced }: { intensity: number; reduced: boolean }) 
 }
 
 export default function InkField({ intensity = 1 }: { intensity?: number }) {
-  const [reduced, setReduced] = React.useState(false);
-  React.useEffect(() => { setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
+  const reduced = useCalm();
   return (
     <div className="no-print pointer-events-none fixed inset-0 -z-10" aria-hidden>
       <Stage instead={<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_15%,rgb(38_52_130/.55),transparent_55%),radial-gradient(ellipse_at_85%_70%,rgb(70_40_110/.4),transparent_50%)]" />} dpr={0.5} frameloop="demand" moves={!reduced} gl={{ antialias: false, powerPreference: "low-power", alpha: false }} style={{ position: "absolute", inset: 0 }}>

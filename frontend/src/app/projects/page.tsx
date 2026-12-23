@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
@@ -12,7 +12,7 @@ export default function Projects() {
   const create = async (e: React.FormEvent) => { e.preventDefault(); try { await api("/projects", { method: "POST", json: { name, cycle } }); setName(""); setCycle(""); reload(); } catch (x: any) { setErr(x.message); } };
   return (
     <AppShell>
-      <PageHeader eyebrow="Organizer" title="Applications">Group essays by application cycle, track prompts, limits and deadlines, and see how your essays work together.</PageHeader>
+      <PageHeader title="Applications">Group essays by application cycle, track prompts, limits and deadlines, and see how your essays work together.</PageHeader>
       <form onSubmit={create} className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end">
         <Field label="New project" className="flex-1"><Input required placeholder="e.g. Fall 2027 applications" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Cycle (optional)" className="sm:w-48"><Input placeholder="2026–27" value={cycle} onChange={(e) => setCycle(e.target.value)} /></Field>

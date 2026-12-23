@@ -1,20 +1,23 @@
 "use client";
 import { motion } from "framer-motion";
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
-import { AppShell, InkField, Logo } from "./shell";
+import { usePathname } from "next/navigation";
+import { inside } from "@/lib/ways";
+import { useAuth } from "./auth";
+import { AppShell, Logo, Page } from "./shell";
 import { Button, useTab } from "./ui";
 
 type Said = { title: string; text: string; children: React.ReactNode };
 
 /** A page that can't be shown, said the way an editor would: one line struck out, and where to go from here. */
 export function StruckOut(p: Said) {
+  const { user } = useAuth(), barred = inside(usePathname()) && !!user?.onboarded; // the bars are there already
   return (
-    <div className="flex min-h-screen flex-col px-6 py-8 md:px-14">
-      <InkField />
-      <header><Logo className="w-fit" /></header>
+    <Page><div className="flex min-h-[80dvh] flex-col px-6 py-8 md:px-14">
+      {!barred && <header><Logo className="w-fit" /></header>}
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center py-16"><Struck {...p} /></main>
-    </div>
+    </div></Page>
   );
 }
 

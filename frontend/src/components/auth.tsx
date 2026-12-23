@@ -1,10 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, entrance } from "@/lib/api";
 import { saveDrafts } from "./draft";
 import { couldNotLoad, Notices } from "./notice";
 import { keepInTouch } from "./waking";
+import { Questions, sure } from "./questions";
+import { LikeAnApp } from "./touch";
 
 export type User = { id: number; email: string; name: string; role: string; onboarded: boolean; profile_consent: boolean; preferences: Record<string, string>; usage: { used: number; limit: number; remaining: number } };
 type Ctx = { user: User | null; loading: boolean; refresh: () => Promise<void>; logout: () => Promise<void> };
@@ -25,10 +27,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_PREVIEW !== "1" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
   const logout = async () => {
-    if (!(await saveDrafts()) && !confirm("Your last changes couldn't be saved. Sign out anyway?")) return;
+    if (!(await saveDrafts()) && !(await sure("Sign out anyway?", "Sign out", "Your last changes couldn’t be saved yet. They would be lost."))) return;
     await api("/auth/logout", { method: "POST" }); setUser(null); window.location.href = "/";
   };
-  return <AuthCtx.Provider value={{ user, loading, refresh, logout }}>{children}<Notices /></AuthCtx.Provider>;
+  return <AuthCtx.Provider value={{ user, loading, refresh, logout }}>{children}<Notices /><Questions /><LikeAnApp /></AuthCtx.Provider>;
 }
 
 export const useAuth = () => React.useContext(AuthCtx);
@@ -38,7 +40,7 @@ export function useRequireAuth(opts: { admin?: boolean } = {}) {
   const router = useRouter();
   React.useEffect(() => {
     if (ctx.loading) return;
-    if (!ctx.user) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+    if (!ctx.user) router.replace(entrance());
     else if (opts.admin && ctx.user.role !== "admin") router.replace("/dashboard");
     else if (!ctx.user.onboarded && !window.location.pathname.startsWith("/onboarding")) router.replace("/onboarding");
   }, [ctx.loading, ctx.user, opts.admin, router]);

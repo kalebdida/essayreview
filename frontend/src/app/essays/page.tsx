@@ -1,10 +1,11 @@
 "use client";
 import { Plus, Search } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Empty, Input, PageHeader, Select, Spinner } from "@/components/ui";
+import { Select } from "@/components/pick";
+import { Badge, Button, Empty, Input, PageHeader, Spinner } from "@/components/ui";
 import { CATEGORY_LABELS, fmtDate } from "@/lib/api";
 
 export default function Essays() {
@@ -14,7 +15,7 @@ export default function Essays() {
   const list = (data || []).filter((e) => (!cat || e.category === cat) && (e.title + e.institution + e.excerpt).toLowerCase().includes(q.toLowerCase()));
   return (
     <AppShell>
-      <PageHeader eyebrow="Library" title="Your essays" actions={<Button asChild><Link href="/essays/new"><Plus size={16} /> New essay</Link></Button>} />
+      <PageHeader title="Your essays" actions={<Button asChild className="max-lg:hidden"><Link href="/essays/new"><Plus size={16} /> New essay</Link></Button>} />
       <div className="mb-6 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1"><Search size={15} className="absolute left-3 top-3 text-ink-3" /><Input type="search" aria-label="Search your essays" className="pl-9" placeholder="Search titles, institutions, text" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <Select aria-label="Category" className="sm:w-56" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>

@@ -1,13 +1,15 @@
 "use client";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, Download, FileCheck2, RotateCcw, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
 import { INKS } from "@/components/ask-books";
 import { useFetch, usePoll } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Button, Card, Empty, ErrorNote, PageHeader, Spinner } from "@/components/ui";
 import { api, CATEGORY_LABELS, cn } from "@/lib/api";
+import { sure } from "@/components/questions";
+import { useCalm } from "@/lib/calm";
 
 type Kind = "reading" | "essays";
 type Sent = { key: number; name: string; state: "queued" | "sending" | "done" | "problem"; notes: string[] };
@@ -38,7 +40,7 @@ function DropPanel({ kind, title, children, color, icon: Icon, accept, onFiles }
 
 /** A book on the shelf. Its spine fills with highlighter from the bottom as it is read. */
 function Spine({ s, on, onClick, i }: { s: Source; on: boolean; onClick: () => void; i: number }) {
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const ink = s.state === "failed" ? "#5b628f" : INKS[s.id % INKS.length];
   const height = 168 + ((s.id * 37) % 5) * 13, width = Math.min(74, 40 + Math.round(Math.sqrt(s.pages || 20)));
   const label = <span className="absolute inset-0 flex items-center justify-center overflow-hidden px-1 py-3 [writing-mode:vertical-rl]"><span className="line-clamp-2 max-h-full rotate-180 text-center font-display text-[13px] font-bold leading-tight">{s.title}</span></span>;
@@ -65,7 +67,7 @@ function SourcePanel({ s, reload, close }: { s: Source; reload: () => void; clos
             <p className="text-sm text-ink-3">{[s.author, s.pages && `${s.pages} pages`, s.filename].filter(Boolean).join(", ")}</p></div>
           <div className="flex gap-2">
             {(s.state === "failed" || s.state === "done") && <Button size="sm" variant="outline" onClick={() => act(() => api(`/supply/sources/${s.id}/read`, { method: "POST" }))}><RotateCcw size={13} /> {s.state === "failed" ? "Try again" : "Read again"}</Button>}
-            <Button size="sm" variant="danger" onClick={() => { if (confirm(`Remove “${s.title}” and everything learned from it?`)) act(async () => { await api(`/knowledge/sources/${s.id}`, { method: "DELETE" }); close(); }); }}><Trash2 size={13} /> Remove</Button>
+            <Button size="sm" variant="danger" onClick={async () => { if (await sure(`Remove “${s.title}”?`, "Remove", "Everything MARGIN learned from it goes with it.")) act(async () => { await api(`/knowledge/sources/${s.id}`, { method: "DELETE" }); close(); }); }}><Trash2 size={13} /> Remove</Button>
           </div>
         </div>
         <p className={cn("mt-3 text-sm", s.state === "failed" ? "text-margin" : "text-ink-2")}>{s.message}</p>
@@ -124,7 +126,7 @@ export default function Supply() {
 
   return (
     <AppShell admin>
-      <PageHeader eyebrow="Administration" title="Send files">Drop them as they are. MARGIN opens each file, works out what it is, reads it to the end and starts using what it learns in reviews.</PageHeader>
+      <PageHeader title="Send files">Drop them as they are. MARGIN opens each file, works out what it is, reads it to the end and starts using what it learns in reviews.</PageHeader>
       <ErrorNote error={error} />
       <div className="grid gap-5 md:grid-cols-2">
         <DropPanel kind="reading" title="Books and articles" color="#ffe14d" icon={BookOpen} accept={accept} onFiles={send("reading")}>

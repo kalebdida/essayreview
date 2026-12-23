@@ -95,7 +95,7 @@ export function Lessons({ cards, books, only, setOnly, saved, onSaved }: { cards
           {chosen.length > 0 && <> from {chosen.map((b) => short(b.title)).join(" and ")}. <button onClick={() => setOnly([])} className="focus-ring rounded font-semibold text-hi hover:underline"><X size={13} className="-mt-0.5 inline" aria-hidden /> All books</button></>}</p>
       </div>
       <span ref={edge} aria-hidden className="mt-3 block h-px" />
-      <div className={cn("sticky top-[4.25rem] z-10 -mx-4 overflow-x-auto px-4 py-2 transition-[background-color] duration-300 [scrollbar-width:none] md:overflow-visible md:rounded-b-2xl", stuck && "bg-paper shadow-[0_14px_18px_-16px_rgb(0_0_0/.7)]")} role="group" aria-label="Part of the essay">
+      <div className={cn("sticky top-[calc(var(--bar,84px)-16px)] z-10 -mx-4 overflow-x-auto px-4 py-2 transition-[background-color] duration-300 [scrollbar-width:none] md:overflow-visible md:rounded-b-2xl", stuck && "bg-paper shadow-[0_14px_18px_-16px_rgb(0_0_0/.7)]")} role="group" aria-label="Part of the essay">
         <div className="flex w-max gap-1.5 md:w-auto md:flex-wrap">{[["", "Everything", found.length] as const, ...parts.map(([k, list]) => [k, PARTS[k], list.length] as const)].map(([k, name, n]) => (
           <button key={k} type="button" aria-pressed={part === k} onClick={() => pick(k)} className={cn("focus-ring whitespace-nowrap rounded-full px-3 py-1.5 text-[13.5px] font-medium transition-colors", part === k ? "bg-ink text-paper" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
             {name} <span className={part === k ? "text-paper/70" : "text-ink-3"}>{n}</span></button>))}</div>

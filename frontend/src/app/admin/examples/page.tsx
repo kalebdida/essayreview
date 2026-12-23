@@ -4,8 +4,10 @@ import * as React from "react";
 import { AnnotatedText } from "@/components/annotated-text";
 import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
-import { Badge, Button, Card, ErrorNote, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
+import { Select } from "@/components/pick";
+import { Badge, Button, Card, ErrorNote, Field, Input, PageHeader, Textarea } from "@/components/ui";
 import { api, CATEGORY_LABELS, cn } from "@/lib/api";
+import { sure } from "@/components/questions";
 
 const empty = { title: "", text: "", category: "personal_statement", prompt: "", word_limit: null, institution: "", verification: "unverified", source: "", permission: "user_created", strengths: "", weaknesses: "", characteristics: "", principle_ids: [], published: false };
 
@@ -23,10 +25,10 @@ export default function Examples() {
   return (
     <AppShell admin wide>
       <div className="mx-auto max-w-7xl">
-        <PageHeader eyebrow="Administration" title="Example essays" actions={<Button onClick={() => setEdit({ ...empty })}><Plus size={15} /> New example</Button>}>Add essays only where you have permission. Highlight passages and explain why they work or don&rsquo;t.</PageHeader>
+        <PageHeader title="Example essays" actions={<Button onClick={() => setEdit({ ...empty })}><Plus size={15} /> New example</Button>}>Add essays only where you have permission. Highlight passages and explain why they work or don&rsquo;t.</PageHeader>
         <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
           <div className="space-y-2">{(data || []).map((e) => (
-            <button key={e.id} onClick={() => open(e.id)} className={cn("block w-full rounded-xl border bg-card p-3 text-left text-sm", edit?.id === e.id ? "border-ink" : "border-rule")}>
+            <button key={e.id} onClick={() => open(e.id)} className={cn("focus-ring block w-full rounded-xl p-3 text-left text-sm transition-colors", edit?.id === e.id ? "bg-paper-2" : "bg-card hover:bg-paper-2/60")}>
               <span className="font-medium">{e.title}</span><div className="mt-1 flex gap-1"><Badge tone={e.published ? "green" : "neutral"}>{e.published ? "published" : "draft"}</Badge><Badge>{e.permission.replace(/_/g, " ")}</Badge></div></button>))}</div>
           {edit && (
             <div className="grid gap-6 xl:grid-cols-2">
@@ -47,7 +49,7 @@ export default function Examples() {
                 <Field label="Source / attribution"><Input value={edit.source} onChange={set("source")} /></Field>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.published} onChange={set("published")} /> Published to students</label>
                 <ErrorNote error={err} />
-                <div className="flex justify-between"><Button onClick={save}>Save</Button>{edit.id && <Button variant="danger" onClick={async () => { if (confirm("Delete?")) { await api(`/examples/${edit.id}`, { method: "DELETE" }); setEdit(null); reload(); } }}>Delete</Button>}</div>
+                <div className="flex justify-between"><Button onClick={save}>Save</Button>{edit.id && <Button variant="danger" onClick={async () => { if (await sure("Delete this essay?", "Delete")) { await api(`/examples/${edit.id}`, { method: "DELETE" }); setEdit(null); reload(); } }}>Delete</Button>}</div>
               </Card>
               {edit.id && (
                 <Card className="space-y-4 p-5">

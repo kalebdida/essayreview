@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeft, Sparkles, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
 import { useFetch, usePoll } from "@/components/auth";
@@ -9,6 +9,7 @@ import { AppShell } from "@/components/shell";
 import { NotHere } from "@/components/struck-out";
 import { Badge, Button, Card, ErrorNote, PageHeader, Spinner } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
+import { sure } from "@/components/questions";
 
 export default function SourceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -29,7 +30,7 @@ export default function SourceDetail() {
       <PageHeader eyebrow={`Source #${s.id}`} title={s.title} actions={<>
         <Button variant="outline" onClick={async () => { await api(`/knowledge/sources/${id}/reprocess`, { method: "POST" }); reload(); }}>Reprocess</Button>
         <Button variant="outline" onClick={async () => { await api(`/knowledge/sources/${id}/reprocess?use_ocr=true`, { method: "POST" }); reload(); }}>Reprocess with OCR</Button>
-        <Button variant="danger" aria-label="Delete this source" onClick={async () => { if (confirm("Delete this source and everything learned from it?")) { await api(`/knowledge/sources/${id}`, { method: "DELETE" }); router.push("/admin/knowledge"); } }}><Trash2 size={14} /></Button>
+        <Button variant="danger" aria-label="Delete this source" onClick={async () => { if (await sure("Delete this source?", "Delete", "Everything MARGIN learned from it goes with it.")) { await api(`/knowledge/sources/${id}`, { method: "DELETE" }); router.push("/admin/knowledge"); } }}><Trash2 size={14} /></Button>
       </>}>
         <div className="flex flex-wrap items-center gap-2 text-sm"><Badge tone={sourceTone(s.status)}>{s.status}</Badge><span>{s.stage}</span>
           <span className="text-ink-3">· {s.page_count ? `${s.page_count} pages · ` : ""}{s.char_count.toLocaleString()} chars · {s.chunk_count} chunks · {s.ocr_used ? "OCR used" : "no OCR"} · embedded with {s.embedding_model || "—"} · {fmtDate(s.processed_at)}</span></div>

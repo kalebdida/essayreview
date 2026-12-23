@@ -8,6 +8,13 @@ export const line = { heard: Date.now(), slow: () => {} };
 
 const AWAY = "MARGIN isn't answering right now. Please try again in a minute.";
 
+/** Where somebody goes who isn't signed in. Who opens MARGIN for the first time on this device is welcomed, and not asked for a password. */
+export function entrance() {
+  const here = window.location.pathname;
+  let known = false; try { known = !!localStorage.getItem("margin-known"); } catch {} // set once somebody has signed in here (components/auth.tsx)
+  return !known && here === "/dashboard" ? "/welcome" : `/login?next=${encodeURIComponent(here)}`;
+}
+
 /** `stay`: someone who is signed out stays on the page, because it holds something that isn't saved. */
 export async function api<T = any>(path: string, opts: RequestInit & { json?: unknown; stay?: boolean } = {}): Promise<T> {
   const { json, headers, stay, ...rest } = opts;
@@ -27,7 +34,7 @@ export async function api<T = any>(path: string, opts: RequestInit & { json?: un
       try { const inner = JSON.parse(msg); if (inner.message) msg = inner.message; } catch {}
     } catch {}
     if (res.status === 401 && !stay && typeof window !== "undefined" && !path.startsWith("/auth/")) {
-      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      window.location.href = entrance();
     }
     throw new ApiError(res.status, msg);
   }

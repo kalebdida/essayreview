@@ -20,6 +20,7 @@ from .prompts import about_errors, build_part, build_prompts
 from .schema import FROM_LIBRARY, KINDS, NEEDED, PART_NAMES, ReviewReport, ollama_schema, part_schemas, together, whole_person
 from .signals import other_colleges
 from .text_stats import analyze, locate_quote, paragraphs, unwrap
+from .wishes import as_much_as_wanted, only_the_other_spelling
 
 
 class ReviewError(Exception):
@@ -881,11 +882,11 @@ async def _look_up(retrieve, mode: str, essay, text: str) -> SimpleNamespace:
                            books=plain_words(" \n ".join(r["text"] for r in refs)), error=None, ms=_ms(t))
 
 
-async def read_ahead(*, essay, text: str, mode: str, model: str, retrieve=None) -> None:
+async def read_ahead(*, essay, text: str, mode: str, model: str, retrieve=None, wants: dict | None = None) -> None:
     """Have the model read the essay before the review is asked for. It answers nothing and nothing is stored; the model server keeps
     its place, so the review starts writing straight away. That works because the same essay always gives the same prompt."""
     lib = await _look_up(retrieve, mode, essay, text)
-    system, user = build_prompts(mode=mode, essay=essay, text=text, stats=analyze(text, essay.word_limit), refs=lib.refs, principles=lib.principles)
+    system, user = build_prompts(mode=mode, essay=essay, text=text, stats=analyze(text, essay.word_limit), refs=lib.refs, principles=lib.principles, wants=wants)
     await get_provider().generate(system, user, model=model, options=_context_options(system, user) | {"num_predict": 1})
 
 
@@ -900,8 +901,8 @@ async def _together(*jobs):
         await asyncio.gather(*tasks, return_exceptions=True)
 
 
-async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, cancel_event=None, progress=None, live=None) -> dict:
-    """progress: optional async callback(message). live: optional async callback(result so far), called as each verified note is finished."""
+async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, cancel_event=None, progress=None, live=None, wants: dict | None = None) -> dict:
+    """wants: what the student chose (wishes.py). progress: optional async callback(message). live: optional async callback(result so far), called as each verified note is finished."""
     if mode not in MODES:
         raise ReviewError(f"Unknown review mode '{mode}'")
     if not text.strip():
@@ -910,20 +911,24 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     t = time.perf_counter()
     stats = analyze(text, essay.word_limit)
     timings["text_stats_ms"] = _ms(t)
-    m, provider = MODES[mode], get_provider()
+    m, provider = as_much_as_wanted(mode, MODES[mode], wants), get_provider()
     include_prompt = essay.essay_type == "supplemental" or bool(m.get("needs_prompt"))
     context = " ".join(filter(None, [essay.prompt, essay.institution and f"{essay.institution} (college)", getattr(essay, "intended_major", ""), getattr(essay, "context", ""),
                                      getattr(essay, "research_notes", "")]))
     in_parts = await asyncio.to_thread(getattr(provider, "in_parts", lambda: False))
     if in_parts and mode in KINDS:
-        m = m | {"line_comments": (0, sum(KINDS[mode].values()))}
+        m = m | {"line_comments": (0, sum((m.get("kinds") or KINDS[mode]).values()))}
     if in_parts and 0 < m["corrections"][1] < 10:  # a hosted model can list more errors in the same time
         m = m | {"corrections": (0, 10)}
     library = asyncio.ensure_future(_look_up(retrieve, mode, essay, text))
 
     def check(report: ReviewReport) -> tuple[dict, dict]:
         lib = library.result() if library.done() and not library.cancelled() else NOTHING_FOUND
-        return finish(report, text, lib.allowed, context, m, stats.get("mechanics", []), lib.books)
+        result, checked = finish(report, text, lib.allowed, context, m, stats.get("mechanics", []), lib.books)
+        if "english_variant" in (wants or {}):  # the student's own spelling, or either of the two, is right
+            kept = [c for c in result["corrections"] if not only_the_other_spelling(c["quote"], c["corrected"])]
+            result["corrections"], checked["spellings_kept"] = kept, len(result["corrections"]) - len(kept)
+        return result, checked
     notes = None
     if live:  # fixed-rule fixes (missing apostrophes, "alot") need no model, so they are there at once
         first = check(ReviewReport.model_validate(BLANK))[0]
@@ -963,7 +968,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     async def write_part(job: str) -> dict:
         lib = await asyncio.shield(library) if job in FROM_LIBRARY else NOTHING_FOUND  # the others can begin at once
         shape = part_schemas(mode, m, include_prompt, bool(lib.allowed))[job]
-        ask = build_part(job, shape, mode=mode, essay=essay, text=text, stats=stats, refs=lib.refs, principles=lib.principles)
+        ask = build_part(job, shape, mode=mode, essay=essay, text=text, stats=stats, refs=lib.refs, principles=lib.principles, wants=wants)
         try:
             return await write(*ask, shape, job, {"num_predict": 2 * expected_output_tokens(m)})
         except (ReviewError, LLMUnavailable):
@@ -986,7 +991,7 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
         if progress and retrieve:
             await progress("Reading your essay")
         t = time.perf_counter()
-        system, user = build_prompts(mode=mode, essay=essay, text=text, stats=stats, refs=lib.refs, principles=lib.principles)
+        system, user = build_prompts(mode=mode, essay=essay, text=text, stats=stats, refs=lib.refs, principles=lib.principles, wants=wants)
         report = await write(system, user, ollama_schema(m, include_prompt, bool(lib.allowed)))
     report = ReviewReport.model_validate(report)
     timings["writing_ms"] = _ms(t)

@@ -1,6 +1,6 @@
 "use client";
 import { Map, Plus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";

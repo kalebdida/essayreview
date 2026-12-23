@@ -14,7 +14,7 @@ export default function Models() {
   if (!data) return <AppShell admin><Spinner error={error} /></AppShell>;
   return (
     <AppShell admin>
-      <PageHeader eyebrow="Administration" title="AI model">{data.hosted ? `Reviews are written by an open-weight model on ${data.health.label}'s servers, with a hard limit. If it is down or the limit is reached, reviews stop with a clear message.` : "MARGIN uses open-weight models on this machine through Ollama. If the runtime is down, reviews stop with a clear message. They never move to a paid service by themselves."}</PageHeader>
+      <PageHeader title="AI model">{data.hosted ? `Reviews are written by an open-weight model on ${data.health.label}'s servers, with a hard limit. If it is down or the limit is reached, reviews stop with a clear message.` : "MARGIN uses open-weight models on this machine through Ollama. If the runtime is down, reviews stop with a clear message. They never move to a paid service by themselves."}</PageHeader>
       <Card className="mb-6 p-5 text-sm">
         <div className="flex flex-wrap items-center gap-3"><Badge tone={data.health.ok ? "green" : "red"}>{data.hosted ? `${data.health.label} ${data.health.ok ? "connected" : "unavailable"}` : data.health.ok ? `Ollama ${data.health.version} running` : "Ollama unavailable"}</Badge>
           <span>Active review model: <span className="font-mono">{data.active_model}</span></span><span>Embeddings: <span className="font-mono">{data.embedding_model}</span></span></div>

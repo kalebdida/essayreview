@@ -1,8 +1,9 @@
 "use client";
-import { AlertTriangle, ArrowRight, CheckCircle2, Plus } from "lucide-react";
-import Link from "next/link";
+import { AlertTriangle, ArrowRight, Plus } from "lucide-react";
+import Link from "@/components/link";
 import { useAuth, useFetch } from "@/components/auth";
-import { useAi } from "@/components/ai";
+import { Welcoming } from "@/components/install";
+import { InviteCard } from "@/components/invite";
 import { AnimatedNumber } from "@/components/motion";
 import { AppShell } from "@/components/shell";
 import { Badge, Button, Card, Empty, PageHeader, Spinner, Stat } from "@/components/ui";
@@ -11,20 +12,21 @@ import { CATEGORY_LABELS, fmtDate, READINESS } from "@/lib/api";
 
 export default function Dashboard() {
   const { data, loading } = useFetch<any>("/me/dashboard");
-  const ai = useAi();
   const { user } = useAuth();
   return (
     <AppShell>
-      <PageHeader eyebrow="Workspace" title="Your desk" actions={<Button asChild><Link href="/essays/new"><Plus size={16} /> New essay</Link></Button>} />
+      <PageHeader title={user?.name ? `${user.name}’s desk` : "Your desk"} actions={<Button asChild className="max-lg:hidden"><Link href="/essays/new"><Plus size={16} /> New essay</Link></Button>} />
       {loading || !data ? <Spinner /> : (
         <div className="space-y-8">
-          <Card className={`flex items-start gap-3 p-4 ${data.ai.ok ? "" : "border-margin/40 bg-margin-soft/40"}`}>
-            {data.ai.ok ? <CheckCircle2 className="mt-0.5 shrink-0 text-sage" size={18} /> : <AlertTriangle className="mt-0.5 shrink-0 text-margin" size={18} />}
+          <Welcoming />
+          {user?.role === "admin" && <InviteCard />}
+          {!data.ai.ok && <Card className="flex items-start gap-3 border-margin/40 bg-margin-soft/40 p-4">
+            <AlertTriangle className="mt-0.5 shrink-0 text-margin" size={18} />
             <div className="text-sm">
-              <p className="font-semibold">{data.ai.ok ? "The AI model is ready" : data.ai.waiting ? "Reviews aren't switched on yet" : "Reviews are unavailable right now"}</p>
-              <p className="text-ink-2">{!data.ai.ok ? data.ai.message + (/keep editing/.test(data.ai.message) ? "" : data.ai.waiting ? " You can already write and edit." : " You can still write and edit.") : ai?.hosted ? `Reviews are written by an open-weight model on ${ai.by}'s servers.` : ai ? "Reviews run on our own open-weight model. Notes start to appear within seconds; a full review takes a couple of minutes." : null}{data.ai.waiting && user?.role === "admin" && <> <Link className="font-semibold text-hi underline-offset-4 hover:underline" href="/admin/models">See what&rsquo;s missing</Link></>}</p>
+              <p className="font-semibold">{data.ai.waiting ? "Reviews aren't switched on yet" : "Reviews are unavailable right now"}</p>
+              <p className="text-ink-2">{data.ai.message + (/keep editing/.test(data.ai.message) ? "" : data.ai.waiting ? " You can already write and edit." : " You can still write and edit.")}{data.ai.waiting && user?.role === "admin" && <> <Link className="font-semibold text-hi underline-offset-4 hover:underline" href="/admin/models">See what&rsquo;s missing</Link></>}</p>
             </div>
-          </Card>
+          </Card>}
           <div className="stagger grid grid-cols-2 gap-4 md:grid-cols-4">
             <Card className="lift p-5"><Stat label="Reviews left" value={<AnimatedNumber value={data.usage.remaining} />} hint={`of ${data.usage.limit} per ${data.usage.window_days} days in the free beta`} /></Card>
             <Card className="lift p-5"><Stat label="Pending suggestions" value={<AnimatedNumber value={data.pending_suggestions} />} hint="across your essays" /></Card>

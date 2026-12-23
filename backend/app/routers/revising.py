@@ -8,6 +8,7 @@ from ..analysis import followup
 from ..analysis.modes import MODES
 from ..analysis.progress import since
 from ..analysis.text_stats import word_count
+from ..analysis.wishes import wishes
 from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user
@@ -158,7 +159,7 @@ async def check(rid: int, body: Passage, user: User = Depends(get_current_user),
         raise HTTPException(409, "You've rewritten this whole part of the essay. A new review can tell you how it reads.")
     _may_ask(db, user)
     passage = note["now"]["text"]
-    checking = followup.check(essay=_plain(e), model=active_model(db), text=e.content_text, note=note, passage=passage)
+    checking = followup.check(essay=_plain(e), model=active_model(db), text=e.content_text, note=note, passage=passage, wants=wishes(user.preferences))
     return await _answered(db, user, r, note, "check", checking, lambda got: got | {"passage": passage})
 
 

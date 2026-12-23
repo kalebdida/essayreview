@@ -14,7 +14,7 @@ export default function AdminSettings() {
   if (!s) return <AppShell admin><Spinner error={error} /></AppShell>;
   return (
     <AppShell admin>
-      <PageHeader eyebrow="Administration" title="Settings & flags" />
+      <PageHeader title="Settings & flags" />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="space-y-4 p-6">
           <h2 className="font-display text-xl">Quotas & queue</h2>

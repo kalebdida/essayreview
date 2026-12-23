@@ -136,7 +136,7 @@ KINDS = {"comprehensive": {"ask": 3, "tighten": 3}, "line_by_line": {"ask": 5, "
 
 
 def part_schemas(mode_name: str, mode: dict, include_prompt: bool, has_sources: bool = True) -> dict[str, dict]:
-    whole, kinds = ollama_schema(mode, include_prompt, has_sources)["properties"], KINDS.get(mode_name)
+    whole, kinds = ollama_schema(mode, include_prompt, has_sources)["properties"], mode.get("kinds") or KINDS.get(mode_name)
     out = {}
     for job, fields in PARTS.items():
         props = {k: whole[k] for k in fields if k in whole}
@@ -180,7 +180,7 @@ def ollama_schema(mode: dict, include_prompt: bool, has_sources: bool = True) ->
     change = {"quote": STR, "problem": STR, "priority": PRIORITY, "fix": STR}
     if has_sources:
         change["source_ids"] = {"type": "array", "maxItems": 3, "items": STR}
-    props: dict = {"changes": _items(1, 4, **change)}
+    props: dict = {"changes": _items(1, mode.get("changes", 4), **change)}
     if mode["line_comments"][1]:
         props["line_comments"] = _items(0, mode["line_comments"][1], quote=STR, observation=STR, effect=STR, priority=PRIORITY, suggestion=STR, question=STR)
     if mode["corrections"][1]:
