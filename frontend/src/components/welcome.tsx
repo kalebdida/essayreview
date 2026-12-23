@@ -39,24 +39,24 @@ export function Welcome({ invited }: { invited?: boolean }) {
       <header><Logo className="w-fit" /></header>
       <div className="grid items-center gap-x-16 lg:grid-cols-[1fr_1fr] lg:pt-8">
         <div className={`relative -mx-6 min-h-[150px] lg:order-2 ${invited ? "h-[20dvh] lg:h-[62dvh]" : "h-[31dvh] lg:h-[68dvh]"}`} aria-hidden><HeroScene /></div>
-        <main className="mx-auto w-full max-w-md self-end pb-2 lg:mx-0 lg:max-w-xl lg:self-center">
+        <main className="mx-auto flex w-full max-w-md flex-col self-end pb-2 lg:mx-0 lg:max-w-xl lg:self-center">
+          {/* On a phone the buttons stand at the bottom of the screen; on a computer right below the first words. */}
           {invited ? <>
             <h1 className="font-display text-[2.35rem] font-extrabold leading-[1.04] tracking-[-.03em] md:text-6xl"><span className="hl-under [--hl:rgb(255_225_77/.85)]">You’re invited</span> to try MARGIN.</h1>
-            <p className="mb-7 mt-4 text-lg leading-relaxed text-ink-2">It helps you write a college essay, and reads it like a demanding editor. Someone you know is testing it and would like your honest opinion.</p>
-            <Steps />
-            <p className="mt-6">{EXAMPLE}</p>
+            <p className="mb-7 mt-4 text-lg leading-relaxed text-ink-2 lg:mb-6">It helps you write a college essay, and reads it like a demanding editor. Someone you know is testing it and would like your honest opinion.</p>
           </> : <>
             <h1 className="font-display text-[clamp(2.1rem,10.4vw,2.7rem)] font-extrabold leading-[1.02] tracking-[-.035em] md:text-7xl">
               <motion.span className="block" initial={{ opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}><span className="hl-under [--hl:rgb(255_225_77/.85)] [animation-delay:550ms]">Write with intention.</span></motion.span>
               <motion.span className="mt-1 block" initial={{ opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.12, ease: [0.2, 0.8, 0.2, 1] }}><span className="hl-under [--hl:rgb(255_111_174/.85)] [animation-delay:950ms]">Revise with purpose.</span></motion.span></h1>
             <p className="mt-4 text-lg leading-relaxed text-ink-2">MARGIN asks you questions until there’s a draft. Then it marks the sentences that work and the ones that don’t, and says why.</p>
           </>}
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: invited ? 0.8 : 0.45, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} className={`mt-6 grid gap-2.5 ${invited ? "sticky bottom-0 -mx-6 border-t border-rule/60 bg-paper px-6 pb-[calc(.75rem+env(safe-area-inset-bottom))] pt-3.5 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0" : ""}`}>
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: invited ? 0.8 : 0.45, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} className={`grid gap-2.5 ${invited ? "sticky bottom-0 -mx-6 mt-6 border-t border-rule/60 bg-paper px-6 pb-[calc(.75rem+env(safe-area-inset-bottom))] pt-3.5 max-lg:order-last lg:static lg:mx-0 lg:mb-9 lg:mt-0 lg:grid-cols-2 lg:border-0 lg:bg-transparent lg:p-0" : "mt-6"}`}>
             {user ? <Button asChild size="lg" className="h-14 text-lg"><Link href="/dashboard">Open MARGIN</Link></Button> : <>
               <Button asChild size="lg" className="h-14 text-lg"><Link href="/register">Create my account</Link></Button>
               <Button asChild size="lg" variant="ghost" className="h-14 bg-paper-2/70 text-lg !text-ink"><Link href="/login">I already have an account</Link></Button></>}
             {!invited && EXAMPLE}
           </motion.div>
+          {invited && <><Steps /><p className="mt-6 lg:[&>a]:mx-0">{EXAMPLE}</p></>}
         </main>
       </div>
     </div></Page>);

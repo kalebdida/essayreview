@@ -98,7 +98,7 @@ export function Landing({ demo }: { demo: Demo }) {
             <Button asChild size="lg" variant="outline"><Link href="/example">See a whole review</Link></Button></>}
           </motion.div>
           {PREVIEW ? <p className="mt-7 max-w-xl rounded-2xl border border-rule/70 bg-card/60 px-4 py-3 text-sm text-ink-2">This is a static preview of the interface. MARGIN runs reviews on an open-weight model on its own hardware, so nothing on this page sends your writing anywhere, and sign-up isn&rsquo;t open here yet.</p> :
-          <p className="mt-7 min-h-4 text-xs text-ink-3">{ai && (ai.hosted ? `Runs on an open-weight model hosted by ${ai.by}. Reviews are limited during the beta.` : "Runs on an open-weight model on our own hardware. Reviews are limited during the beta.")}</p>}
+          <p className="mt-7 min-h-5 text-sm text-ink-3">{ai && (ai.hosted ? `An open AI model reads the drafts, at ${ai.by}. Reviews are limited during the beta.` : "Runs on an open-weight model on our own hardware. Reviews are limited during the beta.")}</p>}
         </div>
         <div className="relative h-[380px] md:h-[560px]" aria-hidden><HeroScene /></div>
       </section>

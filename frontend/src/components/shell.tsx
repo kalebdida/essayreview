@@ -286,7 +286,7 @@ export function Visitor() {
   if (PREVIEW) return <span className="rounded-full border border-hi/50 px-3 py-1.5 text-xs font-semibold text-hi">Preview</span>;
   return user ? <Button asChild size="sm"><Link href="/dashboard">Open workspace</Link></Button> : (<>
     <Link href="/login" className="whitespace-nowrap px-3 py-2 text-ink-2 transition hover:text-ink">Sign in</Link>
-    <Button asChild size="sm"><Link href="/register">Create account</Link></Button></>);
+    <Button asChild size="sm"><Link href="/register"><span className="max-[389px]:hidden">Create account</span><span className="min-[390px]:hidden">Join</span></Link></Button></>);
 }
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
