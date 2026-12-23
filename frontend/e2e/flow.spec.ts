@@ -46,6 +46,17 @@ test.describe.serial("MARGIN end-to-end", () => {
     await page.screenshot({ path: "test-results/landing.png", fullPage: false });
   });
 
+  test("a browser that is too old says so instead of staying empty", async ({ page }) => {
+    // This browser is new, so the line that only new ones can read is broken on the way, here and on the page it leads to.
+    await page.route(/\/(login|too-old\.html)$/, async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace("static{", "static{{") }); });
+    await page.goto("/login", { waitUntil: "commit" });
+    await expect(page.getByRole("heading", { name: "This browser is too old for MARGIN" })).toBeVisible();
+    await page.unroute(/\/(login|too-old\.html)$/);
+    await page.reload({ waitUntil: "commit" }); // after the update
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toContainText("Write with intention");
+  });
+
   test("admin sets up: first user becomes admin, switches model, uploads knowledge", async ({ page }) => {
     await register(page, admin, "Owner");
     await page.goto("/admin/models");
