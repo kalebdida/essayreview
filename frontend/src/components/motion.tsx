@@ -1,7 +1,12 @@
 "use client";
-import { animate, motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
+import { animate, motion, MotionConfig, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import * as React from "react";
 import { cn } from "@/lib/api";
+
+/** For people who have asked their device for less motion: things are where they belong at once instead of moving there. (globals.css does the same for CSS.) */
+export function Calm({ children }: { children: React.ReactNode }) {
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+}
 
 /** Counts up to a number when it scrolls into view. */
 export function AnimatedNumber({ value, className, duration = 1.1 }: { value: number; className?: string; duration?: number }) {

@@ -29,11 +29,12 @@ export default function Privacy() {
       <p>Essays, drafts, application notes and reviews are stored in MARGIN&rsquo;s database{storage ? <>, which is kept by <strong>{storage}</strong>, a company that hosts databases</> : host ? "" : <> on the server that runs this site</>}. Other students can&rsquo;t see them, and the administration pages don&rsquo;t show them. As with any website, whoever operates the server and its database could technically reach the data stored there.</p>
       {host ? <>
       <p>Reviews are written by an open-weight language model that runs on the servers of <strong>{host}</strong>, a company that hosts AI models. When you ask for a review, your draft, the essay prompt and any notes you added to the essay are sent there, without your name or email address. (If your essay itself contains your name, that is part of the draft.) Nothing is sent before you press Run, or one of the two buttons that ask about a single passage: “Does it work now?” and “Fit it in”, which also sends the answer you typed.</p>
+      <p>When you ask the books in the library something, your question is sent there too, with the pages that fit it. MARGIN keeps neither the question nor the answer, only that you asked one.</p>
       <p>{service && SAYS[service] ? <>{SAYS[service].name} states that it {SAYS[service].says}; see its <a className="font-semibold text-hi underline" href={SAYS[service].link}>{SAYS[service].page}</a>. </> : null}MARGIN itself never uses your essay to train a model, and never uses it in anyone else&rsquo;s review.</p>
-      </> : <p>Reviews are written by an open-weight language model running on MARGIN&rsquo;s own server. <strong>Your essay is not sent to an outside AI company.</strong> It is never used to train a model, and it is never used in anyone else&rsquo;s review. When you open the review panel, the model reads your draft in advance so the review can start sooner; nothing is written or kept unless you ask for the review.</p>}
+      </> : <p>Reviews are written by an open-weight language model running on MARGIN&rsquo;s own server. <strong>Your essay is not sent to an outside AI company.</strong> It is never used to train a model, and it is never used in anyone else&rsquo;s review. When you open the review panel, the model reads your draft in advance so the review can start sooner; nothing is written or kept unless you ask for the review. Questions to the books in the library stay on this server as well, and neither they nor the answers are kept.</p>}
 
       <H>Your account</H>
-      <p>MARGIN keeps your name, email address, a one-way hash of your password, your preferences, and counts of the reviews you run. It uses one sign-in cookie. There are no ads, no trackers and no analytics from other companies. Error logs record what went wrong, with essay text removed.</p>
+      <p>MARGIN keeps your name, email address, a one-way hash of your password, your preferences, and counts of the reviews you run and the questions you ask. It uses one sign-in cookie. There are no ads, no trackers and no analytics from other companies. Error logs record what went wrong, with essay text removed.</p>
       <p>If you forget your password, the person who runs this site can make you a link for choosing a new one. It works once, within 24 hours. Whoever opens it gets into your account, so it is meant for you alone. After it is used your old password no longer works, so you would notice if someone else had used it.</p>
       <p>The writing profile exists only if you turn it on in settings, is built only from your own reviews, and is deleted when you turn it off.</p>
 
@@ -49,7 +50,7 @@ export default function Privacy() {
       <H id="delete">Export or delete your data</H>
       <p>Sign in and open <Link className="font-semibold text-hi underline" href="/settings">Settings</Link>. <strong>Export</strong> downloads everything stored about you. <strong>Delete account</strong> removes your account, essays, drafts, reviews and writing profile from the live database immediately. Copies in server backups last until those backups are replaced.</p>
       {contact ? <p>If you can&rsquo;t sign in, or have a question, write to <a className="font-semibold text-hi underline" href={`mailto:${contact}`}>{contact}</a>.</p> : null}
-      <p className="pt-6 text-xs text-ink-3">Last updated December 22, 2026.</p>
+      <p className="pt-6 text-xs text-ink-3">Last updated December 23, 2026.</p>
     </main>
   );
 }

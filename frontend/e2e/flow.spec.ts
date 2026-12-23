@@ -28,6 +28,13 @@ async function register(page: any, u: { email: string; password: string }, name:
   await page.waitForURL("**/essays/new");
 }
 
+async function signIn(p: any, u: { email: string; password: string }) {
+  await p.goto("/login");
+  await p.getByLabel("Email").fill(u.email);
+  await p.getByLabel("Password").fill(u.password);
+  await p.getByRole("button", { name: "Sign in" }).click();
+}
+
 test.describe.serial("MARGIN end-to-end", () => {
   test("landing page renders with 3D hero and no fake claims", async ({ page }) => {
     await always3d(page);
@@ -216,6 +223,27 @@ test.describe.serial("MARGIN end-to-end", () => {
     for (const t of ["And at night.", "Written at the desk."]) expect(texts.some((x: string) => x.endsWith(t))).toBe(true);
   });
 
+  test("a student asks the books and gets an answer with the page it stands on", async ({ page }) => {
+    await signIn(page, student);
+    await page.waitForURL("**/dashboard");
+    await page.goto("/library");
+    const shelf = page.getByRole("region", { name: "Ask the books" });
+    await expect(shelf.locator("[data-book]")).not.toHaveCount(0);
+    await page.getByLabel("Your question about writing").fill("How should the last sentence of my essay work?");
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    await expect(shelf.getByText(/^Looking through/)).toBeVisible();
+    const answer = page.getByTestId("answer");
+    await expect(answer.getByRole("heading", { name: "How should the last sentence of my essay work?" })).toBeVisible({ timeout: 240000 });
+    await expect(answer.getByText(/How to end an essay|MARGIN Test/).first()).toBeVisible(); // whatever the small model says: where to look is always there
+    await expect.poll(() => stumbling(page), { timeout: 20_000 }).toEqual([]); // the points fade in one after the other
+    // one book only, and nothing is kept
+    await shelf.locator("[data-book]").first().click();
+    await expect(shelf.getByText(/^Only asking/)).toBeVisible();
+    await page.reload();
+    await expect(shelf.locator("[data-book]").first()).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("answer")).toHaveCount(0);
+  });
+
   test("every page works for a screen reader and has a name of its own", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const names = new Map<string, string>();
@@ -259,12 +287,6 @@ test.describe.serial("MARGIN end-to-end", () => {
   });
 
   test("a forgotten password: the owner makes a link, it works once, and other devices are signed out", async ({ page, browser }) => {
-    const signIn = async (p: any, u: { email: string; password: string }) => {
-      await p.goto("/login");
-      await p.getByLabel("Email").fill(u.email);
-      await p.getByLabel("Password").fill(u.password);
-      await p.getByRole("button", { name: "Sign in" }).click();
-    };
     const laptop = await (await browser.newContext()).newPage();
     const phone = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage();
     await signIn(laptop, student);

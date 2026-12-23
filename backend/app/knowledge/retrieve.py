@@ -18,6 +18,15 @@ from .store import get_store
 log = logging.getLogger("margin.knowledge")
 TOK = re.compile(r"[a-z0-9']+")
 STOP = set("the a an and or of to in on for with is are was be it that this as by at from".split())
+# What a question is made of, and what stands on every page of a book about essays: such words find everything.
+EVERYDAY = set("""i i'm i've me my mine you your we us our they them their he she his her how what what's when where which who why do does did don't can can't could should would
+will may might must am been being have has had not no yes if so than then there here very more most much many some any all good bad best better make makes made get
+about into over without before after say says tell mean means thing things okay ok really just like need want use using
+essay essays write writes writing writer writers written college colleges application applications personal statement student students""".split())
+KEYWORDS = """WITH every AS (SELECT count(*) AS n FROM knowledge_chunks WHERE source_id = ANY(:sids)),
+words AS (SELECT q, count(*) AS n FROM unnest(CAST(:words AS text[])) AS w, to_tsquery('english', w) AS q JOIN knowledge_chunks c ON c.tsv @@ q AND c.source_id = ANY(:sids) GROUP BY q)
+SELECT c.id, sum(ts_rank(c.tsv, words.q, 1) * ln(1 + (every.n - words.n + 0.5) / (words.n + 0.5))) AS r
+FROM every, words JOIN knowledge_chunks c ON c.tsv @@ words.q AND c.source_id = ANY(:sids) GROUP BY c.id ORDER BY r DESC, c.id LIMIT :k"""
 
 
 def _tok(t: str) -> list[str]:
@@ -46,13 +55,11 @@ def bm25(query: str, docs: list[tuple[int, str]], k: int) -> list[tuple[int, flo
 
 
 def keyword_search(db, query: str, k: int, sids: list[int]) -> list[tuple[int, float]]:
+    """The passages with the query's words. The rarer a word is in the library, the more it counts, as in bm25()."""
     if get_settings().is_postgres:
         words = {w.strip("'") for w in _tok(query)}  # _tok leaves only [a-z0-9'], so the tsquery needs no escaping
-        q = " | ".join(sorted(w for w in words if w and "'" not in w))
-        if not q:
-            return []
-        rows = db.execute(text("SELECT id, ts_rank_cd(tsv, q, 1) AS r FROM knowledge_chunks, to_tsquery('english', :q) q "
-                               "WHERE tsv @@ q AND source_id = ANY(:sids) ORDER BY r DESC, id LIMIT :k"), {"q": q, "sids": sids, "k": k})
+        words = sorted(w for w in words if w and "'" not in w)
+        rows = db.execute(text(KEYWORDS), {"words": words, "sids": sids, "k": k}) if words else []
         return [(r.id, float(r.r)) for r in rows]
     rows = db.execute(select(KnowledgeChunk.id, KnowledgeChunk.text, KnowledgeChunk.section).where(KnowledgeChunk.source_id.in_(sids))).all()
     return bm25(query, [(r.id, f"{r.section} {r.text}") for r in rows], k)
@@ -98,15 +105,23 @@ def _load(db, ranked: list[dict]) -> list[dict]:
     return out
 
 
-def search(db, query: str, k: int = 6, include_private: bool = False, craft_only: bool = False) -> list[dict]:
+def telling(question: str) -> str:
+    """The words of a question that say what it is about. May be none: then only its meaning finds something."""
+    return " ".join(w for w in _tok(question.replace("’", "'")) if w not in EVERYDAY)
+
+
+def search(db, query: str, k: int = 6, include_private: bool = False, craft_only: bool = False, books: list[int] | None = None, words: str | None = None) -> list[dict]:
+    """The best passages for `query` by meaning and by words. `books`: only in these sources. `words`: what to look for as words, if not the query itself."""
     sids, vector = visible_source_ids(db, include_private), None
+    if books:
+        sids = [s for s in sids if s in books]
     if not sids:
         return []
     try:
         vector = embed_sync([query], kind="query")[0]
     except Exception:  # noqa: BLE001, S110  keyword search still works if embeddings are down
         pass
-    out = _load(db, _rank(db, query, k, sids, vector, craft_only))
+    out = _load(db, _rank(db, query if words is None or not vector else words, k, sids, vector, craft_only))
     if out and vector is None:
         out[0]["note"] = "Semantic search unavailable; keyword results only."
     return out

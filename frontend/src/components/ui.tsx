@@ -122,6 +122,13 @@ export function useLayer(open: boolean, close?: () => void) {
   return ref;
 }
 
+/** The button that was pressed is gone when the answer comes. With this, people who use a keyboard or a screen reader stay where they were, and hear the answer. */
+export function useStay(busy: boolean) {
+  const box = React.useRef<HTMLDivElement>(null), was = React.useRef(false);
+  React.useEffect(() => { if (was.current && !busy && document.activeElement === document.body) box.current?.focus({ preventScroll: true }); was.current = busy; }, [busy]);
+  return { ref: box, tabIndex: -1, "aria-live": "polite" as const };
+}
+
 /** A table that scrolls sideways inside its frame when the screen is narrower, with the keyboard too. */
 export function WideTable({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="wide-table focus-ring" role="region" aria-label={label} tabIndex={0}><table className="w-full text-sm">{children}</table></div>;

@@ -86,6 +86,7 @@ If a review was running when the server stopped, it is marked "interrupted" on t
 | `MARGIN_EMBEDDING_MODEL` | `nomic-embed-text` | Embeddings for the knowledge library |
 | `MARGIN_DEFAULT_REVIEW_QUOTA` | `30` | Reviews per user per rolling 30 days |
 | `MARGIN_SECOND_LOOKS_PER_DAY` | `40` | Questions about a single passage per user in 24 hours |
+| `MARGIN_QUESTIONS_PER_DAY` | `30` | Questions to the books in the library per user in 24 hours |
 | `MARGIN_REVIEW_CONCURRENCY` | `1` | Reviews processed at once. Keep this at 1 on a laptop: two at once roughly halve the speed of each. |
 | `MARGIN_MAX_ESSAY_WORDS` | `2500` | Longest essay accepted |
 | `MARGIN_REQUIRE_INVITE_CODE` | `false` | Require an invite code to register |

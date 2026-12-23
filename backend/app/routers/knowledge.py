@@ -2,6 +2,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from pydantic import Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -9,12 +10,17 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user, require_admin
 from ..inputs import Input
+from ..knowledge.ask import ask
 from ..knowledge.extract import ALLOWED, ocr_available
 from ..knowledge.metadata import filename_title
-from ..knowledge.retrieve import search
+from ..knowledge.retrieve import search, visible_source_ids
 from ..knowledge.store import get_store
+from ..llm import budget
+from ..llm.registry import active_model
 from ..models import KnowledgeChunk, KnowledgeSource, PrincipleCard, User
 from ..services import worker
+from ..services.asking import asking, may_ask
+from ..services.quota import log
 from .supply import add_source, check_file
 
 router = APIRouter(prefix="/api/knowledge", tags=["knowledge"])
@@ -192,12 +198,41 @@ def delete_source(sid: int, admin: User = Depends(require_admin), db: Session = 
     return {"ok": True}
 
 
+def _shown(passages: list[dict], admin: bool) -> list[dict]:
+    """Where to look. The words themselves only for the owner, and for everyone if the source's rights allow it."""
+    return passages if admin else [{**r, "text": r["text"] if r["excerpt_visible"] else ""} for r in passages]
+
+
 @router.get("/search")
 def search_kb(q: str, k: int = 8, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    res = search(db, q, min(k, 20), include_private=user.role == "admin")
-    if user.role != "admin":
-        res = [{**r, "text": r["text"] if r["excerpt_visible"] else ""} for r in res]
-    return res
+    admin = user.role == "admin"
+    return _shown(search(db, q, min(k, 20), include_private=admin), admin)
+
+
+@router.get("/shelf")
+def shelf(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The books and articles that reviews and answers draw on, as they stand on the library's shelf."""
+    return [{"id": s.id, "title": s.title, "author": s.author, "pages": s.page_count}
+            for s in db.scalars(select(KnowledgeSource).where(KnowledgeSource.id.in_(visible_source_ids(db, user.role == "admin"))).order_by(KnowledgeSource.id))]
+
+
+class Question(Input):
+    question: str = Field(min_length=3, max_length=300)
+    books: list[int] = Field(default=[], max_length=50)  # none: all of them
+
+
+@router.post("/ask")
+async def ask_the_library(body: Question, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """A question about writing, answered from the library in new words. Neither the question nor the answer is kept."""
+    most, admin, model = get_settings().questions_per_day, user.role == "admin", active_model(db)
+    may_ask(db, user, "question", most, f"You've asked {most} questions in the last 24 hours, which is the most for now.")
+    if get_settings().hosted and not budget.plenty():
+        raise HTTPException(503, "What is left of the AI's allowance is kept for reviews at the moment, so MARGIN can't write an answer.")
+    uid = user.id
+    log(db, uid, "question")  # that one was asked, not what; and with that the connection to the database is free while the AI writes
+    with asking(uid):
+        got = await ask(body.question.strip(), model, include_private=admin, books=body.books)
+    return got | {"places": _shown(got["places"], admin)}
 
 
 @router.get("/stats")

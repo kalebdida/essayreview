@@ -170,7 +170,7 @@ def test_a_limit_for_a_day_and_the_ai_away(client, draft, monkeypatch):
 def test_when_the_day_is_used_up_the_model_is_not_asked(client, draft, monkeypatch):
     m = draft.model(GOOD)
     monkeypatch.setattr(get_settings(), "llm_provider", "hosted")
-    monkeypatch.setattr("app.routers.revising.budget.paused", lambda: "Reviews are paused until tomorrow.")
+    monkeypatch.setattr("app.services.asking.budget.paused", lambda: "Reviews are paused until tomorrow.")
     assert draft.ask("check").json()["detail"] == "Reviews are paused until tomorrow." and not m.asked
     with SessionLocal() as db:
         assert not db.scalars(select(UsageEvent).where(UsageEvent.user_id == draft.uid, UsageEvent.kind == "second_look")).all()  # and it isn't counted

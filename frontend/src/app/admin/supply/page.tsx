@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BookOpen, Download, FileCheck2, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
+import { INKS } from "@/components/ask-books";
 import { useFetch, usePoll } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Button, Card, Empty, ErrorNote, PageHeader, Spinner } from "@/components/ui";
@@ -14,7 +15,6 @@ type Source = { id: number; title: string; author: string; filename: string; pag
 type EssayRow = { id: number; title: string; filename: string; words: number; category: string; published: boolean; techniques: number; state: "waiting" | "done" | "failed"; message: string };
 type Inbox = { sources: Source[]; essays: EssayRow[]; essay_lessons: { name: string; label: string }[]; min_essays: number; ai_waiting: boolean; limits: { max_mb: number; extensions: string[]; ocr: boolean }; passages: number; library_parts: number };
 
-const INKS = ["#ffe14d", "#ff6fae", "#5fe8b5", "#7cc4ff", "#ffa34d", "#b9a6ff"];
 const FIRST = 12; // essays shown before "Show all"
 let nextKey = 1;
 

@@ -36,7 +36,7 @@ Open http://localhost:3000. **The first account you register becomes the adminis
 | FastAPI backend, SQLAlchemy models, Alembic migrations | `backend/app`, `backend/alembic` |
 | Local LLM provider abstraction (Ollama) + model catalog | `backend/app/llm` |
 | Review engine: 12 modes, deterministic text analysis, constrained JSON, quote validation, injection defenses | `backend/app/analysis` |
-| Reading supplied files (PDF, EPUB, DOCX, HTML, text, photos, ZIP), lessons with automatic checks, accepted-essay study, meaning + keyword search on PostgreSQL | `backend/app/knowledge` |
+| Reading supplied files (PDF, EPUB, DOCX, HTML, text, photos, ZIP), lessons with automatic checks, accepted-essay study, meaning + keyword search on PostgreSQL, questions to the books answered with their pages | `backend/app/knowledge` |
 | Review queue, background reading worker, quotas, feature flags, writing profile | `backend/app/services` |
 | Seeded Writing Academy (38 original modules) + 12 Principle Cards (ids `C1`…) | `backend/app/seed` |
 | Evaluation harness + fictional fixtures | `backend/eval` |

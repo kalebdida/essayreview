@@ -88,7 +88,7 @@ def _woven(a: Woven, at: dict, answer: str, text: str, context: str) -> list[str
     return out
 
 
-async def _ask(prompt: tuple[str, str], schema: dict, shape, model: str, use):
+async def small_answer(prompt: tuple[str, str], schema: dict, shape, model: str, use):
     """The answer once it has passed `use`, asked for a second time if it hasn't. None if it never did."""
     async def anybody(_text):
         """Somebody is waiting, so a hosted model that doesn't begin is asked twice at the same time (hosted.generate)."""
@@ -114,7 +114,7 @@ async def check(*, essay, model: str, text: str, note: dict, passage: str) -> di
             *([f"What to do: {note['step']}"] if note["step"] else []), *([f"Question asked: {note['question']}"] if note["question"] else [])]
     known = "\n".join([text, note["before"], note["text"], note["step"], note["question"]])
     try:
-        got = await _ask(follow_up("check", essay=essay, text=text, note=said, own={"new_version": passage}), CHECK, Checked, model,
+        got = await small_answer(follow_up("check", essay=essay, text=text, note=said, own={"new_version": passage}), CHECK, Checked, model,
                          lambda a, last: _checked(a, text, known, context, passage, last))
     finally:
         forget()
@@ -130,7 +130,7 @@ async def weave(*, essay, model: str, text: str, at: dict, question: str, answer
     said = [f"Where: P{at['paragraph']}" if at.get("paragraph") else "Where: see the passage", f"The passage: \"{at['text']}\"", f"The question: {question}"]
     context = context_of(essay)
     try:
-        return await _ask(follow_up("weave", essay=essay, text=text, note=said, own={"answer": answer}), WEAVE, Woven, model,
+        return await small_answer(follow_up("weave", essay=essay, text=text, note=said, own={"answer": answer}), WEAVE, Woven, model,
                           lambda a, last: _woven(a, at, answer, text, context)) or []
     finally:
         forget()

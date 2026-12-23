@@ -66,6 +66,9 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
   -webkit-box-decoration-break: clone; box-decoration-break: clone; color: var(--color-paper); padding: 0 .15em; }
 .hl-under { background-image: linear-gradient(var(--hl, var(--color-hi)), var(--hl, var(--color-hi))); background-repeat: no-repeat;
   background-size: 100% .32em; background-position: 0 92%; animation: swipe-under 1s .2s cubic-bezier(.65,0,.35,1) both; }
+/* A line to pick: the highlighter runs under it when the pointer comes near */
+.hl-pick { background: linear-gradient(var(--color-hi-soft), var(--color-hi-soft)) no-repeat 0 90% / 0% .55em; transition: background-size .35s cubic-bezier(.2,.8,.2,1), color .2s; }
+.hl-pick:hover, .hl-pick:focus-visible { background-size: 100% .55em; }
 @keyframes draw { from { transform: scaleX(0); } }
 .drawn { transform-box: fill-box; transform-origin: left; animation: draw .5s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes swipe-under { from { background-size: 0% .32em; } to { background-size: 100% .32em; } }

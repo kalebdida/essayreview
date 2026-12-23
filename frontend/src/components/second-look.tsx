@@ -6,7 +6,7 @@ import { Check as Tick, Copy, PenLine, Wand2 } from "lucide-react";
 import * as React from "react";
 import { useAi } from "@/components/ai";
 import { Pen } from "@/components/since";
-import { Button, Textarea } from "@/components/ui";
+import { Button, Textarea, useStay } from "@/components/ui";
 import { api, cn, countWords } from "@/lib/api";
 
 export type Looked = { verdict: "solved" | "better" | "not_yet"; why: string; words: string; next: string; passage: string };
@@ -21,13 +21,6 @@ let pressed = false;
 function Sent({ button }: { button: string }) {
   const ai = useAi();
   return ai?.hosted && !pressed ? <p className="mt-2 text-xs leading-relaxed text-ink-2">“{button}” sends your draft to {ai.by}, like a review.</p> : null;
-}
-
-/** The button that was pressed is gone when the answer comes. With this, people who use a keyboard or a screen reader stay where they were, and hear the answer. */
-function useStay(busy: boolean) {
-  const box = React.useRef<HTMLDivElement>(null), was = React.useRef(false);
-  React.useEffect(() => { if (was.current && !busy && document.activeElement === document.body) box.current?.focus({ preventScroll: true }); was.current = busy; }, [busy]);
-  return { ref: box, tabIndex: -1, "aria-live": "polite" as const };
 }
 
 /** The passage while it is read: a highlighter goes over it, line by line. */

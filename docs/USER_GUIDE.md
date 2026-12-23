@@ -46,7 +46,9 @@ Comprehensive · Line-by-Line · Grammar · Structural · Narrative · Authentic
 Group essays by cycle, track institutions, prompts, limits, deadlines and status, then **Build essay map**. The map finds shared people and places, repeated phrasing, vocabulary overlap and recurring themes across essays. It flags overlap without assuming that overlap is bad.
 
 ## Writing Academy and Library
-38 lessons across Personal Statement, Supplemental, Techniques and Revision, with demonstrations, exercises and quizzes. The Library holds Principle Cards, published example essays, and search over the knowledge base. You can save items for later.
+38 lessons across Personal Statement, Supplemental, Techniques and Revision, with demonstrations, exercises and quizzes. You can save lessons for later.
+
+**Library → Ask the books**: ask anything about writing your essay ("How do I end without a moral?"). MARGIN looks through all the books and articles it has, answers in up to four points, and names the book and page of each, so you can check or read on. Tap a book to ask only that one, or name its writer in the question. It says so when the books don't answer something. It never shows sentences from the books, never retells anyone's essay, and won't write an opening for you. Up to 30 questions a day; neither the questions nor the answers are saved, so copy what you want to keep. Below it are the lessons MARGIN has drawn from its reading, and published example essays.
 
 ## Privacy
 Your essays are visible only to you and are never used to train shared models. **Settings** lets you export everything as JSON, delete your writing profile, or delete your account.

@@ -1,13 +1,10 @@
 """Between two reviews: what became of the notes, and a second look at a single one."""
-from datetime import datetime, timedelta, timezone
-
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..analysis import followup
-from ..analysis.engine import ReviewError
 from ..analysis.modes import MODES
 from ..analysis.progress import since
 from ..analysis.text_stats import word_count
@@ -15,10 +12,9 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user
 from ..inputs import Input
-from ..llm import budget
-from ..llm.base import LLMUnavailable
 from ..llm.registry import active_model
-from ..models import Essay, EssayVersion, Review, Suggestion, UsageEvent, User
+from ..models import Essay, EssayVersion, Review, Suggestion, User
+from ..services.asking import asking, may_ask
 from ..services.quota import log
 from .essays import own_essay
 from .reviews import own_review
@@ -96,19 +92,9 @@ class Answer(Passage):
     answer: str = Field(max_length=1500)
 
 
-_asking: set[int] = set()  # students whose answer is being written
-
-
 def _may_ask(db, user: User) -> None:
     most = get_settings().second_looks_per_day
-    asked = db.scalar(select(func.count(UsageEvent.id)).where(UsageEvent.user_id == user.id, UsageEvent.kind == "second_look",
-                                                              UsageEvent.created_at >= datetime.now(timezone.utc) - timedelta(days=1)))
-    if asked >= most:
-        raise HTTPException(429, f"You've asked about {most} passages in the last 24 hours, which is the most for now. A new review looks at all of them at once.")
-    if get_settings().hosted and (why := budget.paused()):
-        raise HTTPException(503, why)
-    if user.id in _asking:
-        raise HTTPException(409, "MARGIN is still answering your last question. Please wait a moment.")
+    may_ask(db, user, "second_look", most, f"You've asked about {most} passages in the last 24 hours, which is the most for now. A new review looks at all of them at once.")
 
 
 def _the_note(db, user: User, rid: int, at: Passage, asks: bool = False) -> tuple[Review, Essay, dict]:
@@ -128,17 +114,12 @@ def _suggestion(db, r: Review, at: Passage) -> Suggestion | None:
     return db.scalar(select(Suggestion).where(Suggestion.review_id == r.id, Suggestion.start == at.start, Suggestion.end == at.end, Suggestion.kind != "correction"))
 
 
-async def _answered(db, user: User, r: Review, note: dict, name: str, asking, more) -> dict:
+async def _answered(db, user: User, r: Review, note: dict, name: str, answer, more) -> dict:
     """What the AI says and what `more` adds to it, kept with the review: it is there again when the page is opened later, and in the student's export."""
     rid, uid = r.id, user.id
     log(db, uid, "second_look", review=rid)  # and with that the connection to the database is free while the AI writes
-    _asking.add(uid)
-    try:
-        got = await asking
-    except (LLMUnavailable, ReviewError) as e:
-        raise HTTPException(503, str(e)) from e
-    finally:
-        _asking.discard(uid)
+    with asking(uid):
+        got = await answer
     r = db.get(Review, rid, with_for_update=True, populate_existing=True)
     if not r:
         raise HTTPException(404, "Review not found")  # deleted in the meantime
@@ -177,8 +158,8 @@ async def check(rid: int, body: Passage, user: User = Depends(get_current_user),
         raise HTTPException(409, "You've rewritten this whole part of the essay. A new review can tell you how it reads.")
     _may_ask(db, user)
     passage = note["now"]["text"]
-    asking = followup.check(essay=_plain(e), model=active_model(db), text=e.content_text, note=note, passage=passage)
-    return await _answered(db, user, r, note, "check", asking, lambda got: got | {"passage": passage})
+    checking = followup.check(essay=_plain(e), model=active_model(db), text=e.content_text, note=note, passage=passage)
+    return await _answered(db, user, r, note, "check", checking, lambda got: got | {"passage": passage})
 
 
 @router.post("/reviews/{rid}/answer")
@@ -201,8 +182,8 @@ async def answer(rid: int, body: Answer, user: User = Depends(get_current_user),
             db.flush()
         return {"answer": said, "versions": versions, "suggestion": s.id if s else None}
     at = {**note["now"], "text": e.content_text[note["now"]["start"]:note["now"]["end"]], "paragraph": note["paragraph"]}
-    asking = followup.weave(essay=_plain(e), model=active_model(db), text=e.content_text, at=at, question=note["question"], answer=said)
-    return await _answered(db, user, r, note, "answer", asking, more)
+    weaving = followup.weave(essay=_plain(e), model=active_model(db), text=e.content_text, at=at, question=note["question"], answer=said)
+    return await _answered(db, user, r, note, "answer", weaving, more)
 
 
 def _plain(e: Essay):
