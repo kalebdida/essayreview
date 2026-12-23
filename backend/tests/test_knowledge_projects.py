@@ -144,17 +144,6 @@ def test_examples_annotations(client, admin_h, user_h):
     assert out["annotations"][0]["start"] == 18
 
 
-def test_academy_progress_and_quiz(client, user_h):
-    mods = client.get("/api/academy", headers=user_h).json()
-    assert len(mods) >= 38
-    m = client.get("/api/academy/openings", headers=user_h).json()
-    assert "answer" not in m["quiz"][0]
-    r = client.post("/api/academy/openings/quiz", json={"answers": [1]}, headers=user_h).json()
-    assert r["score"] == 1.0
-    client.post("/api/academy/openings/complete", headers=user_h)
-    assert client.get("/api/me/dashboard", headers=user_h).json()["academy"]["completed"] == 1
-
-
 def test_application_essay_map(client, user_h):
     p = client.post("/api/projects", json={"name": "2027 apps"}, headers=user_h).json()
     shared = "My grandmother Selam taught me to bake injera in her kitchen in Addis Ababa every Sunday morning."

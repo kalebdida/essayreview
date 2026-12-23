@@ -1,13 +1,13 @@
 "use client";
 import * as React from "react";
 import { saveDrafts } from "@/components/draft";
-import { saveGuides } from "@/components/guide/keep";
+import { saveWritten } from "@/components/saver";
 import { StruckOut } from "@/components/struck-out";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/api";
 
 const OUTDATED = /ChunkLoadError|Loading chunk|Failed to load chunk|dynamically imported module|importing a module script/i;
-const again = async () => { await Promise.all([saveDrafts(), saveGuides()]); window.location.reload(); };
+const again = async () => { await Promise.all([saveDrafts(), saveWritten()]); window.location.reload(); };
 
 export default function Crashed({ error }: { error: Error }) {
   React.useEffect(() => {

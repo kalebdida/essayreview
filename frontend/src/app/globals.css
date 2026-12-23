@@ -202,6 +202,18 @@ button.slip:active { translate: 0 .1rem; }
 .md p { margin: 0 0 .9em; line-height: 1.75; } .md ul { list-style: disc; padding-left: 1.3em; margin-bottom: .9em; } .md ol { list-style: decimal; padding-left: 1.3em; margin-bottom: .9em; }
 .md li { margin: .25em 0; } .md strong { font-weight: 650; color: var(--color-ink); } .md a { color: var(--color-hi); text-decoration: underline; }
 .md code { background: var(--color-paper-2); padding: .1em .35em; border-radius: 4px; }
+/* The text of a lesson: large, in the letters of a book */
+.md.lesson { font-family: var(--font-serif); font-size: 1.24rem; line-height: 1.72; }
+@media (min-width: 768px) { .md.lesson { font-size: 1.4rem; } }
+.md.lesson p { line-height: inherit; margin-bottom: 1.05em; }
+.md.lesson > p:first-child { font-size: 1.16em; line-height: 1.6; }
+.md.lesson h2 { font-size: 1.5em; line-height: 1.2; letter-spacing: -.01em; margin: 1.9em 0 .65em; }
+.md.lesson :is(ul, ol) { margin-bottom: 1.2em; padding-left: 1.5em; } .md.lesson ol { list-style: none; counter-reset: n; padding-left: 0; }
+.md.lesson li { margin: .55em 0; } .md.lesson ol > li { counter-increment: n; position: relative; padding-left: 1.9em; }
+.md.lesson ol > li::before { content: counter(n); position: absolute; left: 0; font-family: var(--font-display); font-weight: 750; color: var(--color-hi); }
+.md.lesson ul > li::marker { content: "–  "; color: var(--color-hi); }
+.md.lesson blockquote { margin: 1.4em 0; padding: .95em 1.3em 1.05em; color: #151b3f; background: #f8f3e6; border-radius: .3rem .5rem .35rem .45rem; box-shadow: 0 1.7rem 2.6rem -1.5rem rgb(3 6 26 / .95); }
+.md.lesson blockquote p { margin: 0; } .md.lesson blockquote p + p { margin-top: .5em; } .md.lesson blockquote strong { color: inherit; }
 
 /* Under a finger: text belongs to MARGIN, not to the browser. Nothing is selected by a tap, so Chrome has no word to look up; only what is written here can be
    selected, and on the website also what is there to be read. */

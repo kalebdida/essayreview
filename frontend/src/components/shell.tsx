@@ -182,6 +182,8 @@ function Bar({ children, stays }: { children: React.ReactNode; stays?: boolean }
   React.useEffect(() => { document.documentElement.style.setProperty("--bar", at.away && window.innerWidth < 1024 ? "8px" : "84px"); }, [at.away]);
   return (
     <header className={cn("no-print bar-top sticky top-0 z-40 px-3 pt-3 transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] md:px-6", at.away && "max-lg:-translate-y-[120%]")}>
+      {/* What is scrolled under the bar fades out before it gets there */}
+      <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+1.4rem)] bg-gradient-to-b from-paper/[.97] from-50% to-transparent transition-opacity duration-300", at.solid ? "opacity-100" : "opacity-0")} />
       <div className={cn("mx-auto flex max-w-[1440px] items-center justify-between gap-3 rounded-full border px-3 py-1.5 transition-all duration-300 md:pl-6",
         at.solid ? "border-rule/80 bg-paper/95" : "border-transparent")}>{children}</div>
     </header>);

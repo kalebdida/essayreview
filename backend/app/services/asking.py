@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from ..analysis.engine import ReviewError
+from ..config import get_settings
 from ..llm.base import LLMUnavailable
 from ..llm.registry import why_paused
 from ..models import UsageEvent, User
@@ -22,6 +23,12 @@ def may_ask(db, user: User, kind: str, most: int, full: str) -> None:
         raise HTTPException(503, why)
     if user.id in _asking:
         raise HTTPException(409, "MARGIN is still answering your last question. Please wait a moment.")
+
+
+def may_ask_coach(db, user: User) -> None:
+    """The coach of the guide and of the lessons: both together have one limit."""
+    most = get_settings().coach_per_day
+    may_ask(db, user, "coach", most, f"MARGIN has answered you {most} times in the last 24 hours, which is the most for now. Everything else here goes on without it.")
 
 
 @contextmanager

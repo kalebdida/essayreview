@@ -11,7 +11,7 @@ from .config import get_settings
 from .db import SessionLocal
 from .deps import session_of
 from .llm import hosted
-from .routers import admin, auth, content, essays, guide, knowledge, me, principles, projects, reviews, revising, supply, system
+from .routers import academy, admin, auth, content, essays, guide, knowledge, me, principles, projects, reviews, revising, supply, system
 from .services import errors, queue, worker
 
 
@@ -73,5 +73,5 @@ def unforeseen(request: Request, e: Exception):
     return JSONResponse({"detail": "Something went wrong on MARGIN's side. Please try again. If it keeps happening, tell the person who runs it."}, status_code=500)
 
 
-for r in (auth, essays, guide, reviews, revising, projects, knowledge, supply, principles, content, me, admin, system):
+for r in (auth, essays, guide, academy, reviews, revising, projects, knowledge, supply, principles, content, me, admin, system):
     app.include_router(r.router)

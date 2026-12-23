@@ -19,7 +19,7 @@ export default function Projects() {
         <Button type="submit">Create</Button>
       </form>
       <ErrorNote error={err} />
-      {loading ? <Spinner /> : !data?.length ? <Empty title="No application projects yet">Create one to organise essays by institution and deadline.</Empty> : (
+      {loading ? <Spinner /> : !data?.length ? <Empty title="No application projects yet">Create one to organize essays by institution and deadline.</Empty> : (
         <div className="stagger grid gap-4 md:grid-cols-2">{data.map((p) => {
           const done = p.essays.filter((e: any) => ["final", "submitted"].includes(e.status)).length;
           return (

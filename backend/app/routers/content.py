@@ -1,4 +1,4 @@
-"""Example library, Writing Academy, saved resources."""
+"""Example library, saved resources."""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -8,7 +8,7 @@ from ..db import get_db
 from ..deps import get_current_user, require_admin
 from ..inputs import Input
 from ..knowledge.study import refresh_technique_cards
-from ..models import AcademyModule, AcademyProgress, ExampleAnnotation, ExampleEssay, SavedResource, User
+from ..models import AcademyModule, ExampleAnnotation, ExampleEssay, SavedResource, User
 from ..services.flags import flag_enabled
 
 router = APIRouter(prefix="/api", tags=["content"])
@@ -129,124 +129,6 @@ def delete_annotation(eid: int, aid: int, admin: User = Depends(require_admin), 
     if not a or a.example_id != eid:
         raise HTTPException(404, "Not found")
     db.delete(a)
-    db.commit()
-    return {"ok": True}
-
-
-# ---------- Academy ----------
-def mod_out(m: AcademyModule, full=True, progress=None):
-    d = {k: getattr(m, k) for k in ["id", "slug", "track", "title", "summary", "order", "published"]}
-    if full:
-        d.update({k: getattr(m, k) for k in ["body_md", "examples", "mistakes", "exercises", "reading"]})
-        d["quiz"] = [{"q": q["q"], "options": q["options"]} for q in (m.quiz or [])]  # answers withheld
-    if progress is not None:
-        d["completed"] = progress.completed if progress else False
-        d["quiz_score"] = progress.quiz_score if progress else None
-    return d
-
-
-@router.get("/academy")
-def academy(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    mods = list(db.scalars(select(AcademyModule).where(AcademyModule.published.is_(True) if user.role != "admin" else True).order_by(AcademyModule.track, AcademyModule.order)))
-    prog = {p.module_id: p for p in db.scalars(select(AcademyProgress).where(AcademyProgress.user_id == user.id))}
-    return [mod_out(m, False, prog.get(m.id)) for m in mods]
-
-
-@router.get("/academy/{slug}")
-def academy_module(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    m = db.scalar(select(AcademyModule).where(AcademyModule.slug == slug))
-    if not m or (not m.published and user.role != "admin"):
-        raise HTTPException(404, "Module not found")
-    p = db.scalar(select(AcademyProgress).where(AcademyProgress.user_id == user.id, AcademyProgress.module_id == m.id))
-    out = mod_out(m, True, p)
-    if user.role == "admin":
-        out["quiz_full"] = m.quiz
-    return out
-
-
-class QuizIn(Input):
-    answers: list[int]
-
-
-@router.post("/academy/{slug}/quiz")
-def submit_quiz(slug: str, body: QuizIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    m = db.scalar(select(AcademyModule).where(AcademyModule.slug == slug))
-    if not m or not m.quiz:
-        raise HTTPException(404, "No quiz")
-    results = []
-    for i, q in enumerate(m.quiz):
-        a = body.answers[i] if i < len(body.answers) else -1
-        results.append({"correct": a == q["answer"], "answer": q["answer"], "explanation": q.get("explanation", "")})
-    score = sum(r["correct"] for r in results) / len(results)
-    p = _progress(db, user, m)
-    p.quiz_score = max(score, p.quiz_score or 0)
-    db.commit()
-    return {"score": score, "results": results}
-
-
-def _progress(db, user, m):
-    p = db.scalar(select(AcademyProgress).where(AcademyProgress.user_id == user.id, AcademyProgress.module_id == m.id))
-    if not p:
-        p = AcademyProgress(user_id=user.id, module_id=m.id)
-        db.add(p)
-    return p
-
-
-@router.post("/academy/{slug}/complete")
-def complete(slug: str, done: bool = True, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    m = db.scalar(select(AcademyModule).where(AcademyModule.slug == slug))
-    if not m:
-        raise HTTPException(404, "Module not found")
-    _progress(db, user, m).completed = done
-    db.commit()
-    return {"ok": True}
-
-
-class ModuleIn(Input):
-    slug: str
-    track: str
-    title: str
-    summary: str = ""
-    body_md: str = ""
-    examples: list = []
-    mistakes: list = []
-    exercises: list = []
-    quiz: list = []
-    reading: list = []
-    order: int = 0
-    published: bool = True
-
-
-@router.post("/academy")
-def create_module(body: ModuleIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    if db.scalar(select(AcademyModule).where(AcademyModule.slug == body.slug)):
-        raise HTTPException(409, "Slug exists")
-    m = AcademyModule(**body.model_dump())
-    db.add(m)
-    db.commit()
-    return mod_out(m)
-
-
-@router.put("/academy/{slug}")
-def update_module(slug: str, body: ModuleIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    m = db.scalar(select(AcademyModule).where(AcademyModule.slug == slug))
-    if not m:
-        raise HTTPException(404, "Module not found")
-    for q in body.quiz:
-        if not isinstance(q, dict) or "q" not in q or "options" not in q or "answer" not in q:
-            raise HTTPException(422, "Each quiz item needs q, options, answer")
-    for k, v in body.model_dump().items():
-        setattr(m, k, v)
-    db.commit()
-    return mod_out(m)
-
-
-@router.delete("/academy/{slug}")
-def delete_module(slug: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    m = db.scalar(select(AcademyModule).where(AcademyModule.slug == slug))
-    if not m:
-        raise HTTPException(404, "Module not found")
-    db.delete(m)
     db.commit()
     return {"ok": True}
 

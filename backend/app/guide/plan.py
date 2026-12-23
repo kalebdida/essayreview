@@ -26,7 +26,7 @@ def S(id, name, line, draw, fits, parts):
 TESTS = [
     {"id": "moment", "ask": "Is there one moment in it that a camera could film?", "yes": "Good. That moment is where a reader gets in.",
      "no": "Not yet. The next questions look for one."},
-    {"id": "change", "ask": "Did something shift, in what you do or in how you see it?", "yes": "That is what the essay moves towards.",
+    {"id": "change", "ask": "Did something shift, in what you do or in how you see it?", "yes": "That is what the essay moves toward.",
      "no": "Then look for a doubt or an open question. An essay needs movement, not a happy ending."},
     {"id": "only", "ask": "Would it stop being true with a classmate’s name at the top?", "yes": "Then it’s yours.",
      "no": "Then the subject is shared, and the detail has to be yours. Answer the next questions as exactly as you can."},
@@ -61,15 +61,15 @@ ABOUT_YOU = [
     Q("bad", "What are you bad at and do anyway?", "What keeps bringing you back to it?",
       "Chess. I’ve lost 61 games to the same person, and I know his sigh by now."),
     Q("night", "What do you look up late at night, though nobody asked you to?", "The question itself, not the school subject it belongs to.",
-      "Why old lifts have two sets of doors, and who decided that one was enough."),
+      "Why old elevators have two sets of doors, and who decided that one was enough."),
     Q("disagree", "When did you disagree with somebody you love or look up to?", "What did they see that you didn’t? What did you keep?",
       "My coach and I, about telling Sami by text message that he was off the team."),
     Q("place", "Where do you go to be left alone, or to be most yourself?", "What does it smell or sound like there?",
-      "The stairs between the fourth and the fifth floor. They hum when the lift goes by."),
+      "The stairs between the fourth and the fifth floor. They hum when the elevator goes by."),
     Q("made", "What have you made, repaired or started that wasn’t homework?", "It may be ugly, unfinished or broken by now.",
       "A timetable for our bathroom. Version six is the first one that my sister follows."),
     Q("two", "Where do you have to be two people?", "Two languages, two houses, school and work, what you believe and what your friends believe.",
-      "In the shop I’m “sir”. Ten minutes later, at home, I’m told to sit up straight."),
+      "In the shop I’m “sir.” Ten minutes later, at home, I’m told to sit up straight."),
     Q("rule", "Which rule of yours would sound odd to others?", "Where does it come from, and what happens when you break it?",
       "I never say “no problem” when there was one."),
     Q("lost", "What did you lose, quit or fail at, and what did you do the week after?", "The week after says more than the day itself.",
@@ -79,7 +79,7 @@ ABOUT_YOU = [
     Q("laugh", "What do your friends or your family tease you about?", "There is usually something true in it.",
       "That I read instructions. All of them, and aloud."),
     Q("unseen", "What did you do that nobody noticed?", "And why did you do it anyway?",
-      "For a week I sorted the returned books by the colour of their backs, to see whether anybody would ask."),
+      "For a week I sorted the returned books by the color of their backs, to see whether anybody would ask."),
 ]
 DIG = [
     Q("moment", "Take one moment of it. Where are you, and what is right in front of you?", "As if a camera were running. Explain nothing yet."),
@@ -115,7 +115,7 @@ PERSONAL = [
         P("see", "What you think now", 18, "What you understand today, and what it cost you to give up the old answer.", ["think"], ["With what you still like about the old idea", "With the question you ask now"],
           "Keep it as big as the story, and no bigger.", "reflection", ["reflection"]),
         P("now", "How it shows", 15, "One ordinary thing you do differently. End on it.", ["now", "open"], ["With last week", "With the same place as at the start"],
-          "Leave out “this taught me”.", "endings", ["ending"])]),
+          "Leave out “this taught me.”", "endings", ["ending"])]),
     S("pieces", "Small pieces, one thread", "Three or four small scenes that look unrelated, held together by one thing, one habit or one question.", "thread", ["object", "hands", "laugh", "rule", "job", "asked"], [
         P("thread", "The thread", 16, "Show the object, the habit or the rule that ties it all together, in use.", ["moment"], ["With the object in your hand", "With the rule, and somebody who finds it odd"],
           "Don’t announce that it’s a symbol. Use it.", "openings", ["opening", "specificity"]),
@@ -129,7 +129,7 @@ PERSONAL = [
           "Don’t list the pieces again.", "endings", ["ending", "reflection"])]),
     S("question", "A question you keep chasing", "Something puzzled you, you went after it, and it got bigger.", "chase", ["night", "clock", "made"], [
         P("caught", "Where it caught you", 20, "The moment in which it stopped being normal and became a question.", ["moment", "before"], ["With what you were looking at", "With the wrong answer you were given"],
-          "Not “I have always been interested”. One day.", "openings", ["opening", "specificity"]),
+          "Not “I have always been interested.” One day.", "openings", ["opening", "specificity"]),
         P("first", "The first tries", 25, "What you did without being told to. Including what didn’t work.", ["doing", "hard"], ["With the first thing you took apart", "With the person you bothered with it"],
           "What you did is stronger than what you read.", "strong-verbs", ["character", "narrative"]),
         P("led", "Where it led", 24, "The turn: it wasn’t what you thought. What changed about the question?", ["turn", "said"], ["With the moment it stopped making sense", "With what somebody else knew"],
@@ -146,7 +146,7 @@ PERSONAL = [
         P("meet", "Where they meet", 27, "The day on which both were in the same room, or in the same sentence. What did you do?", ["hard", "turn"], ["With who is standing in between", "With a word that doesn’t exist in the other language"],
           "The hard part isn’t having two. It’s the moment you have to choose.", "narrative-development", ["narrative", "character"]),
         P("see", "What you see from there", 18, "What somebody notices who belongs to both.", ["think"], ["With what people in either don’t see"],
-          "Not “the best of both worlds”.", "reflection", ["reflection", "authenticity"]),
+          "Not “the best of both worlds.”", "reflection", ["reflection", "authenticity"]),
         P("carry", "How you carry both", 15, "One small picture of today, with both in it.", ["now", "open"], ["With a thing you own that belongs to both", "With last week"],
           "No conclusion about cultures. You.", "endings", ["ending"])]),
 ]
@@ -156,11 +156,11 @@ WHY_COLLEGE = {
     "collect": [
         Q("keep", "What do you already do that you want to go on doing there?", "Something with a verb in it. Not a subject and not a job title.",
           "I record how people of my grandmother’s age pronounce certain words. I’m bad at labelling the files."),
-        Q("question", "Which question or problem would you take with you?", "The one you’d still work on if nobody gave marks for it.",
+        Q("question", "Which question or problem would you take with you?", "The one you’d still work on if nobody gave grades for it.",
           "Why our street floods at the top end, and not at the bottom."),
         Q("found", "Open the college’s own website. Which course, lab, archive or group made you stop?", "Copy its exact name, and the address of the page. Not from a ranking and not from memory.",
           "(Its exact name) + (the address of the page where you read it)", lead=False, fact=True),
-        Q("use", "What would you do with it in your first year?", "Not “take part in”. What would you build, ask, bring, read or play?",
+        Q("use", "What would you do with it in your first year?", "Not “take part in.” What would you build, ask, bring, read or play?",
           "Bring my 40 recordings and ask how they would label them.", lead=False),
         Q("second", "Find a second thing, from a different corner of the college.", "A tradition, the way classes are taught, a place, a rule about choosing courses. Exact name and address of the page again.",
           "(Its exact name) + (the address of the page where you read it)", lead=False, fact=True),
@@ -197,7 +197,7 @@ WHY_MAJOR = {
         Q("untold", "What have you done with it that no teacher asked for?", "Built, counted, collected, broken, written, taught.", "Counted how many people cross at the red light outside our school. For nine days."),
         Q("dull", "Which dull part of it do you like?", "Everybody likes the exciting parts.", "Cleaning the data. It’s like shelling peas."),
         Q("misread", "What did you misunderstand about it for a long time?", "And how did you find out?", "I thought that economics was about money. It’s about waiting."),
-        Q("missing", "What in it do you still not understand?", "The thing you’d ask first if you could ask anyone.", "Why people queue without being told to."),
+        Q("missing", "What in it do you still not understand?", "The thing you’d ask first if you could ask anyone.", "Why people line up without being told to."),
         Q("sees", "Where do you see it when nobody else does?", "On a bus, in a kitchen, in a game.", "In how my aunt seats people at weddings."),
     ],
     "dig": [
@@ -208,7 +208,7 @@ WHY_MAJOR = {
     ],
     "shapes": [S("follow", "Follow the question", "What puzzled you, what you did about it, and what you want to find out next.", "chase", ["first", "missing", "untold"], [
         P("caught", "What puzzled you", 27, "The day it stopped being a school subject.", ["first", "moment", "sees"], ["With what didn’t make sense", "With where you were standing"],
-          "Not “since I was little”.", "openings", ["opening", "narrative"]),
+          "Not “since I was little.”", "openings", ["opening", "narrative"]),
         P("did", "What you did about it", 33, "What nobody asked you to do. Exactly.", ["untold", "next", "dull"], ["With the first thing you tried", "With a number that you counted yourself"],
           "One thing in detail beats a list.", "why-major", ["character", "specificity"]),
         P("wall", "Where it stopped", 18, "What you misunderstood, or can’t do yet.", ["wall", "misread"], ["With what you had wrong"],
@@ -218,9 +218,9 @@ WHY_MAJOR = {
 }
 COMMUNITY = {
     "collect": [
-        Q("miss", "Which people would notice if you stopped turning up?", "A team, a building, a family, a queue, people online. It needn’t have a name.", "The four people who also take the 6:10 bus."),
-        Q("know", "What do they know that outsiders don’t?", "A word, a rule, a joke, who sits where.", "That you don’t sit in the seat behind the driver. It’s Mr Aho’s."),
-        Q("lack", "What would be missing there without you?", "Something you do. Not “my positivity”.", "Somebody who remembers whose turn it is."),
+        Q("miss", "Which people would notice if you stopped turning up?", "A team, a building, a family, a waiting line, people online. It doesn’t need a name.", "The four people who also take the 6:10 bus."),
+        Q("know", "What do they know that outsiders don’t?", "A word, a rule, a joke, who sits where.", "That you don’t sit in the seat behind the driver. It’s Mr. Aho’s."),
+        Q("lack", "What would be missing there without you?", "Something you do. Not “my positivity.”", "Somebody who remembers whose turn it is."),
         Q("rough", "When was it hard between you?", "Every group has that day.", "When we had to decide who couldn’t come along."),
         Q("taught", "Who showed you how things work there?", "What did they do, rather than what did they say?", "Lidia, who never told me I was early. She just moved over."),
         Q("elsewhere", "What do you do in other places because of them?", "A habit that you carried out of there.", "I learn the names of the people who clean."),
@@ -245,7 +245,7 @@ DIVERSITY = {
     "collect": [
         Q("word", "Which word from home has no good translation?", "What do you say instead, and what gets lost?", "“Yelugnta”: when you worry so much what they’ll think that you say no and mean yes."),
         Q("table", "What happens at your table that happens at nobody else’s?", "Food, language, who speaks first, who never sits.", "Three languages, and all of them for arguing about rice."),
-        Q("explain", "What about you do you have to explain again and again?", "And what do you say by now?", "My name. I say “like the river”, and nobody knows the river."),
+        Q("explain", "What about you do you have to explain again and again?", "And what do you say by now?", "My name. I say “like the river,” and nobody knows the river."),
         Q("notice", "What did growing up there teach you to notice?", "Something that others walk past.", "Whether a shopkeeper counts the change twice."),
         Q("quarrel", "Where do two parts of you disagree?", "You don’t have to settle it.", "I pray, and I check the sources."),
         Q("yours", "Which part of this do you want to show, and which is nobody’s business?", "You decide. You don’t owe anyone your hardest story.", "The kitchen, yes. The divorce, no.", lead=False),
@@ -282,7 +282,7 @@ INTELLECTUAL = {
         Q("left", "What do you still want to know?", "The question that you’d ask today."),
     ],
     "shapes": [S("chase", "One question, chased", "What set it off, where you went, what surprised you, and what is left.", "chase", ["late", "link", "turned", "nobody", "tried", "argue"], [
-        P("caught", "What set it off", 24, "The moment in which it became a question.", ["start", "late", "nobody"], ["With the question", "With the mistake"], "No “I have always loved learning”.", "intellectual-curiosity", ["opening", "narrative"]),
+        P("caught", "What set it off", 24, "The moment in which it became a question.", ["start", "late", "nobody"], ["With the question", "With the mistake"], "No “I have always loved learning.”", "intellectual-curiosity", ["opening", "narrative"]),
         P("path", "Where you went with it", 34, "What you did, step by step, wrong turns included.", ["path", "tried", "argue"], ["With whom you asked", "With what you took apart"], "Explain it for somebody from another subject.", "academic-interests", ["character", "voice"]),
         P("turn", "What surprised you", 22, "Where it turned out differently.", ["surprise", "turned", "link"], ["With what you had been sure of"], "This is where a reader sees you think.", "reflection", ["reflection"]),
         P("left", "What is left", 20, "The question as it stands today.", ["left"], ["With what you’ll try next"], "You don’t have to solve it.", "endings", ["ending"])])],
@@ -292,7 +292,7 @@ ACTIVITY = {
         Q("dull", "Which of the things you do would you still do in a bad week?", "That one, not the most impressive one.", "Opening the food bank. It’s mostly boxes."),
         Q("wrong", "What was going wrong there when you came, or later?", "Something that annoyed you.", "People came at five, and the bread was gone by half past four."),
         Q("decided", "What did you decide, change or start?", "Small things count if they were yours.", "I put half of the bread under the table."),
-        Q("hour", "Describe the least glamorous hour of it.", "What do you hear, carry or repeat?", "Flattening boxes with Mrs Haile, who sings."),
+        Q("hour", "Describe the least glamorous hour of it.", "What do you hear, carry or repeat?", "Flattening boxes with Mrs. Haile, who sings."),
         Q("others", "Who does something differently because of you?", "One person is enough.", "The new ones hide the bread too."),
         Q("without", "What would you miss if you had to stop?", "Not what it’s good for. What you’d miss.", "Being told off for the way I tie bags."),
     ],
@@ -316,11 +316,11 @@ SHORT = {
         Q("detail", "What about it do only you know?", "A place, a number, a name, a habit.", "I keep them on the inside of the cupboard door. There are 212."),
     ],
     "dig": [
-        Q("why", "Why that one?", "One sentence, without “because I love”."),
+        Q("why", "Why that one?", "One sentence, without “because I love.”"),
         Q("other", "What would surprise somebody who thinks they know you?", "It belongs in here if there is room."),
     ],
     "shapes": [S("first", "The answer first", "Answer in the first words. Then the one detail that nobody else would write.", "open", ["smile", "five", "next", "detail"], [
-        P("answer", "The answer", 35, "Straight away. No “I would say that”.", ["smile", "five", "next"], ["With the answer itself"], "The first word may already be the answer.", "short-answers", ["prompt_fulfillment", "concision"]),
+        P("answer", "The answer", 35, "Right away. No “I would say that.”", ["smile", "five", "next"], ["With the answer itself"], "The first word may already be the answer.", "short-answers", ["prompt_fulfillment", "concision"]),
         P("detail", "The detail", 45, "What only you know about it.", ["detail", "why"], ["With a number", "With where it is"], "One detail. There’s no room for two.", "specificity", ["specificity"]),
         P("turn", "One more step", 20, "Something the reader didn’t see coming. Or nothing: stop if it’s done.", ["other", "why"], ["With who else knows"], "No explanation of the joke.", "concision", ["ending", "concision"])])],
 }
@@ -348,7 +348,7 @@ SCHOLARSHIP = {
 OTHER = {
     "collect": [
         Q("asks", "What does the question really ask? Say it as if to a friend.", "Underline the verbs in it. Every one of them wants something from you.", "They want to know what I do when I’m not the best at something.", lead=False),
-        Q("usual", "Which answer comes first?", "It’s probably everybody’s. Write it down, so that it’s out of the way.", "That I practise harder."),
+        Q("usual", "Which answer comes first?", "It’s probably everybody’s. Write it down, so that it’s out of the way.", "That I practice harder."),
         Q("friend", "And which answer would you only give a friend?", "Nobody reads this but you.", "That I pretend I never wanted it."),
         Q("proof", "Which moment proves it?", "One day, one place.", "The swimming gala, when I “forgot” my goggles."),
         Q("against", "What speaks against your answer?", "The strongest thing.", "I did go back in September."),

@@ -1,33 +1,34 @@
-/** Minimal, safe Markdown renderer (no raw HTML): headings, paragraphs, lists, bold, italic. */
+/** Minimal, safe Markdown renderer (no raw HTML): headings, paragraphs, lists, quotations, bold, italic. */
 import * as React from "react";
 
-function inline(s: string, key: string): React.ReactNode[] {
-  const parts: React.ReactNode[] = [];
-  const re = /(\*\*[^*]+\*\*|\*[^*]+\*)/g; let last = 0; let m: RegExpExecArray | null; let i = 0;
-  while ((m = re.exec(s))) {
-    if (m.index > last) parts.push(s.slice(last, m.index));
-    const t = m[0];
-    parts.push(t.startsWith("**") ? <strong key={`${key}-${i++}`}>{t.slice(2, -2)}</strong> : <em key={`${key}-${i++}`}>{t.slice(1, -1)}</em>);
-    last = m.index + t.length;
+const ITEM = /^\s*([-•]|\d+\.)\s+/;
+
+/** Where the italics end: the next single star, past everything bold in between. */
+function italicEnd(s: string, from: number) {
+  for (let i = from; i < s.length; i++) if (s[i] === "*") { if (s[i + 1] !== "*") return i; i++; }
+  return -1;
+}
+function inline(s: string): React.ReactNode[] {
+  const out: React.ReactNode[] = []; let plain = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] !== "*") continue;
+    const n = s[i + 1] === "*" ? 2 : 1, end = n === 2 ? s.indexOf("**", i + 2) : italicEnd(s, i + 1);
+    if (end <= i + n) { i += n - 1; continue; } // a star that opens nothing
+    const C = n === 2 ? "strong" : "em";
+    out.push(s.slice(plain, i), <C key={i}>{inline(s.slice(i + n, end))}</C>);
+    plain = end + n; i = plain - 1;
   }
-  parts.push(s.slice(last));
-  return parts;
+  return [...out, s.slice(plain)];
 }
 
-export function Markdown({ text }: { text: string }) {
-  const blocks = text.split(/\n\s*\n/);
-  return (
-    <div className="md">
-      {blocks.map((b, i) => {
-        const lines = b.trim().split("\n");
-        if (/^#{1,3} /.test(lines[0])) return <h2 key={i}>{inline(lines[0].replace(/^#+ /, ""), `h${i}`)}</h2>;
-        if (lines.every((l) => /^\s*([-•]|\d+\.)\s/.test(l))) {
-          const ordered = /^\s*\d+\./.test(lines[0]);
-          const items = lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*([-•]|\d+\.)\s/, ""), `l${i}-${j}`)}</li>);
-          return ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;
-        }
-        return <p key={i}>{inline(lines.join(" "), `p${i}`)}</p>;
-      })}
-    </div>
-  );
+function Block({ text }: { text: string }) {
+  const lines = text.split("\n");
+  if (/^#{1,3} /.test(text)) return <h2>{inline(text.replace(/^#+ /, ""))}</h2>;
+  if (lines.every((l) => l.startsWith(">"))) return <blockquote>{lines.map((l, i) => <p key={i}>{inline(l.replace(/^>\s?/, ""))}</p>)}</blockquote>;
+  if (lines.every((l) => ITEM.test(l))) { const L = /^\s*\d/.test(text) ? "ol" : "ul"; return <L>{lines.map((l, i) => <li key={i}>{inline(l.replace(ITEM, ""))}</li>)}</L>; }
+  return <p>{inline(lines.join(" "))}</p>;
+}
+
+export function Markdown({ text, className }: { text: string; className?: string }) {
+  return <div className={className ? `md ${className}` : "md"}>{text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).map((b, i) => <Block key={i} text={b} />)}</div>;
 }

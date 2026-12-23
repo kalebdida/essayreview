@@ -263,7 +263,7 @@ class AcademyModule(Base):
     exercises: Mapped[list] = mapped_column(JSON, default=list)
     quiz: Mapped[list] = mapped_column(JSON, default=list)
     reading: Mapped[list] = mapped_column(JSON, default=list)
-    practice: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")  # a writing prompt to answer on the page: seed/academy.py
+    practice: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")  # a writing prompt to answer on the page: seed/lessons/form.py
     order: Mapped[int] = mapped_column(Integer, default=0)
     published: Mapped[bool] = mapped_column(Boolean, default=True)
     seeded: Mapped[str] = mapped_column(String(64), default="", server_default="")  # a mark of what MARGIN wrote here last: anything else is the owner's

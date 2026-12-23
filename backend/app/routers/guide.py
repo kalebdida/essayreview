@@ -17,7 +17,7 @@ from ..guide.plan import ALL, KINDS, STEPS, plan, question, shape_of
 from ..inputs import Input
 from ..llm.registry import active_model, why_paused
 from ..models import Essay, EssayVersion, Guide, PrincipleCard, User, now
-from ..services.asking import asking, may_ask
+from ..services.asking import asking, may_ask_coach
 from ..services.quota import log
 
 router = APIRouter(prefix="/api/guides", tags=["guide"])
@@ -190,11 +190,6 @@ class About(Input):
     id: str = Field(max_length=80)
 
 
-def _may_ask(db, user: User) -> None:
-    most = get_settings().coach_per_day
-    may_ask(db, user, "coach", most, f"MARGIN has answered you {most} times in the last 24 hours, which is the most for now. Everything else here goes on without it.")
-
-
 def _known(g: Guide) -> str:
     """Everything the student has written here."""
     d = g.data
@@ -228,7 +223,7 @@ async def ask(gid: int, body: About, user: User = Depends(get_current_user), db:
         raise HTTPException(404, "There is no such question.")
     if word_count(answer) < 5:
         raise HTTPException(422, "Write a sentence first. Then MARGIN can ask about it.")
-    _may_ask(db, user)
+    may_ask_coach(db, user)
     asked = coach.ask(model=active_model(db), question=q["ask"], answer=answer, known=_known(g), context=_context(g))
     return await _answered(db, user, g, "ask", asked, "asked", body.id)
 
@@ -244,7 +239,7 @@ async def look(gid: int, body: About, user: User = Depends(get_current_user), db
     part, text = parts[at]
     if word_count(text) < 15:
         raise HTTPException(422, "Write two or three sentences first. Then MARGIN can read them.")
-    _may_ask(db, user)
+    may_ask_coach(db, user)
     looked = coach.look(model=active_model(db), piece=part["name"], job=part["job"], text=text, before=parts[at - 1][1] if at else "", known=_known(g), context=_context(g))
     got = await _answered(db, user, g, "look", looked, "looks", f"{g.data['shape']}.{part['id']}")
     return got
@@ -258,6 +253,6 @@ async def threads(gid: int, user: User = Depends(get_current_user), db: Session 
     answers = [(q["id"], q["ask"], said[q["id"]].strip()) for q in ALL[g.kind]["collect"] if (said.get(q["id"]) or "").strip() and not q["fact"]]
     if len(answers) < 4:
         raise HTTPException(422, "Answer four questions first. Then MARGIN can look for what connects them.")
-    _may_ask(db, user)
+    may_ask_coach(db, user)
     found = coach.threads(model=active_model(db), answers=answers, context=_context(g))
     return {"threads": await _answered(db, user, g, "threads", found, "threads", None)}

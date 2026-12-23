@@ -7,14 +7,14 @@ import { cn } from "@/lib/api";
 import { Sheet, useWide } from "./sheet";
 import { Button, field } from "./ui";
 
-export type Group = { key: string; label: string; count: number };
+export type Group = { key: string; label: string; count: number | string };
 
 /** Words with a number behind them. The highlighter runs over the one that is chosen. */
 export function Groups({ label, groups, value, onChange, className }: { label: string; groups: Group[]; value: string; onChange: (key: string) => void; className?: string }) {
   return (
     <div role="group" aria-label={label} className={cn("flex flex-wrap gap-x-5 gap-y-1", className)}>
       {groups.map((g) => (
-        <button key={g.key} type="button" aria-pressed={g.key === value} onClick={() => onChange(g.key)} className="focus-ring group min-h-11 rounded-lg text-base font-semibold text-ink-2 transition-colors hover:text-ink">
+        <button key={g.key} type="button" aria-pressed={g.key === value} onClick={() => onChange(g.key)} className="focus-ring group min-h-11 rounded-lg text-base font-semibold text-ink-2 transition-colors hover:text-ink md:text-lg">
           <span className="pick">{g.label} <span className="font-normal tabular-nums opacity-70">{g.count}</span></span></button>))}
     </div>);
 }

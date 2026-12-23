@@ -1,7 +1,6 @@
 "use client";
-import * as React from "react";
-import { api, ApiError } from "@/lib/api";
-import { notice } from "../notice";
+import { api } from "@/lib/api";
+import { Saver, useSaver } from "../saver";
 
 export type Question = { id: string; ask: string; hint: string; sample: string; lead: boolean; fact: boolean };
 export type Part = { id: string; name: string; share: number; job: string; notes: string[]; ways: string[]; care: string; lesson: string; cards: string[] };
@@ -19,22 +18,12 @@ export type Guide = { id: number; kind: string; institution: string; prompt: str
 type Put = { key: keyof Data; id?: string; value: unknown };
 type Fields = Partial<Pick<Guide, "institution" | "prompt" | "word_limit" | "step">>;
 
-/** What a student writes on the way to a draft, on its way to the server: only what has changed, one save at a time, again and again until it has worked.
- *  It lives outside the page, so nothing is lost by going to another one, and in memory only, so nothing stays on the device. (draft.ts does the same for an essay.) */
-class Kept {
+/** What a student writes on the way to a draft: only what has changed is sent. */
+class Kept extends Saver {
   guide: Guide | null = null;
-  failed = false;
   private puts = new Map<string, Put>();
   private fields: Fields = {};
-  private timer: any = null;
-  private busy: Promise<boolean> | null = null;
-  private tries = 0;
-  private ears = new Set<() => void>();
-  constructor(readonly id: string) {}
-
-  listen = (f: () => void) => { this.ears.add(f); return () => { this.ears.delete(f); }; };
-  private say() { this.ears.forEach((f) => f()); }
-  private later(ms: number) { clearTimeout(this.timer); this.timer = setTimeout(this.save, ms); }
+  constructor(readonly id: string) { super("guide"); }
   get open() { return this.puts.size > 0 || Object.keys(this.fields).length > 0; }
 
   /** What came from the server, with everything on top that isn't there yet. */
@@ -56,51 +45,18 @@ class Kept {
   /** What the server wrote itself, such as a question of the AI. */
   got = (key: keyof Data, id: string | undefined, value: unknown) => { this.lay({ key, id, value }); this.say(); };
 
-  save = (): Promise<boolean> => (this.busy ??= this.once().finally(() => { this.busy = null; }));
-  private async once(): Promise<boolean> {
-    clearTimeout(this.timer);
-    if (!this.open) return true;
-    const puts = [...this.puts.entries()].slice(0, 60), fields = this.fields, body = JSON.stringify({ ...fields, put: puts.map(([, p]) => ({ ...p, id: p.id ?? null })) });
-    try {
-      await api(`/guides/${this.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body, stay: true, keepalive: body.length < 15000 });
-      for (const [k, p] of puts) if (this.puts.get(k) === p) this.puts.delete(k); // unless it was changed again meanwhile
-      for (const k of Object.keys(fields) as (keyof Fields)[]) if (this.fields[k] === fields[k]) { this.fields = { ...this.fields }; delete this.fields[k]; }
-      this.tries = 0; this.failed = false; notice("guide", null); this.say();
-      if (this.open) this.later(400);
-      return true;
-    } catch (e: any) {
-      const status = e instanceof ApiError ? e.status : 0, again = !status || [401, 408, 429].includes(status) || status >= 500;
-      this.failed = true; this.say();
-      if (again) this.later(Math.min(30, 3 * 2 ** this.tries++) * 1000);
-      else for (const [k] of puts) this.puts.delete(k); // it stays on the page, and is sent again with the next change
-      notice("guide", { stay: true, text: status === 401 ? "You were signed out. What you wrote is still here and is saved once you sign in again."
-        : status === 404 ? "This was deleted on another device or in another window. Copy your text now if you still need it."
-        : again ? `${status ? "MARGIN can’t save right now." : "No connection."} What you wrote is still here and is saved as soon as it works again.` : `Your last change isn’t saved. ${e.message}`,
-        link: status === 401 ? ["Sign in", "/login"] : undefined });
-      return false;
-    }
+  private sent: [string, Put][] = [];
+  protected async send() {
+    const puts = this.sent = [...this.puts.entries()].slice(0, 60), fields = this.fields, body = JSON.stringify({ ...fields, put: puts.map(([, p]) => ({ ...p, id: p.id ?? null })) });
+    await api(`/guides/${this.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body, stay: true, keepalive: body.length < 15000 });
+    for (const [k, p] of puts) if (this.puts.get(k) === p) this.puts.delete(k); // unless it was changed again meanwhile
+    for (const k of Object.keys(fields) as (keyof Fields)[]) if (this.fields[k] === fields[k]) { this.fields = { ...this.fields }; delete this.fields[k]; }
   }
-  /** Everything is with the server. False: some of it couldn't be saved. */
-  flush = async () => { while (this.open) if (!(await this.save())) return false; return this.busy ? this.busy : true; };
-  drop() { this.puts.clear(); this.fields = {}; clearTimeout(this.timer); notice("guide", null); }
+  protected refused() { for (const [k] of this.sent) this.puts.delete(k); }
+  drop() { this.puts.clear(); this.fields = {}; this.stop(); }
 }
 
-const all = new Map<string, Kept>();
-export const saveGuides = async () => (await Promise.all([...all.values()].filter((k) => k.open).map((k) => k.flush()))).every(Boolean);
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeunload", (e) => { if ([...all.values()].some((k) => k.open)) { saveGuides(); e.preventDefault(); } });
-  window.addEventListener("online", () => { saveGuides(); });
-  document.addEventListener("visibilitychange", () => { saveGuides(); });
-}
-
-export function useKept(id: string) {
-  const [k] = React.useState(() => { const k = all.get(id) ?? new Kept(id); if (typeof window !== "undefined") all.set(id, k); return k; });
-  React.useSyncExternalStore(k.listen, () => k.guide, () => null);
-  React.useSyncExternalStore(k.listen, () => k.failed, () => false);
-  React.useSyncExternalStore(k.listen, () => k.open, () => false);
-  React.useEffect(() => () => { k.save(); }, [k]);
-  return k;
-}
+export const useKept = (id: string) => useSaver(`guide/${id}`, () => new Kept(id), (k) => k.guide);
 export type { Kept };
 
 export const full = (t?: string | null) => !!t && t.trim().length > 0;

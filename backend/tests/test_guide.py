@@ -9,7 +9,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.guide.plan import ALL, plan
 from app.models import EssayVersion, Guide, PrincipleCard, UsageEvent
-from app.seed.academy import MODULES
+from app.seed.lessons import LESSONS
 from app.seed.principles import CARDS
 
 from .conftest import make_user
@@ -39,7 +39,7 @@ def guide(client, monkeypatch):
 
 
 def test_every_plan_fits_together():
-    lessons, kinds = {m["slug"] for m in MODULES}, {c["category"] for c in CARDS} | {"institutional_fit", "authenticity"}
+    lessons, kinds = {m["slug"] for m in LESSONS}, {c["category"] for c in CARDS} | {"institutional_fit", "authenticity"}
     for name, v in ALL.items():
         asked, dug = [q["id"] for q in v["collect"]], [q["id"] for q in v["dig"]]
         assert len({*asked, *dug}) == len(asked) + len(dug), name

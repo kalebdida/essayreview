@@ -195,8 +195,55 @@ test.describe.serial("MARGIN end-to-end", () => {
     expect(JSON.stringify(await (await page.request.get("/api/examples")).json())).not.toContain("Accepted essay"); // supplied essays stay private
     await page.goto("/academy/openings");
     await expect(page.getByRole("heading", { name: "Openings" })).toBeVisible();
-    await page.getByRole("button", { name: "Mark complete" }).click();
-    await expect(page.getByRole("button", { name: /Completed/ })).toBeVisible();
+    await page.getByRole("button", { name: "Mark as done" }).click();
+    await expect(page.getByText("Lesson done")).toBeVisible();
+  });
+
+  test("the owner changes a lesson, gets MARGIN's text back, and writes one of their own", async ({ page }) => {
+    await signIn(page, admin);
+    await page.waitForURL("**/dashboard");
+    await page.goto("/admin/academy");
+    const list = page.getByRole("listitem").getByRole("button"), save = page.getByRole("button", { name: "Save", exact: true }), sheet = page.getByRole("dialog");
+    await list.filter({ hasText: /^Openings/ }).click();
+    await expect(page.getByLabel("Title")).toHaveValue("Openings");
+    await expect(save).toHaveCount(0); // nothing to save yet
+    const one = page.getByLabel("In one sentence"), before = await one.inputValue();
+    await one.fill("One line, and somebody wants the next.");
+    // What isn't saved doesn't get lost by a press on the wrong lesson.
+    await list.filter({ hasText: /^Endings/ }).click();
+    await sheet.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByLabel("Title")).toHaveValue("Openings");
+    await save.click();
+    await expect(page.getByText("You’ve changed it.")).toBeVisible();
+    await expect(save).toHaveCount(0);
+    const summary = async () => (await (await page.request.get("/api/academy/openings")).json()).summary;
+    expect(await summary()).toBe("One line, and somebody wants the next.");
+    await page.getByRole("button", { name: "Undo my changes" }).click();
+    await sheet.getByRole("button", { name: "Bring it back" }).click();
+    await expect(one).toHaveValue(before);
+    expect(await summary()).toBe(before);
+
+    await page.getByRole("button", { name: "New lesson" }).click();
+    await page.getByLabel("Title").fill("Letters to a grandmother");
+    await page.getByLabel("The text of the lesson").fill("## Write to one person\n\nIt *changes* the voice.");
+    await page.getByRole("button", { name: /^Questions/ }).click();
+    await page.getByRole("button", { name: "Add a question" }).click();
+    await page.getByLabel("The question").fill("Who is it for?");
+    await page.getByLabel("Question 1, answer 1").fill("Everybody");
+    await save.click();
+    await expect(page.getByText("needs at least two answers")).toBeVisible();
+    await page.getByLabel("Question 1, answer 2").fill("One person");
+    await page.getByRole("button", { name: "Right" }).nth(1).click();
+    await save.click();
+    await expect(page.getByText("Hidden from students.")).toBeVisible();
+    const made = await (await page.request.get("/api/academy/letters-to-a-grandmother")).json();
+    expect(made.quiz).toEqual([{ q: "Who is it for?", options: ["Everybody", "One person"], answer: 1, explanation: "" }]);
+    await page.getByRole("button", { name: "Show it to students" }).click();
+    await expect(page.getByText("Students see this lesson.")).toBeVisible();
+    await page.getByRole("button", { name: "Delete it" }).click();
+    await sheet.getByRole("button", { name: "Delete it" }).click();
+    await expect(page.getByLabel("Title")).toHaveCount(0);
+    await expect(list.filter({ hasText: "grandmother" })).toHaveCount(0);
   });
 
   test("no word is lost: without a connection, on two devices, and after deleting everything", async ({ page, browser }) => {
