@@ -10,6 +10,7 @@ test("a student reads a lesson, writes their own piece, and makes an essay of it
   page.on("request", (r) => { if (/\/look$/.test(r.url())) coached.push(r.url()); });
   const fine = async (where: string) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), where).toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.scrollTo(0, 0)); // further down, a button may just be passing under the bar with the steps
     await expect.poll(() => stumbling(page), { message: where, timeout: 20_000 }).toEqual([]);
   };
   await page.goto("/login");
