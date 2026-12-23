@@ -181,12 +181,19 @@ Production mode enforces a strong secret, uses secure cookies and turns off `/ap
 - **Rate limits** are kept in that process's memory.
 
 ## Android app and Google Play
-MARGIN is already an installable web app: on Android, open the site in Chrome and choose **Add to Home screen**. The Play Store version is the same site in a thin wrapper (a Trusted Web Activity), so updating the site updates the app.
+MARGIN is already an installable web app: on Android, open the site in Chrome and choose **Add to Home screen**; on an iPhone, open it in Safari, then Share → **Add to Home Screen**.
 
-You need the site live on a **domain you own** first, because the app is tied to it. Then:
-1. Open a Google Play developer account ($25, once). A new personal account must run a closed test with at least 12 testers for 14 days in a row before it can publish.
-2. Package the site at [pwabuilder.com](https://www.pwabuilder.com) or with Bubblewrap. That gives you the app file, a signing key (keep it safe) and its SHA-256 fingerprint.
-3. Put `MARGIN_ANDROID_PACKAGE` and `MARGIN_ANDROID_SHA256` in `.env` and run the installer again. The site then serves `/.well-known/assetlinks.json`, which proves the app and the site belong together. If Google signs the app for you, add the fingerprint from Play Console too, separated by a comma.
-4. In Play Console, use `/privacy` as the privacy policy and `/privacy#delete` as the account deletion link. Google also expects AI apps to let people report bad output; every review has a rating and comment box, and the reports are in Admin → Quality.
+`android/` is the same site in a thin wrapper (a Trusted Web Activity), for an app file (APK) that can be sent to testers, and later for Google Play. Updating the site updates the app. If the host has put the server to sleep, the app wakes it first and says so. The address and the signing key are given when it is built and aren't in the repository.
 
-**Not done yet:** no Android package has been built or submitted. That needs the live domain and your developer account.
+1. Once, make a signing key and keep it safe. Android only installs an update over the app if it is signed with the same key:
+   `keytool -genkeypair -keystore margin-signing.jks -storetype PKCS12 -alias margin -keyalg RSA -keysize 4096 -validity 12000 -dname "CN=MARGIN AI"`.
+   Write `keys.properties` beside it, with the lines `file=/full/path/margin-signing.jks`, `password=…` and `alias=margin`.
+2. Build it (Java 17 or newer, Gradle 8.13 or newer, and the Android SDK):
+   `cd android && gradle assembleRelease -Psite=https://your-address -Pkeys=/full/path/keys.properties`. The app file is `app/build/outputs/apk/release/app-release.apk`. For each update add `-Pnumber=2`, then 3, and so on.
+3. Tell the site which app belongs to it, or the app shows the browser's address bar: set `MARGIN_ANDROID_PACKAGE=app.margin.essays` and `MARGIN_ANDROID_SHA256` to the key's fingerprint (`keytool -list -v -keystore margin-signing.jks`, the line `SHA256:`) where the site runs. It then serves `/.well-known/assetlinks.json`.
+
+For Google Play you also need:
+- a site on a **domain you own**, because the app is tied to its address;
+- a Google Play developer account ($25, once). A new personal account must run a closed test with at least 12 testers for 14 days in a row before it can publish;
+- `gradle bundleRelease …` instead of `assembleRelease`: Play takes an `.aab` file. If Google signs the app for you, add the fingerprint from Play Console to `MARGIN_ANDROID_SHA256` too, separated by a comma;
+- `/privacy` as the privacy policy and `/privacy#delete` as the account deletion link. Google also expects AI apps to let people report bad output; every review has a rating and comment box, and the reports are in Admin → Quality.

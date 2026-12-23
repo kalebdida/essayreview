@@ -63,6 +63,7 @@ Last updated 2026-12-23. This file records what has been built, how it was check
 - The same essay open on two devices: the one that saved last silently replaced what the other had written.
 - Without a connection "Your essays" said "Nothing here yet", and other pages led to the sign-in page. Many buttons did nothing.
 - One invisible character, as comes along when copying from a PDF, kept a draft from being saved on PostgreSQL.
+- **An essay copied from Google Docs or Word into "New essay" lost all its paragraphs.** Text from a PDF got a break at every line, and its joined letters hid words from the comments. An uploaded file showed `&#x27;` instead of apostrophes. Measured now on 48 made-up PDFs in six layouts: no wrong break, 92% of the paragraphs found, no word changed.
 - A database error during a save would have put the essay's text into the server's log.
 - The address after signing in (`?next=`) could lead to another website.
 - Where a school's Wi-Fi answers with its own sign-in page, the editor would have said "All changes saved". Only an answer from MARGIN counts now.
@@ -99,7 +100,8 @@ The goal: the owner only supplies raw books, articles and accepted essays; every
 | **One-command server**: Docker image, HTTPS, install, update | Done, on a test machine | Installed from a fresh clone; ran again as an update, including to newer versions, with data and secrets unchanged |
 | **Backup and restore** | Done | A backup from one test server was restored on another; counts matched, sign-in and search worked, reading resumed |
 | **Installable app**, offline page, privacy page | Done | `e2e/mobile.spec.ts`: Chrome reports no install errors, the offline page appears, and nothing private is kept on the device |
-| **Play Store** | Prepared only | The site can prove ownership to Android, and has the privacy and deletion pages. No Android package has been built or submitted |
+| **Android app** (`android/`) | Built and signed | The site in a thin wrapper that wakes a sleeping server first; how to build it: docs/DEPLOYMENT.md |
+| **Play Store** | Prepared only | The site can prove ownership to Android, and has the privacy and deletion pages. Nothing has been submitted: that needs a domain and a developer account |
 
 **Bugs found and fixed on the way**
 - Text recognition for scanned pages had never worked. It was hidden because the test machine lacked `tesseract`.
@@ -200,13 +202,13 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **395 passed, 1 skipped** | The skipped test needs PostgreSQL |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **396 passed** | Run in parallel with the other |
+| Backend, fast, SQLite | **395 passed, 2 skipped** | The skipped tests need PostgreSQL or a running Ollama |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **396 passed, 1 skipped** | Run in parallel with the other |
 | Live site: three full reviews at the same moment, twice | **8.6, 11.3, 11.7 s** and **9.1, 9.6, 12.0 s** | Fictional essays; all six read by eye |
 | Live site: a student's review in a real browser at phone size, from sign-in and pasting the draft to the finished report | pass | First note after 1.1 s (a rule found it), report after 8.6 s, no page errors, 2026-12-22. All test accounts were deleted through the app afterwards, and nothing of theirs was left in the database |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
 | Backend, slow, a real local model and an essay that tries to give it orders | **1 passed** | 3 minutes, qwen3:1.7b |
-| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **22 passed** (6.4 min) | 2026-12-23, version `c7734e4`; the run before it had found the phone bug in "Show in essay". Real local models for the reading, one review and one question to the books. New since `b31acfb` (16 passed): asking the books, the example reviews, every page checked with axe-core, wrong addresses. The run on `f07f7f0` had found a button without a name. In the run on `efec28e` (22 passed, 13.0 min) the small model wrote up to its limit in the review's first try, which alone took 6.5 minutes. In five more tries it didn't happen again, so what it wrote is unknown; a model that repeats itself is now stopped after seconds. Before: 12 passed (13.4 min) on `7e97366`, the version that is online |
+| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **23 passed** (5.9 min) | 2026-12-23, version `b7d628a`. An earlier run had found the phone bug in "Show in essay". Real local models for the reading, one review and one question to the books. New since `b31acfb` (16 passed): asking the books, the example reviews, every page checked with axe-core, wrong addresses. The run on `f07f7f0` had found a button without a name. In the run on `efec28e` (22 passed, 13.0 min) the small model wrote up to its limit in the review's first try, which alone took 6.5 minutes. In five more tries it didn't happen again, so what it wrote is unknown; a model that repeats itself is now stopped after seconds. Before: 12 passed (13.4 min) on `7e97366`, the version that is online |
 | Live site: the editor without a connection, signed out, on a phone and a computer at once, left in the middle of a word, and with everything deleted | **12 of 12** | 2026-12-22, version `7e97366`, with the real database. The test account was deleted through the app, and nothing of it was left |
 | Live site: sign-in, the owner's link, the front page, a cut-off password link and a wrong address, with and without 3D graphics | pass | 2026-12-22, version `7e97366`, at phone size; no page errors, nothing wider than the screen |
 | Printing a report | pass | Found and fixed on 2026-12-22: notes not yet scrolled into view were blank on paper and the text was pale. Checked on a computer-size and a phone-size window; the E2E review test now checks it too |
@@ -233,7 +235,7 @@ Never tested: Safari, and the reference i7-1255U laptop.
 1. Score the five-part version on all eight test essays, once a fresh day's allowance is there.
 2. Let the AI finish reading the books (about three nights), and skim the lessons that come out.
 3. Measure whether they help, with the eval suite's `--rag` option.
-4. With a domain and a Google Play developer account, package the Android app.
+4. With a domain and a Google Play developer account, submit the Android app.
 
 ## Known limitations
 

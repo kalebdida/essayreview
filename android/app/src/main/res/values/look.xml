@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#0E1433</color>
+    <style name="Start" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+    </style>
+    <string name="waking">MARGIN is waking up</string>
+    <string name="waking_why">Nobody was here for a while, so it went to sleep. It needs about half a minute, and then it opens by itself.</string>
+</resources>

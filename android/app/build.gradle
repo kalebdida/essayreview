@@ -1,0 +1,31 @@
+// MARGIN's website as an Android app. The address and the signing key are given when it is built, and are never part of the repository: see docs/DEPLOYMENT.md.
+//   gradle assembleRelease -Psite=https://margin.example.org -Pkeys=/somewhere/safe/keys.properties
+plugins { id "com.android.application" version "8.13.2" }
+
+def site = (findProperty("site") ?: "https://margin.example.org").toString().replaceAll('/+$', "")
+def keys = new Properties()
+if (findProperty("keys")) file(findProperty("keys")).withInputStream { keys.load(it) }
+
+android {
+    namespace "app.margin.essays"
+    compileSdk 36
+    defaultConfig {
+        applicationId "app.margin.essays"
+        minSdk 24
+        targetSdk 36
+        versionCode((findProperty("number") ?: "1").toString().toInteger())
+        versionName "1.${versionCode}"
+        resValue "string", "site", site
+        resValue "string", "host", new URL(site).host
+        resValue "string", "start", "${site}/dashboard"
+        resValue "string", "provider", "app.margin.essays.fileprovider"
+        resValue "string", "asset_statements", '[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"' + site + '\\"}}]'
+    }
+    if (!keys.isEmpty()) signingConfigs {
+        release { storeFile file(keys.file); storePassword keys.password; keyAlias keys.alias; keyPassword keys.password }
+    }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"); if (!keys.isEmpty()) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0" }
