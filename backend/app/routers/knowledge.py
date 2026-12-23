@@ -11,6 +11,7 @@ from ..db import get_db
 from ..deps import get_current_user, require_admin
 from ..inputs import Input
 from ..knowledge.ask import ask
+from ..knowledge.credits import owners
 from ..knowledge.extract import ALLOWED, ocr_available
 from ..knowledge.metadata import filename_title
 from ..knowledge.retrieve import search, visible_source_ids
@@ -214,6 +215,12 @@ def shelf(user: User = Depends(get_current_user), db: Session = Depends(get_db))
     """The books and articles that reviews and answers draw on, as they stand on the library's shelf."""
     return [{"id": s.id, "title": s.title, "author": s.author, "pages": s.page_count}
             for s in db.scalars(select(KnowledgeSource).where(KnowledgeSource.id.in_(visible_source_ids(db, user.role == "admin"))).order_by(KnowledgeSource.id))]
+
+
+@router.get("/credits")
+def credits_page(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Whose the books and articles are. Everyone sees the same list: the administrator's own notes aren't in it."""
+    return owners(db)
 
 
 class Question(Input):

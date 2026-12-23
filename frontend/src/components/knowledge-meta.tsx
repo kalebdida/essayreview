@@ -10,7 +10,7 @@ export function MetaFields({ m, set }: { m: any; set: (k: string, v: any) => voi
     <div className="grid gap-3 md:grid-cols-2">
       <Field label="Title"><Input value={m.title} onChange={(e) => set("title", e.target.value)} /></Field>
       <Field label="Author"><Input value={m.author} onChange={(e) => set("author", e.target.value)} /></Field>
-      <Field label="Publication / source"><Input value={m.publication} onChange={(e) => set("publication", e.target.value)} /></Field>
+      <Field label="Copyright line" hint="Shown under Credits. Left empty, MARGIN takes the one printed in the book."><Input value={m.publication} onChange={(e) => set("publication", e.target.value)} /></Field>
       <Field label="Publication date"><Input value={m.publication_date} onChange={(e) => set("publication_date", e.target.value)} placeholder="YYYY or YYYY-MM-DD" /></Field>
       <Field label="Source URL"><Input value={m.source_url} onChange={(e) => set("source_url", e.target.value)} /></Field>
       <Field label="Usage rights"><Select value={m.rights} onChange={(e) => set("rights", e.target.value)}>{Object.entries(RIGHTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>

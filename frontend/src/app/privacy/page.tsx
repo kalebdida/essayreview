@@ -39,6 +39,9 @@ export default function Privacy() {
       <p>If you forget your password, the person who runs this site can make you a link for choosing a new one. It works once, within 24 hours. Whoever opens it gets into your account, so it is meant for you alone. After it is used your old password no longer works, so you would notice if someone else had used it.</p>
       <p>The writing profile exists only if you turn it on in settings, is built only from your own reviews, and is deleted when you turn it off.</p>
 
+      <H>Books</H>
+      <p>MARGIN&rsquo;s advice on writing draws on books and articles that belong to their authors and publishers, who have nothing to do with MARGIN and haven&rsquo;t endorsed it. The advice is in new words and names the book and the page. The books themselves can&rsquo;t be read or downloaded here. Once you&rsquo;ve signed in, the <Link className="font-semibold text-hi underline" href="/library/credits">credits</Link> name all of them. If something of yours is here and you want it gone, it will be removed.</p>
+
       <H>Example essays</H>
       <p>Essays in the example library are published only when the person who supplied them has confirmed that the writer agreed. Other accepted essays may be studied for technique. What reviews use from them is limited to counts of common techniques, never their sentences or stories. If an essay of yours is here and you want it gone, it will be removed.</p>
 

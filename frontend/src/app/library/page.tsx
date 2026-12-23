@@ -1,6 +1,7 @@
 "use client";
 import { Trash2 } from "lucide-react";
 import Link from "@/components/link";
+import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { Advice, type Card } from "@/components/advice";
 import { AskBooks, type Book } from "@/components/ask-books";
@@ -21,9 +22,10 @@ function Saved({ all, onGone }: { all: Kept[]; onGone: () => void }) {
       <button type="button" aria-label={`Remove ${s.title}`} onClick={async () => { await api(`/saved/${s.id}`, { method: "DELETE" }); onGone(); }} className="focus-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-margin-soft hover:text-margin"><Trash2 size={22} /></button></li>))}</ul>{more}</>;
 }
 
-export default function Library() {
-  const [tab, setTab] = React.useState("advice"), [only, setOnly] = React.useState<number[]>([]);
+function Shelves() {
+  const params = useSearchParams(), [tab, setTab] = React.useState("advice"), [picked, setOnly] = React.useState<number[]>(() => (params.get("book") || "").split(",").map(Number).filter(Boolean)); // from the credits
   const { data: books } = useFetch<Book[]>("/knowledge/shelf"), { data: cards } = useFetch<Card[]>("/principles"), { data: examples } = useFetch<any[]>("/examples"), { data: saved, reload } = useFetch<Kept[]>("/saved");
+  const only = React.useMemo(() => (books ? picked.filter((id) => books.some((b) => b.id === id)) : picked), [books, picked]);
   return (
     <AppShell>
       <PageHeader title="Ask the books">Everything MARGIN has read about writing essays. Ask a question: the books that know the answer turn to you, with the page it stands on.</PageHeader>
@@ -38,3 +40,5 @@ export default function Library() {
     </AppShell>
   );
 }
+
+export default function Page() { return <React.Suspense><Shelves /></React.Suspense>; }

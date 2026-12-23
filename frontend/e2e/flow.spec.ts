@@ -68,7 +68,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     await expect(row.getByText("active")).toBeVisible();
     // Upload a markdown guide through the UI
     const f = path.join(__dirname, "fixture-guide.md");
-    fs.writeFileSync(f, "# Openings\n\nA strong opening creates curiosity and points somewhere. It need not be dramatic; a precise, concrete first line often works best.\n\n# Reflection\n\nReflection should be earned by specific moments rather than announced as a moral.\n");
+    fs.writeFileSync(f, "# Openings\n\nA strong opening creates curiosity and points somewhere. It need not be dramatic; a precise, concrete first line often works best.\n\n# Reflection\n\nReflection should be earned by specific moments rather than announced as a moral.\n\n# Copyright\n\nCopyright © 2025 by Test Press. All rights reserved.\n");
     await page.goto("/admin/knowledge");
     await page.locator('input[type="file"]').setInputFiles(f);
     await page.getByLabel("Author").fill("MARGIN Test");
@@ -327,6 +327,13 @@ test.describe.serial("MARGIN end-to-end", () => {
     await page.reload();
     await expect(shelf.locator("[data-book]").first()).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("answer")).toHaveCount(0);
+    // whose the books are, and from there back to what one of them teaches
+    await shelf.getByRole("link", { name: "Credits" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Credits" })).toBeVisible();
+    await page.getByRole("link", { name: /fixture-guide.*MARGIN Test.*© 2025 Test Press/i }).click();
+    await expect(shelf.locator('[data-book][aria-pressed="true"]')).toHaveCount(1);
+    await expect(shelf.getByText(/^Only asking/)).toBeVisible();
+    await page.goto("/library");
     // the advice below: found by a word, read beside the list, kept for later
     await page.getByLabel("Find advice").fill("hook");
     await expect(page.getByText(/^\d+ of \d+$/)).toBeVisible();
@@ -371,7 +378,7 @@ test.describe.serial("MARGIN end-to-end", () => {
       const get = async (url: string) => (await fetch(`/api${url}`)).json();
       for (const e of await get("/essays")) for (const r of await get(`/essays/${e.id}/reviews`)) if (r.status === "completed") return { id: r.id, essay: e.id };
     });
-    await look("/dashboard", "/write", "/essays", "/essays/new", `/essays/${review!.essay}`, `/reviews/${review!.id}`, "/projects", "/academy", "/library", "/settings", "/onboarding");
+    await look("/dashboard", "/write", "/essays", "/essays/new", `/essays/${review!.essay}`, `/reviews/${review!.id}`, "/projects", "/academy", "/library", "/library/credits", "/settings", "/onboarding");
     const project = await (await page.request.post("/api/projects", { data: { name: "Spring applications" } })).json();
     const [lesson, principle] = await page.evaluate(async () => Promise.all(["academy", "principles"].map(async (x) => (await (await fetch(`/api/${x}`)).json())[0])));
     await look(`/projects/${project.id}`, `/academy/${lesson.slug}`, `/library/principles/${principle.id}`);

@@ -46,6 +46,17 @@ Everything you send starts as *Reference only*: it informs reviews, and its text
 
 Buying a book doesn't by itself give permission to use it in a product. Your files are stored in the database on your server, never in the public code repository.
 
+**Credits.** Library → Credits names every shared book with its author and copyright line. MARGIN takes the line the book prints itself. If that is missing or wrong, type it under **Rights and details → Copyright line**. Sources only you can see aren't listed.
+
+**Naming an owner is polite, but it isn't permission.** For a private test with a few people the rules above keep the risk small. Before MARGIN is public or in an app store:
+
+1. Ask the publisher or author of each book for permission, and keep the answer. Set the book to *Permission granted* only if they also allow excerpts to be shown.
+2. Remove what you have no permission for, or replace it with something openly licensed. Removing a book removes its lessons too.
+3. Use files you bought or were given by their owner, never copies from a download site.
+4. Set `MARGIN_CONTACT_EMAIL`, so that an owner can reach you. The address then stands on the privacy page and under Credits.
+
+This isn't legal advice; the rules differ from country to country.
+
 ## Taking it to another server
 **Save everything** at the bottom of the page gives you one private file with your originals and every lesson. Drop it into the same page on another server and it is all there, already read. See [Deployment](DEPLOYMENT.md#moving-what-margin-has-learned).
 

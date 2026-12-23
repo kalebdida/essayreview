@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, X } from "lucide-react";
 import * as React from "react";
 import { useAi } from "@/components/ai";
+import Link from "@/components/link";
 import { Button, ErrorNote, useStay } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useCalm } from "@/lib/calm";
@@ -124,7 +125,7 @@ export function AskBooks({ books, only, setOnly }: { books: Book[] | null; only:
             onClick={() => setOnly((o) => (o.includes(b.id) ? o.filter((x) => x !== b.id) : [...o, b.id]))} />)}
         </div>
       </div>
-      <p className="mt-3 min-h-6 text-sm text-ink-3">{picked.length ? <>Only asking {picked.map((b) => short(b.title)).join(" and ")}. <button onClick={() => setOnly([])} className="focus-ring rounded font-semibold text-hi hover:underline"><X size={18} className="mb-0.5 inline" /> Ask all of them</button></> : "Tap a book to ask only that one."}</p>
+      <p className="mt-3 min-h-6 text-sm text-ink-3">{picked.length ? <>Only asking {picked.map((b) => short(b.title)).join(" and ")}. <button onClick={() => setOnly([])} className="focus-ring rounded font-semibold text-hi hover:underline"><X size={18} className="mb-0.5 inline" /> Ask all of them</button></> : "Tap a book to ask only that one."} <Link href="/library/credits" className="focus-ring ml-3 rounded font-semibold text-hi hover:underline">Credits</Link></p>
       <div {...stay} className="mt-8 outline-none">
         <ErrorNote error={err} />
         <AnimatePresence mode="wait">{busy ? (
