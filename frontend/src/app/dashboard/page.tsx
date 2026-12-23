@@ -61,10 +61,11 @@ export default function Dashboard() {
                   <ul className="space-y-1.5 text-sm">{data.upcoming_deadlines.map((d: any) => (
                     <li key={d.id} className="flex justify-between"><Link href={`/essays/${d.id}`} className="hover:underline">{d.institution ? `${d.institution} — ` : ""}{d.title}</Link><span className="tabular-nums text-ink-2">{d.deadline}</span></li>))}</ul>)}
               </div>
-              <Link href="/academy" className="group flex items-center justify-between rounded-2xl bg-hi p-5 text-paper lift">
-                <span><span className="block text-xs text-paper/75">Writing Academy</span><span className="font-display text-xl font-bold">Continue learning</span></span>
-                <ArrowRight className="transition group-hover:translate-x-1" />
-              </Link>
+              <div className="space-y-3">{[["/library", "Library", "Ask the books", "bg-ochre"], ["/academy", "Writing Academy", "Continue learning", "bg-hi"]].map(([href, where, what, color]) => (
+                <Link key={href} href={href} className={`group flex items-center justify-between rounded-2xl p-5 text-paper lift ${color}`}>
+                  <span><span className="block text-xs text-paper/75">{where}</span><span className="font-display text-xl font-bold">{what}</span></span>
+                  <ArrowRight className="transition group-hover:translate-x-1" />
+                </Link>))}</div>
             </section>
           </div>
         </div>)}

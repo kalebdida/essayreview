@@ -28,6 +28,15 @@ class LLMProvider(Protocol):
     async def embed(self, texts: list[str], *, model: str | None = None) -> list[list[float]]: ...
 
 
+def in_circles(text: str) -> bool:
+    """The model writes the same thing again and again, and would do so up to its limit: what stands at the end came three times just before that."""
+    end = text[-3200:]
+    before = end.rfind(end[-60:], 0, len(end) - 1)
+    every = len(end) - 60 - before  # so many characters later it begins anew
+    seen = max(3 * every, 240)
+    return before >= 0 and seen + every <= len(end) and end[-seen:] == end[-seen - every:-every]
+
+
 def finished_part(raw: str) -> dict:
     """The complete entries of a JSON object that is still being written. An entry half-way through is left out."""
     stack: list[str] = []

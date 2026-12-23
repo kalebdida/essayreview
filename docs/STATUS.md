@@ -49,7 +49,7 @@ Last updated 2026-12-22. This file records what has been built, how it was check
 - Checking the notes of one review took 0.34 s of processor time, which is over 3 s on a tenth of a processor. Now 0.13 s.
 - The container couldn't start without a signing key even when it was meant to make one.
 - Reading ahead of time the essay of a student who had not asked for a review yet is switched off for hosted models: nothing is sent before the button is pressed.
-- The hosted model now and then writes nothing but blanks, or stays silent for 20 seconds. Both are noticed and asked again.
+- The hosted model now and then writes nothing but blanks, or stays silent for 20 seconds. Both are noticed and asked again. A model that writes the same lines over and over, hosted or local, is stopped too (`tests/test_circles.py`); what it had finished before that is kept.
 - Two parts of one review contradicted each other (one asked for a longer explanation where the other cut it). Only the revision plan gives advice now.
 - "Export everything" left out ratings, the decisions on suggestions, saved items, Academy progress and some essay details, although the privacy page promises everything. A test now fails if a new table is forgotten.
 - One lost connection to the AI service was shown as "reviews are unavailable". It is asked once more before saying so.
@@ -189,17 +189,17 @@ qwen3:4b stayed the default in this phase (replaced in phase 4). Measured compar
 | PostgreSQL and Alembic | Done | non-slow suite passes on PostgreSQL 16; `alembic check` clean |
 | Frontend design (top nav, motion, Three.js on landing and app backgrounds, review page) | Done | `tsc` clean, `next build` passes, static preview at https://kalebdida.github.io/marginai/ |
 
-## Test results (2026-12-22)
+## Test results (2026-12-23)
 
 | Suite | Result | Notes |
 |---|---|---|
-| Backend, fast, SQLite | **300 passed, 1 skipped** | The skipped test needs PostgreSQL |
-| Backend, fast, PostgreSQL 16 laid out like Supabase | **301 passed** | Run in parallel with the other |
+| Backend, fast, SQLite | **380 passed, 1 skipped** | The skipped test needs PostgreSQL |
+| Backend, fast, PostgreSQL 16 laid out like Supabase | **381 passed** | Run in parallel with the other |
 | Live site: three full reviews at the same moment, twice | **8.6, 11.3, 11.7 s** and **9.1, 9.6, 12.0 s** | Fictional essays; all six read by eye |
 | Live site: a student's review in a real browser at phone size, from sign-in and pasting the draft to the finished report | pass | First note after 1.1 s (a rule found it), report after 8.6 s, no page errors, 2026-12-22. All test accounts were deleted through the app afterwards, and nothing of theirs was left in the database |
 | Whole app against a stand-in for Cloudflare | pass | With and without streaming; the whole library indexed in 10 s with about 7% of a day's allowance; a review with library passages read about 7,700 tokens, which is about 100 to 140 of the 10,000 daily units |
 | Backend, slow, a real local model and an essay that tries to give it orders | **1 passed** | 3 minutes, qwen3:1.7b |
-| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **16 passed** (5.8 min) | 2026-12-22, version `b31acfb`, which is not online yet; real local models for the reading and one review. New: working through a review note by note, flat pictures on slow devices. Before: 12 passed (13.4 min) on `7e97366`, the version that is online |
+| Playwright E2E (desktop + Pixel 7), fresh database via `./start.sh` | **22 passed** (13.0 min) | 2026-12-23, version `efec28e`, which is not online yet; real local models for the reading, one review and one question to the books. The small model ran on to its limit in the review's first try, which alone took 6.5 minutes; the second try worked. In five more tries it didn't happen again, so what it wrote is unknown; from now on a model that repeats itself is stopped after seconds. New since `b31acfb` (16 passed): asking the books, the example reviews, every page checked with axe-core, wrong addresses. The run on `f07f7f0` had found a button without a name. Before: 12 passed (13.4 min) on `7e97366`, the version that is online |
 | Live site: the editor without a connection, signed out, on a phone and a computer at once, left in the middle of a word, and with everything deleted | **12 of 12** | 2026-12-22, version `7e97366`, with the real database. The test account was deleted through the app, and nothing of it was left |
 | Live site: sign-in, the owner's link, the front page, a cut-off password link and a wrong address, with and without 3D graphics | pass | 2026-12-22, version `7e97366`, at phone size; no page errors, nothing wider than the screen |
 | Printing a report | pass | Found and fixed on 2026-12-22: notes not yet scrolled into view were blank on paper and the text was pale. Checked on a computer-size and a phone-size window; the E2E review test now checks it too |

@@ -264,19 +264,25 @@ def test_each_set_of_instructions_has_its_own_copy_of_the_model(cloudflare, monk
     assert seen[3] is None
 
 
-@pytest.mark.parametrize("blanks", ["\n", " ", "\t \n"])
-def test_a_model_that_writes_only_blanks_is_stopped(cloudflare, monkeypatch, blanks):
-    """Seen on 2026-12-22: held to a form, the model wanted to go on where the form ends, and wrote blanks up to its limit, for a minute."""
+@pytest.fixture()
+def sent(monkeypatch):
+    """What the service got to send before MARGIN hung up."""
     sent, plain = [], Service._send
 
     def send(self, d):
         sent.append(d)
         try:
             plain(self, d)
-        except OSError:  # MARGIN has hung up, as it should
+        except OSError:
             raise ConnectionAbortedError from None
     monkeypatch.setattr(Service, "_send", send)
     monkeypatch.setattr(ThreadingHTTPServer, "handle_error", lambda *a: None)
+    return sent
+
+
+@pytest.mark.parametrize("blanks", ["\n", " ", "\t \n"])
+def test_a_model_that_writes_only_blanks_is_stopped(cloudflare, monkeypatch, sent, blanks):
+    """Seen on 2026-12-22: held to a form, the model wanted to go on where the form ends, and wrote blanks up to its limit, for a minute."""
     monkeypatch.setattr(Service, "answer", '{"notes": [{"a": "x   y"}, {"a": "z"}, {"a": "unfin"' + blanks * 400_000)
     r = ask(json_schema={"type": "object"})
     assert json.loads(r.text) == {"notes": [{"a": "x   y"}, {"a": "z"}]} and r.raw["done_reason"] == "stuck"
@@ -284,6 +290,13 @@ def test_a_model_that_writes_only_blanks_is_stopped(cloudflare, monkeypatch, bla
     monkeypatch.setattr(Service, "answer", '{"notes": [' + " " * 30 + '{"a": "z"}]}')  # an indented answer is fine
     r = ask(json_schema={"type": "object"})
     assert json.loads(r.text) == {"notes": [{"a": "z"}]} and r.raw["done_reason"] == "stop"
+
+
+def test_a_model_that_goes_round_in_circles_is_stopped(cloudflare, monkeypatch, sent):
+    monkeypatch.setattr(Service, "answer", '{"notes": [{"a": "one"}, ' + '{"a": "The same thing about the rice, once more, in the same words."}, ' * 40_000)
+    r = ask(json_schema={"type": "object"})
+    notes = json.loads(r.text)["notes"]
+    assert r.raw["done_reason"] == "stuck" and notes[0] == {"a": "one"} and 4 <= len(notes) < 200 and len(sent) < 60_000
 
 
 def test_a_busy_copy_of_the_model_is_not_asked_twice(cloudflare, monkeypatch):

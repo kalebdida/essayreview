@@ -15,7 +15,7 @@ import httpx
 
 from ..config import get_settings
 from . import budget
-from .base import LLMResult, LLMUnavailable, finished_part
+from .base import LLMResult, LLMUnavailable, finished_part, in_circles
 
 log = logging.getLogger("margin.hosted")
 RETRY_WAITS = (0.2, 1.0, 3.0, 8.0)  # a busy or restarting service, before any text has arrived; the second try goes to another copy of the model
@@ -253,7 +253,7 @@ class HostedProvider:
         done = time.monotonic()
         text, raw = a.text, {"done_reason": a.why, "cost_usd": cost, "turned_away": a.turned_away}
         if a.why == "stuck":
-            log.warning("the model wrote only blanks after %d characters; keeping what was finished", len(text.rstrip()))
+            log.warning("the model got stuck after %d characters; keeping what was finished", len(text.rstrip()))
             text = json.dumps(finished_part(text), ensure_ascii=False)
         if a.first and a.streamed:
             raw |= {"prompt_eval_duration": (a.first - a.race.began) * 1e9, "eval_duration": max(1e-3, done - a.first) * 1e9}
@@ -282,7 +282,7 @@ class HostedProvider:
                             async for line in r.aiter_lines():
                                 caught_up = time.monotonic() - asked > 0.002  # it wasn't there yet, so nothing more is waiting to be read
                                 a.take_line(line)
-                                if a.blanks >= STUCK and body.get("response_format"):
+                                if a.stuck and body.get("response_format"):
                                     a.why = "stuck"
                                     return
                                 if caught_up or time.monotonic() - a.told > TEXT_EVERY:
@@ -333,6 +333,10 @@ class _Answer:
     @property
     def text(self) -> str:
         return "".join(self.parts)
+
+    @property
+    def stuck(self) -> bool:
+        return self.blanks >= STUCK or len(self.parts) % 40 == 0 and in_circles(self.text)
 
     def bill(self, guess_in: int, p_in: float, p_out: float) -> tuple[int, int, float]:
         """Tokens in, tokens out, dollars."""

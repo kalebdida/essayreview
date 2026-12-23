@@ -5,7 +5,7 @@ import time
 import httpx
 
 from ..config import get_settings
-from .base import LLMResult, LLMUnavailable
+from .base import LLMResult, LLMUnavailable, finished_part, in_circles
 
 
 class OllamaProvider:
@@ -80,13 +80,19 @@ class OllamaProvider:
                             await on_text("".join(parts))
                         if chunk.get("done"):
                             final = chunk
+                        elif json_schema and len(parts) % 40 == 0 and in_circles("".join(parts)):
+                            final = {"done_reason": "stuck"}
+                            break  # hanging up stops the model
         except httpx.ConnectError as e:
             raise LLMUnavailable(f"Ollama is not running at {self.base_url}. Start it with `ollama serve`.") from e
         except httpx.TimeoutException as e:
             raise LLMUnavailable(f"The local model timed out after {s.llm_timeout_seconds}s. Try a smaller model or shorter essay.") from e
         except httpx.TransportError as e:  # Ollama was stopped or crashed mid-answer
             raise LLMUnavailable("The local model stopped while it was answering. Please try again.") from e
-        return LLMResult(text="".join(parts), model=model, prompt_tokens=final.get("prompt_eval_count"),
+        text = "".join(parts)
+        if final.get("done_reason") == "stuck":
+            text = json.dumps(finished_part(text), ensure_ascii=False)
+        return LLMResult(text=text, model=model, prompt_tokens=final.get("prompt_eval_count"),
                          output_tokens=final.get("eval_count"), duration_ms=int((time.monotonic() - t0) * 1000), raw={k: v for k, v in final.items() if k != "message"})
 
     async def embed(self, texts, *, model=None):
