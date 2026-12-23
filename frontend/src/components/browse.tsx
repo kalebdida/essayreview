@@ -10,11 +10,11 @@ import { Button, field } from "./ui";
 export type Group = { key: string; label: string; count: number | string };
 
 /** Words with a number behind them. The highlighter runs over the one that is chosen. */
-export function Groups({ label, groups, value, onChange, className }: { label: string; groups: Group[]; value: string; onChange: (key: string) => void; className?: string }) {
+export function Groups({ label, groups, value, onChange, className, line }: { label: string; groups: Group[]; value: string; onChange: (key: string) => void; className?: string; /** Many groups: on a phone they stand in one line, to be pushed along */ line?: boolean }) {
   return (
-    <div role="group" aria-label={label} className={cn("flex flex-wrap gap-x-5 gap-y-1", className)}>
+    <div role="group" aria-label={label} className={cn("flex gap-x-5 gap-y-1", line ? "max-md:-mx-4 max-md:overflow-x-auto max-md:px-5 max-md:[scrollbar-width:none] md:flex-wrap" : "flex-wrap", className)}>
       {groups.map((g) => (
-        <button key={g.key} type="button" aria-pressed={g.key === value} onClick={() => onChange(g.key)} className="focus-ring group min-h-11 rounded-lg text-base font-semibold text-ink-2 transition-colors hover:text-ink md:text-lg">
+        <button key={g.key} type="button" aria-pressed={g.key === value} onClick={() => onChange(g.key)} className={cn("focus-ring group min-h-11 rounded-lg text-left text-base font-semibold text-ink-2 transition-colors hover:text-ink md:text-lg", line && "max-md:shrink-0 max-md:whitespace-nowrap")}>
           <span className="pick">{g.label} <span className="font-normal tabular-nums opacity-70">{g.count}</span></span></button>))}
     </div>);
 }

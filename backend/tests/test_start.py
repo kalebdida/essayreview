@@ -64,3 +64,13 @@ def test_it_serves(tmp_path):
         p.terminate()
         said = p.communicate(timeout=20)[0]
     assert "Application shutdown complete." in said and p.returncode in (0, -signal.SIGTERM), said[-1500:]
+
+
+def test_the_control_center_shows_margins_own_memory_and_not_the_machines(tmp_path):
+    """A hosting platform gives MARGIN a small part of a big machine; what the whole machine has says nothing about it."""
+    from app.routers.admin import own_share
+    for name, text in {"memory.max": "536870912\n", "memory.current": "314572800\n", "memory.stat": "anon 1\ninactive_file 104857600\nactive_file 5\n"}.items():
+        (tmp_path / name).write_text(text)
+    assert own_share(str(tmp_path)) == {"memory_mb": 200, "memory_of_mb": 512}  # files kept at hand don't count as used
+    (tmp_path / "memory.max").write_text("max\n")  # no limit of its own: the machine is all there is
+    assert own_share(str(tmp_path))["memory_of_mb"] > 512 and own_share(str(tmp_path / "nothing"))["memory_mb"] > 0

@@ -1,4 +1,4 @@
-"""Personalised writing profile, built only with explicit consent and only from the user's own reviews."""
+"""Personalized writing profile, built only with explicit consent and only from the user's own reviews."""
 from collections import Counter
 
 from sqlalchemy import select

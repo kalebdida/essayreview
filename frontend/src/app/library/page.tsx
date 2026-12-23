@@ -2,34 +2,39 @@
 import { Trash2 } from "lucide-react";
 import Link from "@/components/link";
 import * as React from "react";
+import { Advice, type Card } from "@/components/advice";
 import { AskBooks, type Book } from "@/components/ask-books";
 import { useFetch } from "@/components/auth";
-import { type Lesson, Lessons } from "@/components/lessons";
+import { Groups, useSome } from "@/components/browse";
 import { AppShell } from "@/components/shell";
-import { Badge, Empty, PageHeader, Spinner } from "@/components/ui";
-import { api, CATEGORY_LABELS, cn } from "@/lib/api";
+import { Empty, PageHeader, Spinner } from "@/components/ui";
+import { api, CATEGORY_LABELS } from "@/lib/api";
+
+const KIND: Record<string, string> = { principle: "Advice", example: "Example essay", module: "Lesson" };
+type Kept = { id: number; kind: string; ref_id: number; title: string; link: string };
+
+function Saved({ all, onGone }: { all: Kept[]; onGone: () => void }) {
+  const { some, more } = useSome(all, 10);
+  if (!all.length) return <Empty title="Nothing saved yet">Press “Save it” in a lesson or beside a piece of advice, and it waits for you here.</Empty>;
+  return <><ul className="stagger">{some.map((s) => (
+    <li key={s.id} className="flex items-center gap-2 border-t border-rule/50 first:border-t-0"><Link href={s.link} className="focus-ring group min-w-0 flex-1 rounded-xl px-4 py-4 transition-[background-color,padding] duration-300 hover:bg-paper-2/70 hover:pl-6"><span className="block text-xl font-semibold leading-snug">{s.title}</span><span className="block text-base text-ink-3">{KIND[s.kind] || s.kind}</span></Link>
+      <button type="button" aria-label={`Remove ${s.title}`} onClick={async () => { await api(`/saved/${s.id}`, { method: "DELETE" }); onGone(); }} className="focus-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-margin-soft hover:text-margin"><Trash2 size={22} /></button></li>))}</ul>{more}</>;
+}
 
 export default function Library() {
-  const [tab, setTab] = React.useState<"principles" | "examples" | "saved">("principles");
-  const { data: books } = useFetch<Book[]>("/knowledge/shelf");
-  const { data: cards } = useFetch<Lesson[]>("/principles");
-  const { data: examples } = useFetch<any[]>("/examples");
-  const { data: saved, reload: reloadSaved } = useFetch<any[]>("/saved");
-  const [only, setOnly] = React.useState<number[]>([]);
+  const [tab, setTab] = React.useState("advice"), [only, setOnly] = React.useState<number[]>([]);
+  const { data: books } = useFetch<Book[]>("/knowledge/shelf"), { data: cards } = useFetch<Card[]>("/principles"), { data: examples } = useFetch<any[]>("/examples"), { data: saved, reload } = useFetch<Kept[]>("/saved");
   return (
     <AppShell>
       <PageHeader title="Ask the books">Everything MARGIN has read about writing essays. Ask a question: the books that know the answer turn to you, with the page it stands on.</PageHeader>
       <AskBooks books={books} only={only} setOnly={setOnly} />
-      <div className="mb-6 flex flex-wrap gap-1 text-sm">{([["principles", "Lessons"], ["examples", "Example essays"], ["saved", "Saved"]] as const).map(([k, l]) => (
-        <button key={k} onClick={() => setTab(k)} className={cn("rounded-full px-4 py-1.5", tab === k ? "bg-hi text-paper" : "text-ink-2 hover:bg-paper-2")}>{l}</button>))}</div>
-      {tab === "principles" && (!cards || !books ? <Spinner /> : !cards.length ? <Empty title="No lessons yet" />
-        : <Lessons cards={cards} books={books} only={only} setOnly={setOnly} saved={saved || []} onSaved={reloadSaved} />)}
-      {tab === "examples" && (!examples ? <Spinner /> : !examples.length ? <Empty title="No example essays published yet">The library will grow as permissioned, annotated examples are added. Examples are for learning, never copying.</Empty> : (
-        <div className="stagger grid gap-4 md:grid-cols-2">{examples.map((e) => (
-          <Link key={e.id} href={`/library/examples/${e.id}`} className="rounded-2xl border border-rule bg-card p-5 lift">
-            <Badge>{CATEGORY_LABELS[e.category] || e.category}</Badge><p className="mt-2 font-display text-xl">{e.title}</p><p className="mt-2 line-clamp-3 font-serif text-ink-2">{e.excerpt}</p></Link>))}</div>))}
-      {tab === "saved" && (!saved ? <Spinner /> : !saved.length ? <Empty title="Nothing saved yet" /> : (
-        <ul className="space-y-2">{saved.map((s) => <li key={s.id} className="flex items-center justify-between rounded-xl border border-rule bg-card px-4 py-3"><Link href={s.link} className="hover:underline"><Badge className="mr-2">{s.kind}</Badge>{s.title}</Link><button aria-label="Remove" onClick={async () => { await api(`/saved/${s.id}`, { method: "DELETE" }); reloadSaved(); }}><Trash2 size={20} className="text-ink-3 hover:text-margin" /></button></li>)}</ul>))}
+      <Groups label="What to look at" className="mb-6 border-b border-rule/50 pb-3 [&_button]:!text-xl md:[&_button]:!text-2xl" value={tab} onChange={setTab} groups={[{ key: "advice", label: "Advice", count: cards?.length ?? "" }, { key: "examples", label: "Example essays", count: examples?.length ?? "" }, { key: "saved", label: "Saved", count: saved?.length ?? "" }]} />
+      {tab === "advice" && (!cards || !books ? <Spinner /> : !cards.length ? <Empty title="No advice yet">It appears here as soon as MARGIN has read its first book.</Empty> : <Advice cards={cards} books={books} only={only} setOnly={setOnly} saved={saved || []} onSaved={reload} />)}
+      {tab === "examples" && (!examples ? <Spinner /> : !examples.length ? <Empty title="No example essays yet">An essay appears here only when its writer agreed. They are for learning, never for copying.</Empty> : (
+        <div className="stagger grid gap-5 md:grid-cols-2">{examples.map((e) => (
+          <Link key={e.id} href={`/library/examples/${e.id}`} className="lift pane focus-ring rounded-2xl border border-rule/60 p-6 md:p-7">
+            <span className="block font-display text-2xl font-bold leading-tight">{e.title}</span><span className="mt-1 block text-base text-ink-3">{CATEGORY_LABELS[e.category] || "Essay"}</span><span className="mt-3 line-clamp-3 font-serif text-lg text-ink-2">{e.excerpt}</span></Link>))}</div>))}
+      {tab === "saved" && (!saved ? <Spinner /> : <Saved all={saved} onGone={reload} />)}
     </AppShell>
   );
 }

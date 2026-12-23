@@ -55,17 +55,17 @@ function Strip({ p, i, live, onNote, onPlace, more }: { p: Seen; i: number; more
             : p.now?.text ? <Pen a={p.before} b={p.now.text} delay={delay} />
               : <Pen a={p.quote} b="" delay={delay} />}
         </span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-3">
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 text-base text-ink-3">
           <span className={cn(p.state !== "same" && !p.again && !live && "text-sage", p.again && "text-ochre")}>{said}{p.state === "changed" && !p.now?.text && " This whole part of the essay is new."}</span>
           <span className="underline decoration-rule underline-offset-4 transition group-hover:text-ink print:hidden">{open ? "Close" : "What the note said"}</span>
         </span>
       </button>
       <AnimatePresence initial={false}>{open && (
         <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
-          <div className="space-y-2 pb-4 text-sm leading-relaxed">
+          <div className="space-y-2 pb-4 text-base leading-relaxed">
             <p className="text-ink">{p.text}</p>
             {(p.step || p.question) && <p className="text-ink-2"><span className="font-semibold text-ink-3">{p.step ? "What to do: " : "The question: "}</span>{p.step || p.question}</p>}
-            <div className="flex flex-wrap gap-4 pt-1 text-sm font-semibold print:hidden">
+            <div className="flex flex-wrap gap-4 pt-1 text-base font-semibold print:hidden">
               {p.now && <button onClick={() => onPlace(p.now!)} className="focus-ring rounded text-hi hover:underline">Show in essay</button>}
               {p.again && <button onClick={() => onNote(p.again!.id)} className="focus-ring rounded text-hi hover:underline">Open the new note</button>}
             </div>
@@ -82,13 +82,13 @@ function Column({ title, tone, of, live, onNote, onPlace }: { title: string; ton
       <h3 className="flex items-baseline gap-2.5 text-base font-bold"><span className={cn("font-display text-2xl font-extrabold", tone)}><AnimatedNumber value={of.length} /></span>{title}</h3>
       <ul className="mt-1">
         {notes.map((p, i) => <Strip key={p.start + p.kind} p={p} i={i} live={live} onNote={onNote} onPlace={onPlace} more={!all && i >= most} />)}
-        {notes.length > most && <li className="border-t border-rule/70 py-3 print:hidden"><button onClick={() => setAll(!all)} className="focus-ring rounded text-sm font-semibold text-hi hover:underline">{all ? "Show fewer" : `Show ${notes.length - most} more`}</button></li>}
+        {notes.length > most && <li className="border-t border-rule/70 py-3 print:hidden"><button onClick={() => setAll(!all)} className="focus-ring min-h-11 rounded text-base font-semibold text-hi hover:underline">{all ? "Show fewer" : `Show ${notes.length - most} more`}</button></li>}
         {errors.length > 0 && (
           <li className="border-t border-rule/70 py-3.5 first:border-t-0">
-            <p className="text-sm text-ink-3">{errors[0].state === "same" ? `${many(errors.length, "small error")} still there` : `${many(errors.length, "small error")} corrected`}</p>
+            <p className="text-base text-ink-3">{errors[0].state === "same" ? `${many(errors.length, "small error")} still there` : `${many(errors.length, "small error")} corrected`}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{errors.slice(0, 12).map((p, i) => (
               <motion.button key={p.start} initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.04, type: "spring", stiffness: 380, damping: 24 }}
-                onClick={() => p.now && onPlace(p.now)} title={p.text} className="max-w-full truncate rounded-lg bg-sky-soft px-2.5 py-1 font-serif text-sm text-ink-2 transition hover:text-ink">
+                onClick={() => p.now && onPlace(p.now)} title={p.text} className="max-w-full truncate rounded-lg bg-sky-soft px-2.5 py-1 font-serif text-base text-ink-2 transition hover:text-ink">
                 {p.state === "same" ? p.quote : <span className="pen-out" style={{ animationDelay: `${0.4 + i * 0.08}s` }}>{p.quote}</span>}</motion.button>))}</div>
           </li>)}
       </ul>
@@ -96,7 +96,7 @@ function Column({ title, tone, of, live, onNote, onPlace }: { title: string; ton
 }
 
 function Fact({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
-  return <div className={className}><dt className="text-sm text-ink-3">{label}</dt><dd className="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold text-ink">{children}</dd></div>;
+  return <div className={className}><dt className="text-base text-ink-3">{label}</dt><dd className="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold text-ink">{children}</dd></div>;
 }
 const Then = () => <motion.span initial={{ x: -8, opacity: 0 }} whileInView={{ x: 0, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.5, type: "spring", stiffness: 200, damping: 16 }} className="text-ink-3"><ArrowRight size={21} aria-hidden /><span className="sr-only">then</span></motion.span>;
 
@@ -119,10 +119,10 @@ export function Since({ r, marks = [], live, onNote = () => {}, onPlace, classNa
       className={cn("rounded-[2rem] border border-rule/70 bg-card/60", live ? "p-5 md:p-6" : "p-6 md:p-10", className)}>
       <div className={cn("grid gap-x-12 gap-y-6", !live && "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]")}>
         <div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-3">
-            <h2 className="text-sm font-medium tracking-normal">Since your review of</h2>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-ink-3">
+            <h2 className="text-base font-medium tracking-normal">Since your review of</h2>
             {d.earlier.length > 1
-              ? <Select value={past.id} onChange={(e) => setOther(+e.target.value)} aria-label="Compare with another review" className="-ml-1.5 !h-9 !w-auto max-w-full rounded-lg !px-2 !text-sm font-semibold text-ink-2 print:border-0 print:bg-transparent">
+              ? <Select value={past.id} onChange={(e) => setOther(+e.target.value)} aria-label="Compare with another review" className="-ml-1.5 !h-9 !w-auto max-w-full rounded-lg !px-2 !text-base font-semibold text-ink-2 print:border-0 print:bg-transparent">
                 {d.earlier.map((e: any) => <option key={e.id} value={e.id}>{when(e.created_at)}, {e.mode_label.replace(/ Review$/, "")}</option>)}</Select>
               : <span className="-ml-1.5 font-semibold text-ink-2">{when(past.created_at)}</span>}
           </div>
@@ -140,8 +140,8 @@ export function Since({ r, marks = [], live, onNote = () => {}, onPlace, classNa
         {!live && !d.same_text && (
           <dl className="grid content-start gap-5 sm:grid-cols-2 lg:grid-cols-1">
             {level && past.readiness && READINESS[past.readiness] && READINESS[level] && <Fact label="How close it is">
-              {past.readiness === level ? <>Still “{READINESS[level].label.toLowerCase()}”</> : <><span className={cn("rounded-full px-3 py-1 text-sm", READINESS[past.readiness].tone)}>{READINESS[past.readiness].label}</span><Then />
-                <motion.span initial={{ scale: 0.6, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.7, type: "spring" }} className={cn("rounded-full px-3 py-1 text-sm", READINESS[level].tone)}>{READINESS[level].label}</motion.span></>}</Fact>}
+              {past.readiness === level ? <>Still “{READINESS[level].label.toLowerCase()}”</> : <><span className={cn("rounded-full px-3 py-1 text-base", READINESS[past.readiness].tone)}>{READINESS[past.readiness].label}</span><Then />
+                <motion.span initial={{ scale: 0.6, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.7, type: "spring" }} className={cn("rounded-full px-3 py-1 text-base", READINESS[level].tone)}>{READINESS[level].label}</motion.span></>}</Fact>}
             {d.words[0] !== d.words[1] && <Fact label="Length"><span className="tabular-nums text-ink-3">{d.words[0]}</span><Then /><span><AnimatedNumber value={d.words[1]} /> words</span></Fact>}
             {kept.length > 0 && stays.length > 0 && kept.join() !== stays.join() && <Fact className="sm:col-span-2 lg:col-span-1" label="What a reader would have remembered then">
               <span className="font-serif text-base font-normal italic leading-relaxed text-ink-2">{kept.join("; ")}</span></Fact>}
@@ -152,7 +152,7 @@ export function Since({ r, marks = [], live, onNote = () => {}, onPlace, classNa
           {changed.length > 0 && <Column title="changed" tone="text-sage" of={changed} live={live} onNote={onNote} onPlace={onPlace} />}
           {same.length > 0 && <Column title="still the same" tone="text-ochre" of={same} live={live} onNote={onNote} onPlace={onPlace} />}
         </div>
-        <p className="mt-6 text-xs leading-relaxed text-ink-3">MARGIN compares your two drafts word by word, without the AI. It can see that you changed a passage; whether it is better now is for you to judge.</p>
+        <p className="mt-6 text-sm leading-relaxed text-ink-3">MARGIN compares your two drafts word by word, without the AI. It can see that you changed a passage; whether it is better now is for you to judge.</p>
       </>)}
     </motion.section>);
 }

@@ -1,66 +1,70 @@
 "use client";
-import { Map, Plus } from "lucide-react";
-import Link from "@/components/link";
-import { useParams, useRouter } from "next/navigation";
+import { Plus, Waypoints } from "lucide-react";
+import { useParams } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
+import { Find, useSome } from "@/components/browse";
+import Link from "@/components/link";
+import { FillBar } from "@/components/motion";
 import { AppShell } from "@/components/shell";
 import { NotHere } from "@/components/struck-out";
-import { Badge, Button, Card, Empty, ErrorNote, PageHeader, Spinner, WideTable } from "@/components/ui";
-import { api, CATEGORY_LABELS } from "@/lib/api";
+import { Badge, Button, Card, Empty, ErrorNote, Fold, PageHeader, Spinner, WideTable } from "@/components/ui";
+import { api, CATEGORY_LABELS, cn, fmtDate } from "@/lib/api";
+
+const ALIKE: Record<string, [label: string, ink: string, bar: string]> = { high: ["A lot in common", "text-margin", "bg-margin"], moderate: ["Some things in common", "text-ochre", "bg-ochre"], low: ["Little in common", "text-sage", "bg-sage"] };
+const word = (s: string) => s.replace(/_/g, " ").replace(" & ", " and ");
+
+/** Essays that belong to no application yet. */
+function Others({ all, onTake }: { all: any[]; onTake: (id: number) => void }) {
+  const [q, setQ] = React.useState(""), { some, more } = useSome(all.filter((e) => e.title.toLowerCase().includes(q.trim().toLowerCase())), 8, q);
+  return <>{all.length > 8 && <Find className="mb-3 max-w-xl" value={q} onChange={setQ} placeholder="Find an essay" />}
+    <ul className="grid gap-x-8 md:grid-cols-2">{some.map((e) => <li key={e.id} className="border-t border-rule/50"><button type="button" onClick={() => onTake(e.id)} className="focus-ring group flex min-h-13 w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left text-lg font-semibold transition-[padding,color] duration-300 hover:pl-4 hover:text-hi"><Plus size={22} className="shrink-0 text-hi transition-transform duration-300 group-hover:rotate-90" /><span className="min-w-0 truncate">{e.title}</span></button></li>)}</ul>{more}</>;
+}
 
 export default function Project() {
-  const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const { data: p, reload, error } = useFetch<any>(`/projects/${id}`);
-  const { data: all } = useFetch<any[]>("/essays");
-  const [err, setErr] = React.useState<string | null>(null);
-  const [busy, setBusy] = React.useState(false);
+  const { id } = useParams<{ id: string }>(), { data: p, reload, error } = useFetch<any>(`/projects/${id}`), { data: all, reload: again } = useFetch<any[]>("/essays");
+  const [err, setErr] = React.useState<string | null>(null), [busy, setBusy] = React.useState(false), map = p?.map_result, pairs = useSome<any>(map?.pairs ?? [], 6);
   if (error && !p) return <NotHere error={error} to="/projects">My applications</NotHere>;
   if (!p) return <AppShell><Spinner /></AppShell>;
-  const unassigned = (all || []).filter((e) => !e.project_id);
-  const byInst: Record<string, any[]> = {};
-  p.essays.forEach((e: any) => { (byInst[e.institution || "General / personal statement"] ||= []).push(e); });
-  const map = p.map_result;
+  const free = (all || []).filter((e) => !e.project_id), groups: Record<string, any[]> = {};
+  p.essays.forEach((e: any) => { (groups[e.institution || "For every college"] ||= []).push(e); });
+  const compare = async () => { setBusy(true); setErr(null); try { await api(`/projects/${id}/map`, { method: "POST" }); reload(); } catch (e: any) { setErr(e.message); } setBusy(false); };
   return (
     <AppShell>
-      <PageHeader eyebrow={p.cycle || "Application project"} title={p.name} actions={<>
-        <Button variant="outline" asChild><Link href={`/essays/new?type=supplemental&project=${p.id}`}><Plus size={20} /> Add essay</Link></Button>
-        <Button disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { await api(`/projects/${id}/map`, { method: "POST" }); reload(); } catch (e: any) { setErr(e.message); } setBusy(false); }}><Map size={20} /> {map ? "Rebuild" : "Build"} essay map</Button>
-      </>} />
+      <PageHeader title={p.name} actions={<>
+        <Button variant="outline" asChild><Link href={`/essays/new?type=supplemental&project=${p.id}`}><Plus size={22} /> Add an essay</Link></Button>
+        {p.essays.length > 1 && <Button disabled={busy} onClick={compare}><Waypoints size={22} /> {busy ? "Comparing them" : map ? "Compare them again" : "Compare the essays"}</Button>}
+      </>}>{p.cycle}</PageHeader>
       <ErrorNote error={err} />
-      {p.essays.length === 0 ? <Empty title="No essays in this project">Add a new essay, or attach an existing one below.</Empty> : (
-        <div className="space-y-6">{Object.entries(byInst).map(([inst, es]) => (
-          <div key={inst}><h2 className="mb-2 font-display text-xl">{inst}</h2>
-            <WideTable label={inst}>
-              <thead className="text-left text-xs text-ink-3"><tr><th>Essay</th><th className="max-sm:hidden">Category</th><th>Words</th><th>Deadline</th><th className="max-sm:hidden">Status</th></tr></thead>
-              <tbody>{es.map((e) => (
-                <tr key={e.id} className="border-t border-rule"><td className="px-4 py-3"><Link className="font-serif text-base hover:underline" href={`/essays/${e.id}`}>{e.title}</Link><p className="text-xs text-ink-3 sm:hidden">{e.status.replace("_", " ")}</p>{e.prompt && <p className="line-clamp-1 max-w-md text-xs text-ink-3">{e.prompt}</p>}</td>
-                  <td className="max-sm:hidden">{CATEGORY_LABELS[e.category]}</td><td className={e.word_limit && e.word_count > e.word_limit ? "text-margin" : ""}>{e.word_count}{e.word_limit ? `/${e.word_limit}` : ""}</td><td className="whitespace-nowrap">{e.deadline || "—"}</td>
-                  <td className="max-sm:hidden"><Badge tone={e.status === "submitted" ? "ink" : e.status === "final" ? "green" : "neutral"}>{e.status.replace("_", " ")}</Badge></td></tr>))}</tbody></WideTable>
-          </div>))}</div>)}
-      {unassigned.length > 0 && (
-        <details className="mt-6 text-sm"><summary className="cursor-pointer text-ink-2">Attach an existing essay ({unassigned.length})</summary>
-          <ul className="mt-2 space-y-1">{unassigned.map((e) => <li key={e.id}><button className="hover:underline" onClick={async () => { await api(`/essays/${e.id}`, { method: "PATCH", json: { project_id: Number(id) } }); reload(); router.refresh(); }}>+ {e.title}</button></li>)}</ul></details>)}
+      {p.essays.length === 0 ? <Empty title="No essays here yet">Add a new one, or take one below that you already have.</Empty> : (
+        <div className="space-y-10">{Object.entries(groups).map(([name, essays]) => (
+          <section key={name}><h2 className="mb-3 font-display text-3xl font-bold">{name}</h2>
+            <WideTable label={name}>
+              <thead><tr><th>Essay</th><th className="max-sm:hidden">Kind</th><th>Words</th><th>Deadline</th><th className="max-sm:hidden">Status</th></tr></thead>
+              <tbody>{essays.map((e) => (
+                <tr key={e.id}><td className="py-4"><Link className="focus-ring rounded text-lg font-semibold leading-snug hover:text-hi" href={`/essays/${e.id}`}>{e.title}</Link><p className="text-base text-ink-3 sm:hidden">{word(e.status)}</p>{e.prompt && <p className="line-clamp-1 max-w-lg text-base text-ink-3">{e.prompt}</p>}</td>
+                  <td className="max-sm:hidden">{CATEGORY_LABELS[e.category]}</td><td className={cn("whitespace-nowrap tabular-nums", e.word_limit && e.word_count > e.word_limit && "font-semibold text-margin")}>{e.word_count}{e.word_limit ? ` of ${e.word_limit}` : ""}</td><td className="whitespace-nowrap">{e.deadline ? fmtDate(e.deadline) : ""}</td>
+                  <td className="max-sm:hidden"><Badge tone={e.status === "submitted" ? "ink" : e.status === "final" ? "green" : "neutral"}>{word(e.status)}</Badge></td></tr>))}</tbody></WideTable>
+          </section>))}</div>)}
+      {free.length > 0 && <Fold className="mt-10 border-t border-rule/50 pt-5" open={!p.essays.length} title="Take an essay you already have" text={`${free.length} ${free.length === 1 ? "essay belongs" : "essays belong"} to no application yet.`}>
+        <Others all={free} onTake={async (e) => { await api(`/essays/${e}`, { method: "PATCH", json: { project_id: Number(id) } }); reload(); again(); }} /></Fold>}
 
       {map && (
-        <section className="mt-12">
-          <h2 className="font-display text-3xl">Application essay map</h2>
-          <p className="mt-2 max-w-3xl text-sm text-ink-2">{map.method} Repetition isn&rsquo;t automatically a problem — a consistent thread can be a strength. Use this to decide deliberately how to spend limited space.</p>
-          {map.notes.length > 0 && <Card className="mt-4 space-y-1 p-5 text-sm">{map.notes.map((n: string, i: number) => <p key={i}>• {n}</p>)}</Card>}
-          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{map.essays.map((e: any) => (
-            <Card key={e.id} className="p-5 text-sm"><p className="font-display text-lg">{e.title}</p><p className="text-xs text-ink-3">{e.institution} · {e.word_count} words</p>
-              <p className="mt-3 text-xs font-semibold text-ink-3">Themes</p><div className="mt-1 flex flex-wrap gap-1">{e.themes.length ? e.themes.map((t: string) => <Badge key={t} tone="green">{t}</Badge>) : <span className="text-ink-3">—</span>}</div>
-              <p className="mt-3 text-xs font-semibold text-ink-3">People & places</p><p className="text-ink-2">{e.names_places.join(", ") || "—"}</p>
-            </Card>))}</div>
-          <h3 className="mt-8 font-display text-xl">Overlap between essays</h3>
-          <div className="mt-3 space-y-2">{map.pairs.map((pr: any, i: number) => (
-            <Card key={i} className="p-4 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span><span className="font-medium">{pr.a_title}</span> ↔ <span className="font-medium">{pr.b_title}</span></span>
-              <Badge tone={pr.level === "high" ? "red" : pr.level === "moderate" ? "ochre" : "green"}>{pr.level} overlap · {Math.round(pr.vocabulary_overlap * 100)}% vocabulary</Badge></div>
-              {pr.shared_names_places.length > 0 && <p className="mt-2 text-ink-2">Shared people/places: {pr.shared_names_places.join(", ")}</p>}
-              {pr.shared_passages.length > 0 && <p className="mt-1 text-ink-2">Shared phrasing: {pr.shared_passages.map((s: string) => `“${s}”`).join(", ")}</p>}
-            </Card>))}</div>
-          {map.themes_not_present?.length > 0 && <p className="mt-4 text-xs text-ink-3">Theme areas not detected in this set: {map.themes_not_present.join(", ")}. You don&rsquo;t need to cover them all.</p>}
+        <section className="mt-16">
+          <h2 className="font-display text-4xl font-bold md:text-5xl">What they tell together</h2>
+          <p className="mt-3 max-w-[62ch] text-lg leading-relaxed text-ink-2">MARGIN compared the words, names and themes. Coming back to something can be a thread that holds an application together, or room that could show something else about you. That is yours to decide.</p>
+          {map.notes.length > 0 && <ul className="sheet mt-6 max-w-3xl space-y-3 py-6 pl-10 pr-6 text-xl leading-relaxed md:pl-14">{map.notes.map((n: string) => <li key={n}>{n}</li>)}</ul>}
+          <div className="stagger mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{map.essays.map((e: any) => (
+            <Link key={e.id} href={`/essays/${e.id}`} className="lift pane focus-ring block rounded-2xl border border-rule/60 p-6"><span className="block font-display text-2xl font-bold leading-tight">{e.title}</span><span className="mt-1 block text-base text-ink-3">{[e.institution, `${e.word_count} words`].filter(Boolean).join(", ")}</span>
+              {e.themes.length > 0 && <span className="mt-4 block text-lg"><span className="text-ink-3">Tells of </span>{e.themes.map(word).join(", ")}</span>}
+              {e.names_places.length > 0 && <span className="mt-1.5 block text-lg"><span className="text-ink-3">Names </span>{e.names_places.join(", ")}</span>}</Link>))}</div>
+          {map.pairs.length > 0 && <><h3 className="mt-12 font-display text-3xl font-bold">Two by two</h3>
+            <ul className="mt-3">{pairs.some.map((r) => { const [label, ink, bar] = ALIKE[r.level] ?? ALIKE.low; return (
+              <li key={`${r.a}-${r.b}`} className="grid gap-x-10 gap-y-2 border-t border-rule/50 py-5 first:border-t-0 md:grid-cols-[1.5fr_1fr]"><div><p className="text-xl font-semibold leading-snug">{r.a_title} <span className="font-normal text-ink-3">and</span> {r.b_title}</p>
+                {r.shared_names_places.length > 0 && <p className="mt-1 text-lg text-ink-2">Both name {r.shared_names_places.join(", ")}.</p>}
+                {r.shared_passages.length > 0 && <p className="mt-1 text-lg text-ink-2">Both say {r.shared_passages.map((s: string) => `“${s}”`).join(", ")}.</p>}</div>
+                <div><p className="flex justify-between gap-4 text-lg"><span className={cn("font-semibold", ink)}>{label}</span><span className="tabular-nums text-ink-3">{Math.round(r.vocabulary_overlap * 100)}% of the words</span></p><FillBar className="mt-2 !h-2.5" value={r.vocabulary_overlap} color={bar} /></div></li>); })}</ul>{pairs.more}</>}
+          {map.themes_not_present?.length > 0 && <p className="mt-8 max-w-[70ch] text-base text-ink-3">Themes that come up in none of them: {map.themes_not_present.map(word).join(", ")}. You don&rsquo;t need them all.</p>}
         </section>)}
     </AppShell>
   );

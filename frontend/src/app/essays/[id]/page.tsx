@@ -133,10 +133,10 @@ export default function Workspace() {
         <div ref={column} className={cn("min-w-0", phone && !reading && "hidden", docked && "pb-[42dvh]")}>
           <div className="mb-4 flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-margin">{CATEGORY_LABELS[essay.category]}{essay.institution ? `, ${essay.institution}` : ""}</p>
+              <p className="text-sm font-semibold text-margin">{CATEGORY_LABELS[essay.category]}{essay.institution ? `, ${essay.institution}` : ""}</p>
               <h1 className="mt-1 truncate font-display text-3xl tracking-tight">{essay.title}</h1>
             </div>
-            <div className="flex items-center gap-2 text-xs text-ink-3">
+            <div className="flex items-center gap-2 text-sm text-ink-3">
               <span aria-live="polite">{saving}</span>
               {!phone && <><Button size="sm" variant="outline" onClick={keep}><Save size={19} /> Save version</Button><Button size="sm" variant="ghost" asChild>{word}</Button></>}
             </div>
@@ -242,7 +242,7 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone, todo }: 
             <span className="font-semibold text-ochre">Small model active ({model.name}). </span>
             It is suited to grammar and proofreading. For this lens its feedback is shallower and less reliable, so treat it as a rough first pass.
           </p>)}
-        {model?.tier === "light" && model.light_modes?.includes(mode) && <p className="text-xs text-ink-3">Running on the small model ({model.name}), which suits this lens.</p>}
+        {model?.tier === "light" && model.light_modes?.includes(mode) && <p className="text-sm text-ink-3">Running on the small model ({model.name}), which suits this lens.</p>}
         <ErrorNote error={error} />
         {running ? (
           <div className="overflow-hidden rounded-xl bg-paper-2/70 p-4 text-sm">
@@ -255,11 +255,11 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone, todo }: 
                 <Link href={`/reviews/${review.id}`} className="mt-3 block rounded-xl bg-hi px-4 py-3 font-semibold text-paper transition hover:-translate-y-0.5">
                   <motion.span key={soFar} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block tabular-nums">{soFar}</motion.span> {soFar === 1 ? "note is" : "notes are"} ready. Start reading</Link>
               </motion.div>)}</AnimatePresence>
-            <p className="mt-2 text-xs text-ink-3">{ai && !ai.hosted && "The model runs on local hardware, so a full review takes a couple of minutes. "}Notes appear as they are written. You can keep editing; the review uses the draft as it was when you started.</p>
+            <p className="mt-2 text-sm text-ink-3">{ai && !ai.hosted && "The model runs on local hardware, so a full review takes a couple of minutes. "}Notes appear as they are written. You can keep editing; the review uses the draft as it was when you started.</p>
             <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await api(`/reviews/${review.id}/cancel`, { method: "POST" }); setReview(await api(`/reviews/${review.id}`)); reload(); }}><X size={19} /> Cancel</Button>
           </div>
         ) : <><Button className="w-full" onClick={run}><Sparkles size={20} /> Run {m?.label}</Button>
-          {ai?.hosted && <p className="text-xs leading-relaxed text-ink-3">Your draft is sent to {ai.by}, which runs the AI model for MARGIN, when you press Run. <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">What happens to it</Link></p>}</>}
+          {ai?.hosted && <p className="text-sm leading-relaxed text-ink-3">Your draft is sent to {ai.by}, which runs the AI model for MARGIN, when you press Run. <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">What happens to it</Link></p>}</>}
         {review?.status === "failed" && <ErrorNote error={review.error} />}
         {review?.status === "completed" && <Link href={`/reviews/${review.id}`} className="block rounded-xl bg-hi p-4 text-sm text-paper transition hover:-translate-y-0.5"><span className="font-semibold">Your review is ready.</span> <span className="text-paper/70">Open the full report. Notes on single sentences are under Suggestions.</span></Link>}
       </Card>);
@@ -267,11 +267,11 @@ function ReviewPanel({ essayId, essay, modes, model, beforeRun, onDone, todo }: 
     <div className="space-y-4">
       {phone && !review ? [left, card] : [card, left]}
       <div>
-        <p className="mb-2 text-xs font-semibold text-ink-3">Past reviews</p>
+        <p className="mb-2 text-sm font-semibold text-ink-3">Past reviews</p>
         {(past || []).length === 0 ? <p className="text-sm text-ink-3">None yet.</p> : (
           <ul className="space-y-1.5">{past!.map((r) => (
             <li key={r.id}><Link href={`/reviews/${r.id}`} className="focus-ring flex min-h-11 items-center justify-between gap-3 rounded-xl bg-card px-3.5 py-2 text-sm transition hover:translate-x-0.5 hover:bg-paper-2">
-              <span className="font-semibold">{modes.find((x) => x.key === r.mode)?.label ?? r.mode}</span><span className="shrink-0 text-xs text-ink-3">{r.status === "completed" ? fmtDate(r.created_at) : r.status}</span></Link></li>))}</ul>)}
+              <span className="font-semibold">{modes.find((x) => x.key === r.mode)?.label ?? r.mode}</span><span className="shrink-0 text-sm text-ink-3">{r.status === "completed" ? fmtDate(r.created_at) : r.status}</span></Link></li>))}</ul>)}
       </div>
     </div>
   );
@@ -305,7 +305,7 @@ function SuggestionsPanel({ essayId, locate, beforeAct, onApplied }: { essayId: 
         <Suggested key={s.id} id={`suggestion-${s.id}`} stale={s.status === "stale"}>{(show) => <>
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2"><PriorityBadge p={s.priority} /><Badge>{s.kind}</Badge></div>
-            <span className="text-xs text-ink-3">{s.mode.charAt(0).toUpperCase() + s.mode.slice(1).replace(/_/g, " ")}</span>
+            <span className="text-sm text-ink-3">{s.mode.charAt(0).toUpperCase() + s.mode.slice(1).replace(/_/g, " ")}</span>
           </div>
           <button data-show className="focus-ring block w-full rounded text-left" onClick={() => { setMsg(null); if (!show(s.original)) setMsg("That passage is no longer in your draft."); }}>
             <p className="border-l-2 border-ochre pl-3 font-serif text-base text-ink-2 hover:text-ink">“{s.original}”</p>
@@ -314,9 +314,9 @@ function SuggestionsPanel({ essayId, locate, beforeAct, onApplied }: { essayId: 
           {s.suggested && editing !== s.id && <p className="mt-2 border-l-2 border-sage pl-3 font-serif text-base text-sage">{s.suggested}</p>}
           {s.question && s.present && editing !== s.id && <><p className="mt-2 leading-relaxed text-sky">{s.question}</p>
             <AnswerQuestion rid={s.review_id} at={s} quote={s.original} past={s.answer} ready={beforeAct} onUse={(e, v) => { onApplied(e); locate(v); reload(); }} /></>}
-          {(s.benefit || s.drawback) && <div className="mt-2 grid gap-1 text-xs text-ink-2">{s.benefit && <p><span className="font-semibold text-sage">Benefit:</span> {s.benefit}</p>}{s.drawback && <p><span className="font-semibold text-margin">Trade-off:</span> {s.drawback}</p>}</div>}
+          {(s.benefit || s.drawback) && <div className="mt-2 grid gap-1 text-sm text-ink-2">{s.benefit && <p><span className="font-semibold text-sage">Benefit:</span> {s.benefit}</p>}{s.drawback && <p><span className="font-semibold text-margin">Trade-off:</span> {s.drawback}</p>}</div>}
           {editing === s.id && <Textarea className="mt-2 font-serif" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />}
-          {s.status === "stale" ? <p className="mt-2 text-xs text-ink-3">The passage changed since this review. <button className="underline" onClick={() => act(s, "reject")}>Dismiss</button></p> : (
+          {s.status === "stale" ? <p className="mt-2 text-sm text-ink-3">The passage changed since this review. <button className="underline" onClick={() => act(s, "reject")}>Dismiss</button></p> : (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {editing === s.id ? (<><Button size="sm" onClick={() => act(s, "edit", draft)}><Check size={18} /> Apply my version</Button><Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button></>) : (<>
                 {s.suggested && <Button size="sm" onClick={() => act(s, "accept")}><Check size={18} /> Accept</Button>}
@@ -336,16 +336,16 @@ function HistoryPanel({ essayId, onRestore, beforeRestore }: { essayId: string; 
   if (!data) return <Spinner error={error} />;
   return (
     <div className="space-y-3">
-      <p className="text-xs text-ink-3"><History size={16} className="mr-1 inline" />Select two versions to compare. Restoring keeps your current text as a version too.</p>
+      <p className="text-sm text-ink-3"><History size={16} className="mr-1 inline" />Select two versions to compare. Restoring keeps your current text as a version too.</p>
       <ul className="space-y-1.5">{data.map((v) => (
         <li key={v.id} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors", sel.includes(v.id) ? "bg-paper-2" : "bg-card")}>
           <input type="checkbox" aria-label={`Select version ${v.id}`} checked={sel.includes(v.id)} onChange={() => setSel(sel.includes(v.id) ? sel.filter((x) => x !== v.id) : [...sel.slice(-1), v.id])} />
-          <div className="min-w-0 flex-1"><p className="truncate">{v.label || (v.source === "autosave" ? "Autosave" : "Version")} <span className="text-ink-3">#{v.id}</span></p><p className="text-xs text-ink-3">{new Date(v.created_at).toLocaleString()}, {v.word_count} words, {v.source.replace("_", " ")}</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate">{v.label || (v.source === "autosave" ? "Autosave" : "Version")} <span className="text-ink-3">#{v.id}</span></p><p className="text-sm text-ink-3">{new Date(v.created_at).toLocaleString()}, {v.word_count} words, {v.source.replace("_", " ")}</p></div>
           <button className="focus-ring -mr-1 rounded-lg px-2 py-2 text-sm font-semibold text-margin hover:underline" onClick={async () => { if (!(await sure("Go back to this version?", "Restore it", "The text you have now is kept as a version first."))) return; if (!(await beforeRestore())) { notice("action", { text: NOT_SAVED }); return; } onRestore(await api(`/essays/${essayId}/versions/${v.id}/restore`, { method: "POST" })); reload(); }}>Restore</button>
         </li>))}</ul>
       {diff && (
         <Card className="p-4">
-          <p className="mb-2 text-xs text-ink-3">#{diff.a.id} ({diff.a.word_count} words) → #{diff.b.id} ({diff.b.word_count} words)</p>
+          <p className="mb-2 text-sm text-ink-3">#{diff.a.id} ({diff.a.word_count} words) → #{diff.b.id} ({diff.b.word_count} words)</p>
           <div className="max-h-[50vh] overflow-y-auto whitespace-pre-wrap font-serif text-base leading-relaxed">
             {diff.ops.map((o: any, i: number) => <span key={i} className={o.op === "insert" ? "bg-sage-soft text-sage" : o.op === "delete" ? "bg-margin-soft text-margin line-through" : ""}>{o.text}</span>)}
           </div>
@@ -394,14 +394,14 @@ function StatsPanel({ essayId, locate }: { essayId: string; locate: (t: string) 
     <div className="space-y-4 text-sm">
       <Card className="grid grid-cols-3 gap-3 p-4 text-center">
         {[["Words", data.word_count], ["Sentences", data.sentence_count], ["Paragraphs", data.paragraph_count], ["Avg sentence", `${data.avg_sentence_length}w`], ["Variation (sd)", data.sentence_length_sd], ["Reading ease", data.flesch_reading_ease ?? "—"]].map(([l, v]) => (
-          <div key={l as string}><p className="font-display text-2xl">{v}</p><p className="text-xs text-ink-3">{l}</p></div>))}
+          <div key={l as string}><p className="font-display text-2xl">{v}</p><p className="text-sm text-ink-3">{l}</p></div>))}
       </Card>
-      <p className="text-xs text-ink-3">Automated, model-free measurements. They describe the draft; they are not grades.</p>
-      {data.cliches.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Commonly overused phrases</p><div className="flex flex-wrap gap-1.5">{data.cliches.map((c: any, i: number) => <button key={i} onClick={() => locate(c.phrase)} className="rounded-full bg-ochre-soft px-2.5 py-1 text-xs text-ochre">{c.phrase}</button>)}</div><p className="mt-2 text-xs text-ink-3">Not errors — but worth checking whether your own words would be more precise.</p></Card>}
+      <p className="text-sm text-ink-3">Automated, model-free measurements. They describe the draft; they are not grades.</p>
+      {data.cliches.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Commonly overused phrases</p><div className="flex flex-wrap gap-1.5">{data.cliches.map((c: any, i: number) => <button key={i} onClick={() => locate(c.phrase)} className="rounded-full bg-ochre-soft px-2.5 py-1 text-sm text-ochre">{c.phrase}</button>)}</div><p className="mt-2 text-sm text-ink-3">Not errors — but worth checking whether your own words would be more precise.</p></Card>}
       {data.repeated_words.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Frequently repeated words</p><p className="text-ink-2">{data.repeated_words.map((w: any) => `${w.word} ×${w.count}`).join(" · ")}</p></Card>}
       {data.repeated_sentence_openers.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Repeated sentence openers</p><p className="text-ink-2">{data.repeated_sentence_openers.map((w: any) => `“${w.word}…” ×${w.count}`).join(" · ")}</p></Card>}
       {data.intensifiers.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Intensifiers</p><p className="text-ink-2">{data.intensifiers.map((w: any) => `${w.word} ×${w.count}`).join(" · ")}</p></Card>}
-      {data.mechanics.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Possible mechanics issues</p><ul className="space-y-1">{data.mechanics.map((m: any, i: number) => <li key={i}><button className="text-left hover:underline" onClick={() => m.start != null && locate(m.text.trim())}>{m.issue}: <span className="font-mono text-xs">{m.text.trim() || "␣"}</span></button></li>)}</ul></Card>}
+      {data.mechanics.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Possible mechanics issues</p><ul className="space-y-1">{data.mechanics.map((m: any, i: number) => <li key={i}><button className="text-left hover:underline" onClick={() => m.start != null && locate(m.text.trim())}>{m.issue}: <span className="font-mono text-sm">{m.text.trim() || "␣"}</span></button></li>)}</ul></Card>}
       <Card className="p-4"><p className="mb-2 font-semibold">Longest sentences</p><ul className="space-y-2">{data.longest_sentences.map((s: any, i: number) => <li key={i}><button onClick={() => locate(s.text)} className="text-left font-serif text-ink-2 hover:text-ink">{s.words} words — “{s.text.slice(0, 120)}{s.text.length > 120 ? "…" : ""}”</button></li>)}</ul></Card>
     </div>
   );

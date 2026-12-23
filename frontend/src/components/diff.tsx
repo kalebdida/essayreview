@@ -31,8 +31,8 @@ export function Diff({ a, b, className }: { a: string; b: string; className?: st
     // Mostly rewritten: an interleaved diff would be noise, so show before and after.
     return (
       <div className={className}>
-        <p className="text-ink-3 line-through decoration-margin/60"><span className="mr-2 inline-block align-middle font-sans text-xs font-bold not-italic text-margin">Before</span>{a}</p>
-        <p className="mt-2 text-sage"><span className="mr-2 inline-block align-middle font-sans text-xs font-bold not-italic text-sage">After</span>{b}</p>
+        <p className="text-ink-3 line-through decoration-margin/60"><span className="mr-2 inline-block align-middle font-sans text-sm font-bold not-italic text-margin">Before</span>{a}</p>
+        <p className="mt-2 text-sage"><span className="mr-2 inline-block align-middle font-sans text-sm font-bold not-italic text-sage">After</span>{b}</p>
       </div>
     );
   }

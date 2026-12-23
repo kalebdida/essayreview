@@ -42,7 +42,7 @@ def ex_out(db, e: ExampleEssay, full=True, admin=False):
         d["annotations"] = [{"id": a.id, "start": a.start, "end": a.end, "quote": a.quote, "note": a.note, "kind": a.kind}
                             for a in db.scalars(select(ExampleAnnotation).where(ExampleAnnotation.example_id == e.id).order_by(ExampleAnnotation.start))]
     else:
-        d["excerpt"] = e.text[:220]
+        d["excerpt"], d["words"] = e.text[:220], len(e.text.split())
     return d
 
 

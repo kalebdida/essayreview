@@ -2,9 +2,12 @@
 import Link from "@/components/link";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
+import { FillBar } from "@/components/motion";
 import { AppShell } from "@/components/shell";
 import { Button, Card, Empty, ErrorNote, Field, Input, PageHeader, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
+
+const many = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
 export default function Projects() {
   const { data, loading, reload } = useFetch<any[]>("/projects");
@@ -23,12 +26,11 @@ export default function Projects() {
         <div className="stagger grid gap-4 md:grid-cols-2">{data.map((p) => {
           const done = p.essays.filter((e: any) => ["final", "submitted"].includes(e.status)).length;
           return (
-            <Link key={p.id} href={`/projects/${p.id}`} className="rounded-2xl border border-rule bg-card p-6 transition lift">
-              <p className="text-xs text-ink-3">{p.cycle || "Application project"}</p>
-              <h2 className="mt-1 font-display text-2xl">{p.name}</h2>
-              <p className="mt-2 text-sm text-ink-2">{p.essays.length} essays · {p.institutions.length} institutions</p>
-              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-paper-2"><div className="h-full bg-sage" style={{ width: `${p.essays.length ? (done / p.essays.length) * 100 : 0}%` }} /></div>
-              <p className="mt-1 text-xs text-ink-3">{done}/{p.essays.length} final or submitted</p>
+            <Link key={p.id} href={`/projects/${p.id}`} className="lift pane focus-ring rounded-3xl border border-rule/60 p-6 md:p-8">
+              <h2 className="font-display text-3xl font-bold leading-tight">{p.name}</h2>
+              <p className="mt-2 text-lg text-ink-2">{[p.cycle, many(p.essays.length, "essay"), p.institutions.length > 0 && many(p.institutions.length, "college")].filter(Boolean).join(", ")}</p>
+              <FillBar className="mt-5 !h-3" value={p.essays.length ? done / p.essays.length : 0} color="bg-sage" />
+              <p className="mt-2 text-base text-ink-3">{done === p.essays.length && done ? "All of them are finished." : `${done} of ${p.essays.length} finished`}</p>
             </Link>);
         })}</div>)}
     </AppShell>

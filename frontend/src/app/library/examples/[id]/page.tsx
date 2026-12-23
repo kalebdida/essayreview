@@ -1,38 +1,40 @@
 "use client";
-import { ArrowLeft } from "lucide-react";
-import Link from "@/components/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
-import { useFetch } from "@/components/auth";
-import { AppShell } from "@/components/shell";
-import { NotHere } from "@/components/struck-out";
-import { Badge, Card, Spinner, useTab } from "@/components/ui";
 import { AnnotatedText } from "@/components/annotated-text";
+import { useFetch } from "@/components/auth";
+import { AppShell, Back } from "@/components/shell";
+import { NotHere } from "@/components/struck-out";
+import { Card, Spinner, useTab } from "@/components/ui";
 import { CATEGORY_LABELS, cn } from "@/lib/api";
 
+const KIND: Record<string, [label: string, ink: string]> = { effective: ["This works", "text-sage"], ineffective: ["This doesn’t work yet", "text-margin"], neutral: ["Worth noticing", "text-ochre"] };
+const Note = ({ title, children }: { title: string; children: string }) => <section><h2 className="font-display text-2xl font-bold">{title}</h2><p className="mt-2 whitespace-pre-wrap text-lg leading-relaxed text-ink-2">{children}</p></section>;
+
 export default function Example() {
-  const { id } = useParams<{ id: string }>();
-  const { data: e, error } = useFetch<any>(`/examples/${id}`);
+  const { id } = useParams<{ id: string }>(), { data: e, error } = useFetch<any>(`/examples/${id}`), [active, setActive] = React.useState<number | null>(null);
   useTab(e?.title);
-  const [active, setActive] = React.useState<number | null>(null);
   if (error && !e) return <NotHere error={error} to="/library">The library</NotHere>;
   if (!e) return <AppShell><Spinner /></AppShell>;
+  const own = e.permission === "private_study", beside = e.annotations.length > 0 || e.strengths || e.weaknesses || e.characteristics || e.source;
   return (
     <AppShell>
-      <Link href="/library" className="mb-6 inline-flex items-center gap-1 text-sm text-ink-2"><ArrowLeft size={19} /> Library</Link>
-      <div className="flex flex-wrap gap-2"><Badge>{CATEGORY_LABELS[e.category] || e.category}</Badge><Badge tone="ochre">{e.verification}</Badge><Badge tone="green">{e.permission.replace(/_/g, " ")}</Badge></div>
-      <h1 className="mt-3 font-display text-4xl">{e.title}</h1>
-      {e.prompt && <p className="mt-2 max-w-3xl text-ink-2"><span className="font-semibold">Prompt:</span> {e.prompt}</p>}
-      <p className="mt-2 text-xs text-ink-3">Shown for learning how techniques work — not as a template to copy. Any admissions outcome is illustrative, not proof that the essay caused it.</p>
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-        <Card className="p-8"><AnnotatedText text={e.text} annotations={e.annotations} active={active} setActive={setActive} /></Card>
-        <div className="space-y-4 text-sm">
-          {e.annotations.map((a: any) => <Card key={a.id} onClick={() => setActive(a.id)} className={cn("cursor-pointer p-4", active === a.id && "ring-2 ring-ink/30")}><Badge tone={a.kind === "ineffective" ? "red" : a.kind === "neutral" ? "ochre" : "green"}>{a.kind}</Badge><p className="mt-2 font-serif italic text-ink-2">“{a.quote}”</p><p className="mt-1">{a.note}</p></Card>)}
-          {e.strengths && <Card className="p-4"><p className="font-semibold text-sage">Strengths</p><p className="mt-1 whitespace-pre-wrap">{e.strengths}</p></Card>}
-          {e.weaknesses && <Card className="p-4"><p className="font-semibold text-margin">Weaknesses</p><p className="mt-1 whitespace-pre-wrap">{e.weaknesses}</p></Card>}
-          {e.characteristics && <Card className="p-4"><p className="font-semibold">Narrative & structure</p><p className="mt-1 whitespace-pre-wrap">{e.characteristics}</p></Card>}
-          {e.source && <p className="text-xs text-ink-3">Source: {e.source}</p>}
-        </div>
+      <Back href="/library">Library</Back>
+      <h1 className="max-w-[18ch] font-display text-[2.5rem] font-bold leading-[1.04] tracking-[-.025em] md:text-[4.2rem]">{e.title}</h1>
+      <p className="mt-4 text-xl text-ink-2">{[e.category !== "other" && CATEGORY_LABELS[e.category], `${e.text.split(/\s+/).filter(Boolean).length} words`].filter(Boolean).join(", ")}</p>
+      {e.prompt && <p className="mt-4 max-w-[58ch] font-serif text-[1.35rem] leading-snug text-ink-2">{e.prompt}</p>}
+      <p className="mt-4 max-w-[62ch] text-base text-ink-3">{own ? "Private: only you see this essay. MARGIN learned from how it is built." : "It is here to show how an essay can work, never to be copied. Nobody can say that an essay was the reason for an admission."}</p>
+      <div className={cn("mt-9 grid items-start gap-8", beside ? "lg:grid-cols-[1.45fr_1fr] lg:gap-10" : "max-w-4xl")}>
+        <Card className="surface p-6 md:p-10"><AnnotatedText text={e.text} annotations={e.annotations} active={active} setActive={setActive} /></Card>
+        {beside && <div className="space-y-6 lg:sticky lg:top-24">
+          {e.annotations.length > 0 && <ul className="space-y-4">{e.annotations.map((a: any) => { const [label, ink] = KIND[a.kind] ?? KIND.neutral; return (
+            <li key={a.id}><button type="button" aria-pressed={active === a.id} onClick={() => setActive(a.id)} className={cn("lift pane focus-ring block w-full rounded-2xl border p-5 text-left", active === a.id ? "border-hi" : "border-rule/60")}>
+              <span className={cn("block text-base font-semibold", ink)}>{label}</span><span className="mt-1.5 block font-serif text-lg italic leading-snug text-ink-2">“{a.quote}”</span><span className="mt-2 block text-lg leading-snug">{a.note}</span></button></li>); })}</ul>}
+          {e.strengths && <Note title="What makes it strong">{e.strengths}</Note>}
+          {e.weaknesses && <Note title="What could be better">{e.weaknesses}</Note>}
+          {e.characteristics && <Note title="How it is built">{e.characteristics}</Note>}
+          {e.source && <p className="text-base text-ink-3">From {e.source}</p>}
+        </div>}
       </div>
     </AppShell>
   );

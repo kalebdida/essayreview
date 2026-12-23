@@ -2,8 +2,8 @@
 Labelled with honest confidence classes. The owner can edit, archive, or replace them in the admin UI."""
 CARDS = [
     dict(name="Specificity creates credibility", category="specificity", confidence="established_principle",
-         description="Concrete details let a reader believe and picture an experience; generalisations ask the reader to take the writer's word for it.",
-         problem="Experiences are summarised with abstract claims (\"I learned a lot\", \"it was challenging\").",
+         description="Concrete details let a reader believe and picture an experience; generalizations ask the reader to take the writer's word for it.",
+         problem="Experiences are summarized with abstract claims (\"I learned a lot\", \"it was challenging\").",
          guidance="Find the sentence where the essay makes a claim about itself and ask what single observable action, object, or line of dialogue would prove it. Replace or support the claim with that detail.",
          good_example="By the third week I could tell which regulars wanted their receipt by how they held their wallets.",
          weak_example="Working at the store taught me a lot about people."),

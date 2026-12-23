@@ -63,7 +63,7 @@ Admins can download catalog models, switch the active model, and run an inferenc
 ## Settings (`backend/.env`)
 `MARGIN_LLM_MODEL`, `MARGIN_LLM_NUM_CTX` (12288), `MARGIN_LLM_MAX_OUTPUT_TOKENS` (3072), `MARGIN_LLM_TEMPERATURE` (0.3), `MARGIN_LLM_TIMEOUT_SECONDS` (900), `MARGIN_LLM_THINK` (false: Qwen3 "thinking" is disabled for speed), `MARGIN_OLLAMA_URL`, `MARGIN_EMBEDDING_MODEL` (`nomic-embed-text`, Apache-2.0), `MARGIN_EMBEDDING_PROVIDER` (`ollama` or `sentence-transformers`, which needs `pip install sentence-transformers`), `MARGIN_VECTOR_BACKEND` (`auto`, `pgvector`, `chroma` or `numpy`).
 
-If you change the embedding model, run **Re-index all** in the knowledge base.
+If you change the embedding model, press **Index everything again** at the end of the knowledge base page.
 
 ## Costs, honestly
 Inference is free of per-token fees but not free: it uses electricity, hardware wear and, once hosted, server rent. A CPU server handles roughly one review at a time. Quotas exist for this reason.

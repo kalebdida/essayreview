@@ -65,7 +65,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 ::selection { background: var(--color-hi); color: var(--color-paper); }
 
 /* The water where nothing is drawn in 3D: a picture of it that drifts a little, one small step a second, and a ring where somebody touches it */
-.still-water { position: absolute; inset: -3rem; background: url("/ink.webp") center / cover; opacity: .82; animation: drift 80s steps(80) infinite alternate; }
+.still-water { position: absolute; inset: -3rem; background: url("./ink.webp") center / cover; opacity: .82; animation: drift 80s steps(80) infinite alternate; }
 @keyframes drift { from { transform: translate(-2.4rem, 1.2rem) scale(1.04); } to { transform: translate(2.4rem, -1.2rem) scale(1.04); } }
 .ring { position: absolute; width: 9rem; height: 9rem; margin: -4.5rem; border-radius: 50%; border: 2px solid rgb(160 172 235 / .5); animation: ring .9s cubic-bezier(.1,.7,.3,1) both; }
 @keyframes ring { from { transform: scale(.05); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
@@ -95,7 +95,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 @starting-style { :is([aria-selected="true"], [aria-checked="true"]) .pick { background-size: 0% 100%; } }
 /* A line to pick: the highlighter runs under it when the pointer comes near */
 .hl-pick { background: linear-gradient(var(--color-hi-soft), var(--color-hi-soft)) no-repeat 0 90% / 0% .55em; transition: background-size .35s cubic-bezier(.2,.8,.2,1), color .2s; }
-.hl-pick:hover, .hl-pick:focus-visible { background-size: 100% .55em; }
+.hl-pick:hover, .group:hover > .hl-pick, .hl-pick:focus-visible, .group:focus-visible > .hl-pick { background-size: 100% .55em; }
 @keyframes draw { from { transform: scaleX(0); } }
 .drawn { transform-box: fill-box; transform-origin: left; animation: draw .5s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes swipe-under { from { background-size: 0% .32em; } to { background-size: 100% .32em; } }
@@ -130,7 +130,9 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
    Chrome stops painting a piece of the moving ink, and in the wrong place. */
 .wide-table { overflow-x: auto; border: 1px solid var(--color-rule); border-radius: 1rem; background: color-mix(in srgb, var(--color-card) 99%, transparent); }
 .wide-table :is(th, td) { padding-inline: 1rem; }
-.wide-table th { padding-block: .75rem; white-space: nowrap; }
+.wide-table th { padding-block: .8rem; white-space: nowrap; text-align: left; font-weight: 600; color: var(--color-ink-3); }
+.wide-table tbody tr { border-top: 1px solid color-mix(in srgb, var(--color-rule) 70%, transparent); transition: background-color .25s; }
+.wide-table tbody tr:hover { background: color-mix(in srgb, var(--color-paper-2) 60%, transparent); }
 /* What lies on the water. Cards let it shine through, lean towards the pointer (components/alive.tsx sets --rx and --ry), and go under a little when they are pressed. */
 .pane { background: color-mix(in srgb, var(--color-card) 74%, transparent); }
 .lift { position: relative; transition: transform .5s cubic-bezier(.2,1.1,.3,1.2), background-color .25s, border-color .25s; }

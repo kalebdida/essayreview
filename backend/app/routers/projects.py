@@ -96,12 +96,15 @@ def _shingles(t, n=5):
     return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
 
 
+CALENDAR = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "June", "July", "August", "September", "October", "November", "December"}
+
+
 def _proper_nouns(t):
     out = Counter()
     for s in sentences(t):
         toks = WORD_RE.findall(s["text"])
         for i, tok in enumerate(toks):
-            if i > 0 and tok[0].isupper() and tok.lower() not in STOPWORDS and len(tok) > 2:
+            if i > 0 and tok[0].isupper() and tok.lower() not in STOPWORDS and tok not in CALENDAR and len(tok) > 2:
                 out[tok] += 1
     return out
 
@@ -131,14 +134,14 @@ def essay_map(essays: list[Essay]) -> dict:
     notes = []
     for t, c in theme_counts.items():
         if c >= 3:
-            notes.append(f"The theme '{t}' appears in {c} essays. That can be a coherent thread — or space you could use to show something else.")
+            notes.append(f"{c} essays tell of {t.replace(' & ', ' and ')}. That can be the thread that holds them together, or room to show something else about you.")
     for p in pairs:
         if p["level"] == "high":
-            notes.append(f"'{p['a_title']}' and '{p['b_title']}' share substantial language or the same people/places; check whether they tell the same anecdote.")
+            notes.append(f"“{p['a_title']}” and “{p['b_title']}” share many words, or the same people and places. Check whether they tell the same story.")
     uncovered = [t for t in THEME_LEXICON if t not in theme_counts]
     return {"essays": per, "pairs": sorted(pairs, key=lambda p: -p["vocabulary_overlap"]), "theme_counts": dict(theme_counts), "notes": notes,
             "themes_not_present": uncovered,
-            "method": "Deterministic comparison of shared 5-word passages, vocabulary overlap, recurring names/places and a theme lexicon. It flags overlap; it does not judge whether overlap is bad."}
+            "method": "Compares passages of five words, the vocabulary, names and places, and a list of themes. It points to what comes twice and doesn’t judge it."}
 
 
 @router.post("/{pid}/map")

@@ -95,7 +95,7 @@ Make a long random token, set `MARGIN_LIBRARY_TOKEN_SHA256` to its SHA-256, and 
 Open `/register`, enter the setup word, and you are the owner. After that, students can join without it. Books and lessons go in on **Admin → Send files**.
 
 ### When someone forgets their password
-MARGIN sends no email. On **Admin → Users & quotas**, press **Make a link** beside their name and send them the link in a private message. It works once, within 24 hours. Every device that was signed in with the old password is signed out.
+MARGIN sends no email. On **Admin → People**, press **Make a link** beside their name and send them the link in a private message. It works once, within 24 hours. Every device that was signed in with the old password is signed out.
 
 If you are locked out yourself and nobody else is an administrator, set `MARGIN_BOOTSTRAP_ADMIN_EMAIL` to an address that has no account yet and `MARGIN_BOOTSTRAP_ADMIN_PASSWORD` to a password (on your own server: `MARGIN_ADMIN_EMAIL` and `MARGIN_ADMIN_PASSWORD` in `.env`), and let the site restart. Sign in with those two, make a link for your own account, delete the helper account on its Settings page, and remove both settings.
 

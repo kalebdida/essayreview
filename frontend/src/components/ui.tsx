@@ -152,7 +152,7 @@ export function useStay(busy: boolean) {
 
 /** A table that scrolls sideways inside its frame when the screen is narrower, with the keyboard too. */
 export function WideTable({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="wide-table focus-ring" role="region" aria-label={label} tabIndex={0}><table className="w-full text-sm">{children}</table></div>;
+  return <div className="wide-table focus-ring" role="region" aria-label={label} tabIndex={0}><table className="w-full text-base">{children}</table></div>;
 }
 
 export function Empty({ title, children, action }: { title: string; children?: React.ReactNode; action?: React.ReactNode }) {

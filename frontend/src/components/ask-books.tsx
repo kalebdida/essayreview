@@ -78,7 +78,7 @@ function Said({ a, onPoint }: { a: Answer; onPoint: (ids: number[] | null) => vo
           <ul className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2">{more.map((p) => (
             <li key={p.chunk_id}><At p={p} />{p.text && <details className="mt-1 text-sm"><summary className="focus-ring cursor-pointer rounded font-semibold text-hi">Read the passage</summary><p className="mt-2 font-serif leading-relaxed text-ink-2">{p.text}</p></details>}</li>))}</ul>
         </motion.div>)}
-      {a.points.length > 0 && <p className="mt-6 text-xs text-ink-3">Written by AI from these pages, in new words. It can be wrong; the pages are there so that you can check.</p>}
+      {a.points.length > 0 && <p className="mt-6 text-sm text-ink-3">Written by AI from these pages, in new words. It can be wrong; the pages are there so that you can check.</p>}
     </motion.div>);
 }
 
@@ -109,22 +109,22 @@ export function AskBooks({ books, only, setOnly }: { books: Book[] | null; only:
   const picked = (books || []).filter((b) => only.includes(b.id));
   return (
     <section aria-label="Ask the books" className="mb-14">
-      <div ref={shelf} className="relative -mx-4 scroll-mt-16 overflow-x-auto px-4 pt-6 text-xs md:mx-0 md:px-0 md:text-sm">
+      <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="flex flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-1 basis-72"><span className="sr-only">Your question about writing</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="Ask anything about writing your essay" enterKeyHint="send" autoComplete="off"
+            className="focus-ring w-full rounded-t-md border-b-2 border-rule bg-transparent px-1 py-2 font-display text-xl font-semibold text-ink outline-none transition-colors placeholder:font-medium placeholder:text-ink-3 focus:border-hi md:text-2xl" /></label>
+        <Button type="submit" size="lg" disabled={!!busy || q.trim().length < 3}>{busy ? "Looking…" : "Ask"} {!busy && <ArrowRight size={21} />}</Button>
+      </form>
+      {ai?.hosted && !answers.length && <p className="mt-2 text-sm text-ink-3">“Ask” sends your question to {ai.by}. MARGIN doesn’t keep it.</p>}
+      {!answers.length && !busy && <ul className="mt-3 flex flex-wrap gap-x-7">{TRY.map((t, i) => (
+        <motion.li key={t} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.06 }}><button onClick={() => ask(t)} className="focus-ring group min-h-11 rounded text-left font-serif text-lg text-ink-2 hover:text-ink"><span className="hl-pick">{t}</span></button></motion.li>))}</ul>}
+      <div ref={shelf} className="relative -mx-4 scroll-mt-16 overflow-x-auto px-4 pt-7 text-xs md:mx-0 md:px-0 md:text-sm">
         <div className="flex min-h-[21.6em] min-w-max items-end gap-[.6em] border-b-[10px] border-rule px-3">
           {(books || []).map((b, i) => <OnShelf key={b.id} b={b} i={i} of={books!.length} searching={!!busy && (!only.length || only.includes(b.id))} chosen={only.includes(b.id)} out={cited.includes(b.id)} dim={cited.length > 0 && !cited.includes(b.id)}
             onClick={() => setOnly((o) => (o.includes(b.id) ? o.filter((x) => x !== b.id) : [...o, b.id]))} />)}
         </div>
       </div>
       <p className="mt-3 min-h-6 text-sm text-ink-3">{picked.length ? <>Only asking {picked.map((b) => short(b.title)).join(" and ")}. <button onClick={() => setOnly([])} className="focus-ring rounded font-semibold text-hi hover:underline"><X size={18} className="mb-0.5 inline" /> Ask all of them</button></> : "Tap a book to ask only that one."}</p>
-      <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="min-w-0 flex-1 basis-72"><span className="sr-only">Your question about writing</span>
-          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="Ask anything about writing your essay" enterKeyHint="send" autoComplete="off"
-            className="focus-ring w-full rounded-t-md border-b-2 border-rule bg-transparent px-1 py-2 font-display text-xl font-semibold text-ink outline-none transition-colors placeholder:font-medium placeholder:text-ink-3 focus:border-hi md:text-2xl" /></label>
-        <Button type="submit" size="lg" disabled={!!busy || q.trim().length < 3}>{busy ? "Looking…" : "Ask"} {!busy && <ArrowRight size={21} />}</Button>
-      </form>
-      {ai?.hosted && !answers.length && <p className="mt-2 text-xs text-ink-3">“Ask” sends your question to {ai.by}. MARGIN doesn’t keep it.</p>}
-      {!answers.length && !busy && <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2.5">{TRY.map((t, i) => (
-        <motion.li key={t} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.06 }}><button onClick={() => ask(t)} className="focus-ring hl-pick rounded text-left font-serif text-base text-ink-2 hover:text-ink">{t}</button></motion.li>))}</ul>}
       <div {...stay} className="mt-8 outline-none">
         <ErrorNote error={err} />
         <AnimatePresence mode="wait">{busy ? (

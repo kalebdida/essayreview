@@ -17,6 +17,11 @@ import { Button, Spinner } from "./ui";
 const InkField = dynamic(() => import("./three/ink-field").catch(missing), { ssr: false });
 const PREVIEW = process.env.NEXT_PUBLIC_PREVIEW === "1";
 
+/** The way back at the top of a page. On a phone it stands in the bar already. */
+export function Back({ href, children, phone }: { href: string; children: React.ReactNode; /** Leads somewhere else than the arrow in the bar */ phone?: boolean }) {
+  return <Link href={href} transitionTypes={["back"]} className={cn("no-print focus-ring mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg text-base font-medium text-ink-2 transition-[color,translate] hover:-translate-x-1 hover:text-ink", !phone && "max-lg:hidden")}><ArrowLeft size={21} /> {children}</Link>;
+}
+
 /** The ink behind every page. There is one, and it flows on while the pages change. */
 export function Backdrop() {
   const path = usePathname();
@@ -27,7 +32,7 @@ export function Backdrop() {
 export function Logo({ className }: { className?: string }) {
   const { user } = useAuth();
   return (
-    <Link href={user?.onboarded ? "/dashboard" : "/"} className={cn("group inline-flex items-center gap-2 font-display text-[1.35rem] font-extrabold tracking-[-.03em]", className)} aria-label="MARGIN AI home">
+    <Link href={user?.onboarded ? "/dashboard" : "/"} className={cn("group inline-flex min-h-11 items-center gap-2 font-display text-[1.35rem] font-extrabold tracking-[-.03em]", className)} aria-label="MARGIN AI home">
       <span className="relative">
         <span className="relative z-10">margin</span>
         <span className="absolute -inset-x-1 bottom-[.12em] z-0 h-[.42em] origin-left rounded-sm bg-hi/90 transition-transform duration-500 group-hover:scale-x-[1.12]" />
@@ -56,8 +61,8 @@ const SETTINGS = { href: "/settings", label: "Settings", icon: Settings, color: 
 const INVITE = { href: "/invite", label: "Invite testers", icon: UserPlus, color: "#ffe14d" };
 const ADMIN_NAV = [
   ["/admin/supply", "Send files"], ["/admin", "Overview"], ["/admin/knowledge", "Knowledge base"], ["/admin/principles", "Principles"], ["/admin/examples", "Example essays"],
-  ["/admin/academy", "Academy content"], ["/admin/models", "AI model"], ["/admin/users", "Users & quotas"], ["/admin/settings", "Settings & flags"],
-  ["/admin/quality", "Review quality"], ["/admin/dataset", "Annotation dataset"], ["/admin/errors", "Errors"],
+  ["/admin/academy", "Academy content"], ["/admin/models", "AI model"], ["/admin/users", "People"], ["/admin/settings", "Settings"],
+  ["/admin/quality", "Review quality"], ["/admin/dataset", "Judged by people"], ["/admin/errors", "Errors"],
 ];
 
 function useOutside(open: boolean, close: () => void) {

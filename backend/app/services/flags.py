@@ -3,7 +3,7 @@ from ..models import FeatureFlag
 DEFAULT_FLAGS = {
     "rag": (True, "Use the knowledge base and approved Principle Cards during reviews"),
     "registration_open": (True, "Allow new users to register"),
-    "writing_profile": (True, "Allow consenting users to build a personalised writing profile"),
+    "writing_profile": (True, "Allow consenting users to build a personalized writing profile"),
     "application_map": (True, "Enable the Application Essay Map analysis"),
     "auto_cards": (True, "Cards read from supplied sources go live once they pass the automatic checks (off: they wait as drafts)"),
     "example_library": (True, "Show published example essays to students"),

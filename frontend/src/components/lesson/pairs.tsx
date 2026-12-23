@@ -22,10 +22,10 @@ export function Pairs({ pairs }: { pairs: Pair[] }) {
           </motion.div></AnimatePresence>
       </div>
       <div className="lg:sticky lg:top-40">
-        <p className="text-base tabular-nums text-ink-3">{i + 1} of {pairs.length}</p>
+        {pairs.length > 1 && <p className="text-base tabular-nums text-ink-3">{i + 1} of {pairs.length}</p>}
         <AnimatePresence mode="wait" initial={false}>{shown ? (
           <motion.div key="why" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.4 }}>
-            <p className="mt-1 text-xl leading-relaxed text-ink">{p.note}</p>
+            {p.note && <p className="mt-1 text-xl leading-relaxed text-ink">{p.note}</p>}
             {!last && <Button className="mt-5" onClick={() => { setI(i + 1); setShown(false); }}>The next line <ArrowRight size={21} /></Button>}
             {last && pairs.length > 1 && <Button variant="ghost" className="-ml-4 mt-3" onClick={() => { setI(0); setShown(false); }}>From the beginning</Button>}
           </motion.div>) : (

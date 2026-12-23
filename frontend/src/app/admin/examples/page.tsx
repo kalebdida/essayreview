@@ -20,7 +20,7 @@ function Read({ e, onEdit, onChange }: { e: any; onEdit: () => void; onChange: (
   const words = e.text.split(/\s+/).length;
   return (
     <article>
-      <p className="text-sm text-ink-3">{CATEGORY_LABELS[e.category] || "Essay"}, {words} words. {e.published ? "Students can read it." : e.permission === "private_study" ? "Only you and MARGIN can read it." : "Not shown to students."}</p>
+      <p className="text-sm text-ink-3">{e.category !== "other" && CATEGORY_LABELS[e.category] ? `${CATEGORY_LABELS[e.category]}, ` : ""}{words} words. {e.published ? "Students can read it." : e.permission === "private_study" ? "Only you and MARGIN can read it." : "Not shown to students."}</p>
       <h2 className="mt-1 font-display text-3xl font-bold leading-tight">{e.title}</h2>
       {e.prompt && <p className="mt-3 text-base leading-relaxed text-ink-2">{e.prompt}</p>}
       <div className="mt-5 text-lg" onMouseUp={() => setSel(window.getSelection()?.toString().trim() || "")}><AnnotatedText text={e.text} annotations={e.annotations || []} /></div>
@@ -82,7 +82,7 @@ export default function Examples() {
           <Groups label="Which essays" className="mb-6 mt-4" value={at} onChange={(k) => { setGroup(k); show(null); }} groups={[{ key: "seen", label: "Shown to students", count: seen.length }, { key: "own", label: "Not shown yet", count: own.length }, { key: "study", label: "Studied in private", count: study.length }]} />
           <Browse rows={rows} id={(e) => e.id} open={now ? now.id ?? "new" : null} onOpen={show} name="Essay" turn={`${at} ${late}`} many={7}
             nothing={late ? "No essay starts like this." : at === "seen" ? "Students see no example essays yet. Add one that may be shown." : "Nothing here yet."}
-            row={(e) => <><span className="line-clamp-2 font-serif text-xl leading-snug">{e.excerpt}</span><span className="mt-1.5 block text-sm text-ink-3">{CATEGORY_LABELS[e.category] || "Essay"}{e.permission === "private_study" ? "" : `, ${e.title}`}</span></>}
+            row={(e) => <><span className="line-clamp-2 font-serif text-xl leading-snug">{e.excerpt}</span><span className="mt-1.5 block text-base text-ink-3">{e.permission === "private_study" ? [e.category !== "other" && CATEGORY_LABELS[e.category], `${e.words} words`].filter(Boolean).join(", ") : e.title}</span></>}
             panel={now && (editing ? <Edit key={now.id ?? "new"} start={now} onDeleted={() => { setNow(null); reload(); }} onDone={(s) => { setEditing(false); if (s) { setNow(s); reload(); } else if (!now.id) setNow(null); }} /> : <Read e={now} onEdit={() => setEditing(true)} onChange={setNow} />)} />
         </>)}
       </div>

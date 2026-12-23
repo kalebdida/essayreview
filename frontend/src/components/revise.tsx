@@ -111,13 +111,13 @@ export function Revise({ essayId, editor, saved, locate, ready, onEssay, onSugge
     <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} aria-label="From your last review" data-testid="revise" className="rounded-2xl border border-rule/70 bg-card/80 p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-lg font-bold tracking-[-.01em]">From your last review</h2>
-        <p className="shrink-0 text-sm text-ink-3"><span className="font-semibold text-ink"><AnimatedNumber value={count} /></span> of {notes.length} done</p>
+        <p className="shrink-0 text-base text-ink-3"><span className="font-semibold text-ink"><AnimatedNumber value={count} /></span> of {notes.length} done</p>
       </div>
       <FillBar value={count} max={notes.length} color="bg-sage" className="mt-2.5 h-1.5" />
       <ul className="mt-2">{notes.map((n) => <Item key={n.kind + n.start} n={n} hit={hit === itemId(n)} rid={d.review.id} same={same(n)} fresh={same(n) === (n.state === "same")} locate={locate} ready={ready} onEssay={onEssay} onLeave={(left) => leave(n, left)} />)}</ul>
       <AnimatePresence>{count === notes.length && (
-        <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="border-t border-rule/70 pt-3 text-sm leading-relaxed text-ink"><span className="font-semibold text-sage">You’ve been through all of them.</span> Read the essay aloud once, then run a new review to see how it reads as a whole.</motion.p>)}</AnimatePresence>
-      {lines > 0 && <button onClick={onSuggestions} className="focus-ring mt-3 rounded text-sm font-semibold text-hi hover:underline">{lines === 1 ? "1 note on a single sentence" : `${lines} notes on single sentences`} under Suggestions</button>}
+        <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="border-t border-rule/70 pt-3 text-base leading-relaxed text-ink"><span className="font-semibold text-sage">You’ve been through all of them.</span> Read the essay aloud once, then run a new review to see how it reads as a whole.</motion.p>)}</AnimatePresence>
+      {lines > 0 && <button onClick={onSuggestions} className="focus-ring mt-2 min-h-11 rounded text-left text-base font-semibold text-hi hover:underline">{lines === 1 ? "1 note on a single sentence" : `${lines} notes on single sentences`} under Suggestions</button>}
     </motion.section>);
 }
 
@@ -133,20 +133,20 @@ function Item({ n, hit, rid, same, fresh, locate, ready, onEssay, onLeave }: { n
   return (
     <li id={itemId(n)} {...card} className={cn("-mx-2 border-t border-rule/70 px-2 py-3.5 first:border-t-0", hit && "note-hit rounded-xl")}>
       <button data-show onClick={show} aria-expanded={open} className={cn("focus-ring group block w-full rounded-lg text-left transition-opacity", n.dismissed && "opacity-55")}>
-        <span className={cn("block text-sm leading-relaxed", same && !n.dismissed ? "text-ink" : "text-ink-2")}>{n.step || n.text}</span>
-        <span className="mt-1.5 block font-serif text-sm leading-[1.7] text-ink-3 transition group-hover:text-ink-2">
-          {n.paragraph && <span className={cn("mr-2 font-sans text-xs font-bold", n.kind === "line" ? "text-ochre" : "text-margin")}>P{n.paragraph}</span>}
+        <span className={cn("block text-base leading-relaxed", same && !n.dismissed ? "text-ink" : "text-ink-2")}>{n.step || n.text}</span>
+        <span className="mt-1.5 block font-serif text-base leading-[1.7] text-ink-3 transition group-hover:text-ink-2">
+          {n.paragraph && <span className={cn("mr-2 font-sans text-sm font-bold", n.kind === "line" ? "text-ochre" : "text-margin")}>P{n.paragraph}</span>}
           <span key={String(same)} className={same ? undefined : "pen-out"}>{n.quote.length > 130 && !open ? n.quote.slice(0, 120).replace(/\s\S*$/, "") + "…" : n.quote}</span></span>
       </button>
-      <AnimatePresence initial={false}>{open && n.step && <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden text-sm leading-relaxed text-ink-2"><span className="mt-2 block"><span className="font-semibold text-ink-3">Why: </span>{n.text}</span></motion.p>}</AnimatePresence>
+      <AnimatePresence initial={false}>{open && n.step && <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden text-base leading-relaxed text-ink-2"><span className="mt-2 block"><span className="font-semibold text-ink-3">Why: </span>{n.text}</span></motion.p>}</AnimatePresence>
       {n.dismissed ? (
-        <p className="mt-2 flex items-center gap-3 text-sm text-ink-3">You’re leaving this as it is. <button onClick={() => onLeave(false)} className="focus-ring flex items-center gap-1 rounded font-semibold text-hi hover:underline"><Undo2 size={16} /> Undo</button></p>
+        <p className="mt-2 flex items-center gap-3 text-base text-ink-3">You’re leaving this as it is. <button onClick={() => onLeave(false)} className="focus-ring flex items-center gap-1 rounded font-semibold text-hi hover:underline"><Undo2 size={16} /> Undo</button></p>
       ) : same ? (<>
-        {n.question && <><p className="mt-2.5 text-sm leading-relaxed text-sky">{n.question}</p>
+        {n.question && <><p className="mt-2.5 text-base leading-relaxed text-sky">{n.question}</p>
           <AnswerQuestion rid={rid} at={n} quote={n.quote} past={n.looked?.answer} ready={ready} onUse={onEssay} /></>}
-        {open && <button onClick={() => onLeave(true)} className="focus-ring mt-3 flex items-center gap-1 rounded text-sm text-ink-3 transition hover:text-ink"><CornerUpLeft size={16} /> Leave it as it is</button>}
-      </>) : cut ? <p className="mt-2 text-sm leading-relaxed text-sage">Cut. Read the sentences around the gap together once.</p>
-        : fresh && !now ? <p className="mt-2 text-sm leading-relaxed text-sage">You’ve rewritten this whole part. A new review can tell you how it reads.</p>
+        {open && <button onClick={() => onLeave(true)} className="focus-ring mt-3 flex items-center gap-1 rounded text-base text-ink-3 transition hover:text-ink"><CornerUpLeft size={16} /> Leave it as it is</button>}
+      </>) : cut ? <p className="mt-2 text-base leading-relaxed text-sage">Cut. Read the sentences around the gap together once.</p>
+        : fresh && !now ? <p className="mt-2 text-base leading-relaxed text-sage">You’ve rewritten this whole part. A new review can tell you how it reads.</p>
           : <CheckPassage key={n.start} rid={rid} at={n} past={n.looked?.check} passage={now || undefined} ready={ready} onShow={locate} />}
     </li>);
 }
