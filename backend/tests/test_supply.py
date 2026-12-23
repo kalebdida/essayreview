@@ -162,6 +162,37 @@ def test_supply_reads_a_zip_and_lessons_go_live(client, admin_h, user_h, quiet, 
     assert not [c for c in client.get("/api/principles", headers=admin_h).json() if c["name"] == GOOD["name"] and c["status"] == "approved"]
 
 
+def test_a_book_stays_in_use_while_it_is_indexed_again(client, admin_h, quiet, monkeypatch):
+    """When MARGIN learned to read titles better, five books had to be indexed again on a day on which the AI's allowance was used up."""
+    from app.knowledge.retrieve import keyword_search, visible_source_ids
+    from app.llm.budget import BudgetReached
+    use(monkeypatch, FakeModel({"cards": []}))
+    text = b"# Begin small\n\n" + b"The marmoset sentence should come first. " * 60
+    sid = client.post("/api/supply", files={"file": ("again.md", text)}, headers=admin_h).json()["results"][0]["source_id"]
+    assert sid not in visible_source_ids(quiet, True)  # new, and not indexed yet
+    drain(quiet)
+    found = lambda: [i for i, _ in keyword_search(quiet, "marmoset", 5, visible_source_ids(quiet, True))]  # noqa: E731
+    before = found()
+    assert before
+    client.post(f"/api/knowledge/sources/{sid}/reprocess", headers=admin_h)
+    from app.knowledge import ingest
+    embed = ingest.embed_sync
+
+    def refuse(*a, **k):
+        raise BudgetReached("not now")
+    monkeypatch.setattr(ingest, "embed_sync", refuse)
+    with pytest.raises(BudgetReached):
+        worker.step(quiet)
+    quiet.expire_all()
+    s = quiet.get(KnowledgeSource, sid)
+    assert (s.status, s.stage) == ("pending", "Waiting for the next AI allowance") and found() == before
+    monkeypatch.setattr(ingest, "embed_sync", embed)
+    drain(quiet)
+    quiet.expire_all()
+    assert quiet.get(KnowledgeSource, sid).status == "ready" and len(found()) == len(before)
+    client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h)
+
+
 def test_auto_cards_can_be_switched_off_and_private_sources_never_go_live(client, admin_h, quiet, monkeypatch):
     use(monkeypatch, FakeModel({"cards": [GOOD]}))
     sid = client.post("/api/supply", files={"file": ("p.epub", epub(title="Private one"))}, headers=admin_h).json()["results"][0]["source_id"]

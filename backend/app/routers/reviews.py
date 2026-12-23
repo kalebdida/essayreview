@@ -10,12 +10,10 @@ from sqlalchemy.orm import Session
 from ..analysis.modes import MODES, SCORE_RUBRIC
 from ..analysis.signals import glance
 from ..analysis.text_stats import html_to_text, word_count
-from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user, signed_in
 from ..inputs import Input
-from ..llm import budget
-from ..llm.registry import active_model
+from ..llm.registry import active_model, why_paused
 from ..models import Essay, EssayVersion, Review, ReviewFeedback, Suggestion, User
 from ..services import queue
 from ..services.quota import log, usage
@@ -95,7 +93,7 @@ async def create_review(essay_id: int, body: ReviewIn, user: User = Depends(get_
     active = db.scalar(select(Review).where(Review.user_id == user.id, Review.status.in_(["queued", "running"])).limit(1))
     if active:
         raise HTTPException(409, "You already have a review in progress. Wait for it to finish or cancel it.")
-    if get_settings().hosted and (why := budget.paused()):  # said at once, instead of by a failed review in the list
+    if why := await asyncio.to_thread(why_paused):  # said at once, instead of by a failed review in the list
         raise HTTPException(503, why)
     v = EssayVersion(essay_id=e.id, content_html=e.content_html, content_text=e.content_text, word_count=word_count(e.content_text),
                      label=f"Reviewed: {MODES[body.mode]['label']}", source="pre_review")

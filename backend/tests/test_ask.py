@@ -167,7 +167,7 @@ def test_limits(client, library, monkeypatch):
     assert library.ask(h=library.owner).status_code == 200  # the limit is each person's own
     monkeypatch.setattr(get_settings(), "questions_per_day", 9)
     monkeypatch.setattr(get_settings(), "llm_provider", "hosted")
-    monkeypatch.setattr("app.services.asking.budget.paused", lambda: None)
+    monkeypatch.setattr("app.services.asking.why_paused", lambda: None)
     monkeypatch.setattr("app.routers.knowledge.budget.plenty", lambda: False)
     before = len(m.asked)
     d = library.ask()

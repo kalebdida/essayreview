@@ -1,6 +1,7 @@
 """Resolves the active provider and model. Admin-selected model is stored in app_settings."""
 from ..config import get_settings
 from .base import LLMUnavailable
+from . import hosted
 from .hosted import HostedProvider
 from .ollama import OllamaProvider
 
@@ -51,6 +52,11 @@ def hosted_catalog() -> list[dict]:
 EMBEDDING_CATALOG = [
     {"name": "nomic-embed-text", "license": "Apache-2.0", "dims": 768, "notes": "Default local embedding model (~275 MB)."},
 ]
+
+
+def why_paused() -> str | None:
+    """Why no review or answer can be written right now, in words for students. A model of our own has no such limits."""
+    return hosted.why_paused() if get_settings().hosted else None
 
 
 def inference_is_local(url: str | None = None) -> bool:

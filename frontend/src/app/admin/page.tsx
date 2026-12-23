@@ -4,18 +4,19 @@ import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Badge, Card, PageHeader, Spinner, Stat } from "@/components/ui";
 
-type Spent = { spent_usd: number; limit_usd: number; calls: number; today: { share_used: number; calls: number } | null };
+type Spent = { spent_usd: number; limit_usd: number; calls: number; last_day: { share_used: number; calls: number; back_in_hours: number | null } | null };
 
-/** What the hosted model has used, against the limit that comes first: today's free allowance, or this month's amount. */
+/** What the hosted model has used, against the limit that comes first: the allowance for 24 hours, or this month's amount. */
 function Budget({ b }: { b: Spent }) {
-  const share = b.today ? b.today.share_used : Math.min(1, b.spent_usd / Math.max(b.limit_usd, 0.01));
+  const d = b.last_day;
+  const share = d ? d.share_used : Math.min(1, b.spent_usd / Math.max(b.limit_usd, 0.01));
   return (
     <div className="mt-3">
-      <p className="flex justify-between"><span>{b.today ? `${Math.round(share * 100)}% of today's allowance` : `$${b.spent_usd.toFixed(2)} of $${b.limit_usd.toFixed(2)} this month`}</span><span className="text-ink-3">{(b.today ?? b).calls.toLocaleString()} calls</span></p>
-      <div role="meter" aria-label={b.today ? "Share of today's AI allowance used" : "Share of this month's AI budget used"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} className="mt-1.5 h-2 overflow-hidden rounded-sm bg-paper-2">
+      <p className="flex justify-between"><span>{d ? `${Math.round(share * 100)}% of the allowance for 24 hours` : `$${b.spent_usd.toFixed(2)} of $${b.limit_usd.toFixed(2)} this month`}</span><span className="text-ink-3">{(d ?? b).calls.toLocaleString()} calls</span></p>
+      <div role="meter" aria-label={d ? "Share of the AI's allowance used in the last 24 hours" : "Share of this month's AI budget used"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} className="mt-1.5 h-2 overflow-hidden rounded-sm bg-paper-2">
         <div className="h-full" style={{ width: `${share * 100}%`, background: share > 0.85 ? "#ff6fae" : "#5fe8b5" }} />
       </div>
-      <p className="mt-1.5 text-xs text-ink-3">{b.today ? "At the limit, reviews pause until 00:00 UTC." : "At the limit, reviews pause until next month."} Nothing more is sent.</p>
+      <p className="mt-1.5 text-xs text-ink-3">{d ? `The last 24 hours count. ${d.back_in_hours ? `There is room for a review again in about ${d.back_in_hours} ${d.back_in_hours === 1 ? "hour" : "hours"}.` : "At the limit, reviews pause until enough of it is a day old."}` : "At the limit, reviews pause until next month."} Nothing more is sent.</p>
     </div>
   );
 }

@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Companies MARGIN knows the settings of (MARGIN_HOSTED_SERVICE). Prices are in dollars per million tokens.
 HOSTED_SERVICES = {
-    # Free up to 10,000 "neurons" a day, which are worth $0.11 at its own prices; after that it refuses until 00:00 UTC. No bank card.
+    # Free up to 10,000 "neurons" a day, which are worth $0.11 at its own prices; after that it refuses for a while (llm/budget.py). No bank card.
     # The model thinks before it answers unless told not to, which would use up the day's allowance several times faster.
     "cloudflare": {
         "hosted_name": "Cloudflare", "hosted_url": "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1",
@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     hosted_price_out: float = 0.40
     hosted_price_embed: float = 0.02
     ai_monthly_budget_usd: float = 5.0  # hard stop: a call that could pass this isn't made
-    ai_daily_budget_usd: float = 0.0  # the same for one day (UTC); 0 = none
+    ai_daily_budget_usd: float = 0.0  # the same for any 24 hours; 0 = none
 
     # Embeddings
     embedding_provider: str = "auto"  # auto (follows llm_provider) | ollama | hosted | sentence-transformers
@@ -156,7 +156,7 @@ class Settings(BaseSettings):
 
     @property
     def free_daily_allowance(self) -> bool:
-        """The day's limit is a free allowance of the service: what isn't used by 00:00 UTC is lost."""
+        """The limit for 24 hours is a free allowance of the service: it refuses by itself and can't send a bill."""
         return "ai_daily_budget_usd" in HOSTED_SERVICES.get(self.hosted_service, {})
 
     @property

@@ -20,7 +20,7 @@ The book's spine on **Your shelf** fills with colour as it is read. Choose it to
 Kindle files (`.mobi`, `.azw3`), old Word files (`.doc`) and a few others can't be opened; the page says what to save them as. Copy-protected and password-protected files can't be read either.
 
 ## How long it takes
-These times are for a server without a graphics card. With a hosted model ([DEPLOYMENT.md](DEPLOYMENT.md)) reading doesn't have to wait for students, and it pauses when 40% of the day's or the month's amount is used. With Cloudflare's free allowance, which starts again at 00:00 UTC, reading also gets most of what nobody has used by 22:30 UTC. On a free host that sleeps, a [timer](DEPLOYMENT.md#reading-at-night) can wake the site for it.
+These times are for a server without a graphics card. With a hosted model ([DEPLOYMENT.md](DEPLOYMENT.md)) reading doesn't have to wait for students, and it pauses while half of what may be used in 24 hours, or in the month, is used. On a free host that sleeps, a [timer](DEPLOYMENT.md#reading-at-night) can wake the site for it.
 
 A book is searchable within minutes. Reading it to the end is slow on a CPU server: about a minute for every 1,300 words, so **a 300-page book takes roughly 1 to 1.5 hours**, and an accepted essay about a minute. It happens in the background, stops whenever a student is waiting for a review, and continues after a restart.
 

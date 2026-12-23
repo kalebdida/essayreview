@@ -23,7 +23,9 @@ Any host that builds a Dockerfile will do. The values below are typed into the h
 | `MARGIN_SETUP_CODE` | Any word you choose. Until the owner's account exists, only someone with this word can sign up. |
 
 ### The language model
-**Cloudflare Workers AI** (`MARGIN_HOSTED_SERVICE=cloudflare`, the default) needs a free account and [no bank card](https://workers.cloudflare.com/). It gives [10,000 "neurons" a day](https://developers.cloudflare.com/workers-ai/platform/pricing/) and then refuses until 00:00 UTC, so it can't send a bill. A full review takes about 145 of them, and about 80 once 80% of the day is used, because reviews are then written in one slower answer. That makes **roughly 50 full reviews on a day when books are being read as well, and 80 on other days**. MARGIN counts along (`MARGIN_AI_DAILY_BUDGET_USD`, 0.11 = 10,000 neurons) and stops first. Reading books may use 40% of a day, and only goes on while the site is awake. The library can be searched from the start.
+**Cloudflare Workers AI** (`MARGIN_HOSTED_SERVICE=cloudflare`, the default) needs a free account and [no bank card](https://workers.cloudflare.com/). It gives [10,000 "neurons" a day](https://developers.cloudflare.com/workers-ai/platform/pricing/) and then refuses for a while, so it can't send a bill. A full review takes about 145 of them, and about 80 once 80% of the day is used, because reviews are then written in one slower answer. That makes **roughly 45 reviews on a day when books are being read as well, and 80 on other days**. MARGIN adds up the last 24 hours (`MARGIN_AI_DAILY_BUDGET_USD`, 0.11 = 10,000 neurons). Reading books stops while half of that is used, and only goes on while the site is awake. The library can be searched from the start.
+
+**A new day doesn't start at midnight.** Cloudflare's page says that all limits start again at 00:00 UTC. On 23 December 2026 it refused from 00:17 UTC on: 11,496 neurons had been used since 13:00 the day before, but only 2,259 of them after midnight. [Others](https://github.com/cloudflare/cloudflare-docs/issues/34137) [report the same](https://github.com/cloudflare/workers-sdk/issues/16828). So MARGIN counts the last 24 hours. Near the end of the allowance, and after a refusal, it asks Cloudflare itself with one word every five minutes, which costs nothing while the answer is no, and reviews start again by themselves.
 
 Things to know: some people on the free plan [report being refused](https://community.cloudflare.com/t/workers-ai-free-rejects-at-7-675-10-000-neurons-with-error-4006/977402) before their allowance is used up. Cloudflare's guide says answers in a fixed form [can't be streamed](https://developers.cloudflare.com/workers-ai/features/json-mode/), but with this model they can, so notes appear while the review is written. If that ever stops working, MARGIN asks for the whole answer at once and they appear together at the end. Now and then a request waits 20 seconds for a free copy of the model; MARGIN then asks a second one.
 
@@ -61,13 +63,13 @@ The free plan is enough for a beta with a handful of people. MARGIN sleeps after
 ### Reading at night
 A site that sleeps doesn't read. On Supabase a timer can open it at night, but only while something is waiting to be read. In the SQL editor, once, with the address of your site (it needs the extensions `pg_cron` and `pg_net`):
 ```sql
-select cron.schedule('margin-reads-at-night', '*/10 23,0 * * *', $$
+select cron.schedule('margin-reads-at-night', '*/10 1,2 * * *', $$
   select net.http_get(url := 'https://YOUR-SITE/api/live', timeout_milliseconds := 90000)
   where exists (select 1 from margin.knowledge_sources where status = 'pending' or read_status = 'pending')
      or exists (select 1 from margin.example_essays where study_status = 'pending')
 $$);
 ```
-It runs from 23:00 to 00:50 UTC: the end of one day's free allowance and the start of the next. That is up to about two hours of the host's free time a night.
+It runs from 01:00 to 02:50 UTC. Choose two hours in which nobody writes, and the same ones every night: what was read the night before is a day old then and no longer counts. That is up to about two hours of the host's free time a night.
 
 ### A database login of MARGIN's own
 Better than handing the site Supabase's main password: a user that can only reach MARGIN's own tables. In Supabase's SQL editor, once:
@@ -98,7 +100,7 @@ MARGIN sends no email. On **Admin → Users & quotas**, press **Make a link** be
 If you are locked out yourself and nobody else is an administrator, set `MARGIN_BOOTSTRAP_ADMIN_EMAIL` to an address that has no account yet and `MARGIN_BOOTSTRAP_ADMIN_PASSWORD` to a password (on your own server: `MARGIN_ADMIN_EMAIL` and `MARGIN_ADMIN_PASSWORD` in `.env`), and let the site restart. Sign in with those two, make a link for your own account, delete the helper account on its Settings page, and remove both settings.
 
 **What the code takes care of**
-- **The stops.** `MARGIN_AI_MONTHLY_BUDGET_USD` (5 by default), and with Cloudflare also its daily allowance. The highest possible price of a call is booked in the database *before* the call is made, and corrected afterwards. When an amount is used up, nothing more is sent: students are told when reviews start again (at 00:00 UTC, or on the 1st), and everything else keeps working. Reading books pauses when 40% of either amount is used, so a big book can't use up the students' reviews. From 22:30 UTC it may go on until 85% of Cloudflare's daily allowance is used, because what is left at 00:00 UTC is lost. Admin → Overview shows what has been used. As a second lock at DeepInfra, use prepaid credit at DeepInfra with automatic top-up off, and set a [monthly limit on the key](https://docs.deepinfra.com/api-reference/billing/set-key-limit).
+- **The stops.** `MARGIN_AI_MONTHLY_BUDGET_USD` (5 by default), and `MARGIN_AI_DAILY_BUDGET_USD` for any 24 hours. The highest possible price of a call is booked in the database *before* the call is made, and corrected afterwards. When an amount is used up, nothing more is sent: students are told when reviews start again, and everything else keeps working. Cloudflare's free allowance is the exception: it can't cost anything, and MARGIN's sum is only an estimate of it, so there Cloudflare's own yes or no decides. Reading books pauses while half of either amount is used, so a big book can't use up the students' reviews. Admin → Overview shows what has been used. As a second lock at DeepInfra, use prepaid credit at DeepInfra with automatic top-up off, and set a [monthly limit on the key](https://docs.deepinfra.com/api-reference/billing/set-key-limit).
 - **The database.** On Supabase the tables are kept in a schema called `margin`, which Supabase's public web API can't read. Tables are created and updated when the site starts.
 - **The signing key.** Made once and kept in the database if `MARGIN_SECRET_KEY` isn't set.
 - **Honesty.** The landing page, the review panel and the privacy page say that drafts are sent to Cloudflare (or the company you chose) to be reviewed, and that they are stored with the hosting company.

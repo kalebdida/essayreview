@@ -13,6 +13,9 @@ ALLOWED = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-o
            ".epub": "application/epub+zip", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 IMAGES = (".png", ".jpg", ".jpeg")
 MAX_UNPACKED = 300 * 1024 * 1024  # refuse archives that expand far beyond any real book
+# Joined letters and invisible signs that only matter for printing. With them a search for "first" doesn't find it.
+PRINT_ONLY = str.maketrans({"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl", "\ufb05": "st", "\ufb06": "st",
+                            "\u00ad": None, "\u200b": None, "\u2060": None, "\ufeff": None})
 
 
 @dataclass
@@ -21,9 +24,11 @@ class Block:
     page: int | None = None
     heading: str | None = None  # set when this block IS a heading
     level: int = 0
+    edge: bool = False  # stands at the very top or bottom of its page, where running lines are
 
     def __post_init__(self):
-        self.text, self.heading = plain(self.text), plain(self.heading)
+        # "well-" with an invisible hyphen behind it at the end of a line: the visible one belongs to the word
+        self.text, self.heading = (t and re.sub("-\u00ad\\s+(?=\\w)", "-", plain(t)).translate(PRINT_ONLY) for t in (self.text, self.heading))
 
 
 @dataclass
@@ -42,6 +47,38 @@ class Extracted:
 
 def ocr_available() -> bool:
     return shutil.which("tesseract") is not None
+
+
+# A line of its own that names a part of the book, in letters of any size. For files that mark their titles in no other way.
+PART_TITLE = re.compile(r"(?:chapter|part|lesson)\s+(?:\d{1,3}|[ivxl]{1,6}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b.{0,90}|"
+                        r"(?:introduction|preface|foreword|prologue|epilogue|afterword|conclusion|dedication|acknowledge?ments?|(?:table of )?contents|"
+                        r"about the authors?|bibliography|references|glossary|index)[.:]?|appendix\b.{0,60}", re.I)
+
+
+def _pieces(lines: list[tuple[str, float]], body: float) -> list[tuple[str, int]]:
+    """One block of a page as (text, level), where level 0 is plain text. A title and the text below it are often a single block:
+    the big letters at its start are the title, and so is a plain "Chapter 3: ..." with empty lines around it."""
+    whole = " ".join(t for t, _ in lines if t)
+    if not whole:
+        return []
+    level = lambda some: 1 if max(size for _, size in some) >= body + 5 else 2  # noqa: E731
+    n = next((i for i, (t, size) in enumerate(lines) if t and size < body + 2), len(lines))
+    title = " ".join(t for t, _ in lines[:n] if t)
+    out: list[tuple[str, int]] = []
+    if len(re.findall(r"[^\W\d_]", title)) >= 3 and len(title) < 120:
+        out.append((title, level(lines[:n])))
+        lines = lines[n:]
+    elif len(whole) < 120 and max(size for _, size in lines) >= body + 2:
+        return [(whole, level(lines))]
+    text: list[str] = []
+    for i, (t, _) in enumerate(lines):
+        alone = not any(near and near[0][0] for near in (lines[i - 1:i], lines[i + 1:i + 2]))
+        if t and alone and PART_TITLE.fullmatch(t):
+            out += [(" ".join(text), 0), (t, 1)]
+            text = []
+        elif t:
+            text.append(t)
+    return [(t, lvl) for t, lvl in [*out, (" ".join(text), 0)] if t]
 
 
 def extract_pdf(data: bytes, use_ocr: bool = False, filetype: str = "pdf") -> Extracted:
@@ -71,21 +108,20 @@ def extract_pdf(data: bytes, use_ocr: bool = False, filetype: str = "pdf") -> Ex
     for i, page in enumerate(doc, start=1):
         for lvl, title in toc_by_page.get(i, []):
             ex.blocks.append(Block(text=title, page=i, heading=title, level=lvl))
-        d = page.get_text("dict")
-        page_text_len = 0
-        for b in d.get("blocks", []):
-            lines = b.get("lines", [])
-            if not lines:
+        page_text_len, found = 0, []
+        for b in page.get_text("dict").get("blocks", []):
+            lines = [("".join(sp["text"] for sp in ln.get("spans", [])).strip(), max((sp["size"] for sp in ln.get("spans", []) if sp["text"].strip()), default=0))
+                     for ln in b.get("lines", [])]
+            if not any(t for t, _ in lines):
                 continue
-            txt = " ".join("".join(sp["text"] for sp in ln.get("spans", [])) for ln in lines).strip()
-            if not txt:
-                continue
-            page_text_len += len(txt)
-            maxsize = max((sp["size"] for ln in lines for sp in ln.get("spans", [])), default=body)
-            if not toc and maxsize >= body + 2 and len(txt) < 120:
-                ex.blocks.append(Block(text=txt, page=i, heading=txt, level=1 if maxsize >= body + 5 else 2))
-            else:
-                ex.blocks.append(Block(text=txt, page=i))
+            top, bottom = (y / page.rect.height for y in (b["bbox"][1], b["bbox"][3]))
+            pieces = [(" ".join(t for t, _ in lines if t), 0)] if toc else _pieces(lines, body)
+            found += [Block(text=t, page=i, heading=t if lvl else None, level=lvl, edge=bottom <= 0.085 or top >= 0.9) for t, lvl in pieces]
+            page_text_len += sum(len(t) for t, _ in pieces)
+        parts = [b for b in found if b.heading and PART_TITLE.fullmatch(b.heading)]
+        for b in parts[1:] if len(parts) > 3 else ():  # the table of contents: a list of the titles, not the chapters themselves
+            b.heading, b.level = None, 0
+        ex.blocks += found
         if page_text_len < 20:
             empty_pages.append(i)
     if empty_pages:
@@ -259,19 +295,57 @@ def _extract(data: bytes, ext: str, use_ocr: bool) -> Extracted:
     return extract_markdown(text) if re.search(r"^#{1,6} ", text, re.M) else Extracted(blocks=[Block(text=p.strip()) for p in re.split(r"\n\s*\n", text) if p.strip()])
 
 
+NUMBERED = re.compile(r"\b(?:essay|sample|example|chapter|part|lesson|prompt|question|section|unit|step|exercise|draft|student|applicant|no|number)\W*$", re.I)
+
+
+def _running(ex: Extracted) -> set[int]:
+    """Positions of the lines that stand at the edge of page after page: the book's name, the chapter's, a copyright line. Their letters can be
+    bigger than the text's, and the page number in them changes, so that number is recognised by its fixed distance from the page's place in the file."""
+    seen: dict[tuple, dict[int, int]] = {}  # (line without its page number, distance) -> {page: position}
+    for i, b in enumerate(ex.blocks):
+        if not b.edge or not b.page or len(b.text) > 120:
+            continue
+        t = re.sub(r"\s+", " ", b.text).strip()
+        seen.setdefault((t, None), {})[b.page] = i
+        for m, rest in ((re.match(r"(\d{1,4}) (.+)", t), 2), (re.match(r"(.+?) ?(?<!\d)(\d{1,4})$", t), 1)):
+            if m and not (rest == 1 and NUMBERED.search(m[1])):  # "Essay 12" at the top of every page is a title
+                seen.setdefault((m[rest], int(m[3 - rest]) - b.page), {})[b.page] = i
+    pages = ex.page_count or 0
+    return {i for (_, away), at in seen.items() if len(at) >= max(3, 0 if away is not None else pages * 0.3) for i in at.values()}
+
+
+CUT = re.compile(r"([^\W\d_]+)-\s+(?=([^\W\d_]+)(-?))")
+
+
+def _mender(ex: Extracted):
+    """Puts words together that were cut at the end of a line. Some books divide words there ("impor- tant"); in others every such hyphen
+    is real ("first- time"). The words a book uses elsewhere tell which kind it is."""
+    text = "\n".join(b.text for b in ex.blocks).lower()
+    known = set(re.findall(r"(?<![\w-])[^\W\d_]+(?:-[^\W\d_]+)*(?![\w-])", text))
+    cuts = CUT.findall(text)
+    divides = 4 * sum(a + b in known for a, b, _ in cuts) > len(cuts)
+
+    def mend(m: re.Match) -> str:
+        a, b = m[1].lower(), m[2].lower()
+        if b in ("and", "or", "to") and not m[3]:  # "short- and long-term"
+            return m[0]
+        return m[1] if a + b in known or (divides and f"{a}-{b}" not in known and a not in ("self", "well")) else m[1] + "-"
+    return lambda t: re.sub(r"(?<=\d)-\s+(?=\w)|(?<=\w)-\s+(?=\d)", "-", CUT.sub(mend, t))
+
+
 def clean_blocks(ex: Extracted) -> Extracted:
     """Remove repeated running headers/footers and bare page numbers; fix hyphenation. Never drops real content silently."""
     from collections import Counter
     counts = Counter(b.text for b in ex.blocks if not b.heading and len(b.text) < 80)
     pages = ex.page_count or 0
     repeated = {t for t, c in counts.items() if pages >= 4 and c >= max(3, pages * 0.5)}
+    running, mend = _running(ex), _mender(ex) if ex.page_count else str
     kept, removed = [], 0
-    for b in ex.blocks:
-        if b.text in repeated or re.fullmatch(r"(page\s*)?\d{1,4}(\s*of\s*\d+)?", b.text.strip(), re.I):
+    for i, b in enumerate(ex.blocks):
+        if i in running or b.text in repeated or re.fullmatch(r"(page\s*)?\d{1,4}(\s*of\s*\d+)?", b.text.strip(), re.I):
             removed += 1
             continue
-        b.text = re.sub(r"(\w)-\s+(\w)", r"\1\2", b.text) if ex.page_count else b.text
-        b.text = re.sub(r"\s+", " ", b.text).strip()
+        b.text = re.sub(r"\s+", " ", mend(b.text)).strip()
         kept.append(b)
     if removed:
         ex.warnings.append(f"Removed {removed} repeated header/footer or page-number fragments.")

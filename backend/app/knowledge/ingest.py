@@ -4,6 +4,8 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
+
 from ..config import get_settings
 from ..llm.base import LLMUnavailable
 from ..llm.budget import BudgetReached
@@ -56,23 +58,23 @@ def process_source(db, src: KnowledgeSource) -> None:
         chunks = chunk_blocks(ex.blocks)
         if not chunks:
             raise ValueError("Text was extracted but produced no indexable chunks (headings only?).")
-        # replace prior chunks (reprocess)
+        # First everything new, then the exchange: a book that is indexed again stays in use, however long the embedding model lets it wait.
+        total, B = len(chunks), 32
+        _set(db, src, progress=50, stage=f"Indexing {total} passages")
+        vectors = []
+        for i in range(0, total, B):
+            vectors += [np.asarray(v, dtype=np.float32) for v in embed_sync([(c.section + "\n" if c.section else "") + c.text for c in chunks[i:i + B]])]
+            _set(db, src, progress=50 + int(40 * min(total, i + B) / total))
         store = get_store()
         store.delete_source(src.id)
         db.query(KnowledgeChunk).filter(KnowledgeChunk.source_id == src.id).delete()
-        db.commit()
         rows = [KnowledgeChunk(source_id=src.id, idx=i, text=c.text, section=c.section, page_start=c.page_start, page_end=c.page_end,
                                token_estimate=c.tokens) for i, c in enumerate(chunks)]
         db.add_all(rows)
+        src.chunk_count = total
         db.commit()
-        _set(db, src, progress=50, stage=f"Indexing {len(rows)} passages", chunk_count=len(rows))
-        total = len(rows)
-        B = 32
         for i in range(0, total, B):
-            batch = rows[i:i + B]
-            vecs = embed_sync([(r.section + "\n" if r.section else "") + r.text for r in batch])
-            store.upsert([str(r.id) for r in batch], vecs, [{"source_id": src.id, "chunk_idx": r.idx} for r in batch])
-            _set(db, src, progress=50 + int(45 * min(total, i + B) / max(1, total)))
+            store.upsert([str(r.id) for r in rows[i:i + B]], [v.tolist() for v in vectors[i:i + B]], [{"source_id": src.id, "chunk_idx": r.idx} for r in rows[i:i + B]])
         warn = list(ex.warnings)
         status = "partial" if any("no extractable text" in w or "failed" in w for w in warn) else "ready"
         _set(db, src, status=status, progress=100, stage="Indexed" + (" (incomplete extraction; see warnings)" if status == "partial" else ""),

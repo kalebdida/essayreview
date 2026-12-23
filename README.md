@@ -58,7 +58,7 @@ Open http://localhost:3000. **The first account you register becomes the adminis
 ## Testing
 ```bash
 cd backend && . .venv/bin/activate
-python -m pytest -m "not slow"        # about 380 fast tests (SQLite; set MARGIN_TEST_DATABASE_URL for PostgreSQL)
+python -m pytest -m "not slow"        # about 390 fast tests (SQLite; set MARGIN_TEST_DATABASE_URL for PostgreSQL)
 python -m pytest -m slow              # real local-model review incl. prompt-injection (needs qwen3:1.7b)
 python -m eval.run_eval --model gemma4:e4b-it-qat   # review-quality eval, 8 fictional essays (~20 min on CPU); see docs/evals
 cd ../frontend && npx playwright test --trace off   # E2E against a running ./start.sh, with an accessibility check of every page

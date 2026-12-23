@@ -72,7 +72,8 @@ def _copy_for(system: str) -> dict:
     return {"x-session-affinity": "margin-" + hashlib.sha256(system.encode()).hexdigest()[:12]}
 
 
-_allowance_used_on = ""  # the day (UTC) on which the service last said its own allowance is used up
+ASK_AGAIN = 300  # seconds
+_said: tuple[float, bool] = (-ASK_AGAIN, False)  # when the service last answered (or was last asked), and whether it said that its free allowance is used up
 
 
 class _NotLikeThis(LLMUnavailable):
@@ -85,11 +86,11 @@ def _tokens(chars: int) -> int:
 
 def _refusal(status: int, body: str) -> LLMUnavailable | None:
     """What went wrong, in words a student can read; None if trying again may help. The company's own text goes to nobody: it can quote the request."""
-    global _allowance_used_on
+    global _said
     codes = set(re.findall(r'"(?:internal)?_?code"\s*:\s*"?(\d+)', body, re.I))
     if status == 429 and (codes & {"3036", "4006"} or "free allocation" in body.lower()):  # Cloudflare's daily allowance
-        _allowance_used_on = budget.day()
-        return budget.BudgetReached(budget.paused_message(today=True))
+        _said = (time.monotonic(), True)
+        return budget.BudgetReached(budget.day_message((budget.status()["last_day"] or {}).get("back_in_hours")))
     if "5035" in codes:
         return LLMUnavailable("The AI service no longer offers this model on its free plan. The administrator needs to choose another one.")
     if status in (401, 403):
@@ -163,7 +164,7 @@ class HostedProvider:
         except Exception as e:  # noqa: BLE001
             log.warning("%s can't be reached (%s)", s.hosted_name, type(e).__name__)
             return out | {"error": f"{s.hosted_name} can't be reached right now. Please try again in a minute."}
-        if why := budget.paused() or (_allowance_used_on == budget.day() and budget.paused_message(today=True)):
+        if why := await asyncio.to_thread(why_paused):
             return out | {"models": models, "error": why}
         return out | {"ok": True, "models": models}
 
@@ -260,7 +261,7 @@ class HostedProvider:
         return LLMResult(text=text, model=model, prompt_tokens=i, output_tokens=o, duration_ms=int((done - a.race.began) * 1000), raw=raw)
 
     async def _ask(self, body: dict, a: "_Answer", copy: dict) -> None:
-        global _allowance_used_on
+        global _said
         headers = self.headers | copy
         for wait in (*RETRY_WAITS, None):
             try:
@@ -274,7 +275,7 @@ class HostedProvider:
                                 raise refused
                             a.turned_away += 1
                             raise httpx.TransportError(f"status {r.status_code}")
-                        _allowance_used_on = ""
+                        _said = (time.monotonic(), False)
                         if not body.get("stream") or "json" in r.headers.get("content-type", ""):  # one whole answer, asked for or not
                             await a.take_whole(json.loads(await r.aread()))
                         else:
@@ -405,18 +406,19 @@ def _batches(texts: list[str]):
         yield batch
 
 
-def embed_hosted(texts: list[str], model: str | None = None) -> list[list[float]]:
+def embed_hosted(texts: list[str], model: str | None = None, patient: bool = True) -> list[list[float]]:
     """Meaning vectors for library search. Small and cheap (about a cent for twenty books), but still counted."""
+    global _said
     s = get_settings()
     if s.hosted_problem:
         raise LLMUnavailable(s.hosted_problem)
     out: list[list[float]] = []
-    with httpx.Client(timeout=60, headers={"Authorization": f"Bearer {s.hosted_api_key}"}, verify=_certificates()) as c:
+    with httpx.Client(timeout=60 if patient else 8, headers={"Authorization": f"Bearer {s.hosted_api_key}"}, verify=_certificates()) as c:
         for batch in _batches(texts):
             held = sum(_tokens(len(t)) for t in batch) * s.hosted_price_embed / 1e6
             booked, i, cost = budget.reserve(held), 0, 0.0
             try:
-                for wait in (*RETRY_WAITS, None):
+                for wait in (*RETRY_WAITS, None) if patient else (None,):
                     try:
                         r = c.post(f"{s.hosted_base}/embeddings", json={"model": model or s.hosted_embedding_model, "input": batch})
                         if r.status_code >= 400:
@@ -424,6 +426,7 @@ def embed_hosted(texts: list[str], model: str | None = None) -> list[list[float]
                             if refused:
                                 raise refused
                             raise httpx.TransportError(f"status {r.status_code}")
+                        _said = (time.monotonic(), False)
                         break
                     except httpx.TransportError as e:
                         if wait is None:
@@ -442,3 +445,17 @@ def embed_hosted(texts: list[str], model: str | None = None) -> list[list[float]
             finally:
                 budget.settle(booked, held, cost, i)
     return out
+
+
+def why_paused() -> str | None:
+    """Why the AI can't write anything now, if it can't. MARGIN's own sum is only an estimate of a free allowance, so near its end, and after
+    a refusal, the service itself is asked with one word: at most every few minutes, and a refused request uses nothing."""
+    global _said
+    now = budget.status()
+    if (why := budget.paused(now)) or not get_settings().free_daily_allowance or not (_said[1] or now["last_day"]["used_up"]):
+        return why
+    if time.monotonic() - _said[0] >= ASK_AGAIN:
+        _said = (time.monotonic(), _said[1])  # whoever comes at the same moment doesn't ask again
+        with suppress(LLMUnavailable):  # other trouble, such as a lost connection, is told by the review itself
+            embed_hosted(["ready"], patient=False)
+    return budget.day_message(now["last_day"]["back_in_hours"]) if _said[1] else None

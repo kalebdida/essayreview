@@ -7,7 +7,7 @@ import math
 import re
 from collections import Counter
 
-from sqlalchemy import func, select, text
+from sqlalchemy import and_, func, or_, select, text
 
 from ..config import get_settings
 from ..models import KnowledgeChunk, KnowledgeSource, PrincipleCard
@@ -65,8 +65,14 @@ def keyword_search(db, query: str, k: int, sids: list[int]) -> list[tuple[int, f
     return bm25(query, [(r.id, f"{r.section} {r.text}") for r in rows], k)
 
 
+def usable():
+    """Sources whose passages can be looked up. One that is being indexed again keeps its old passages until the new ones are complete."""
+    again = and_(KnowledgeSource.status.in_(["pending", "processing"]), KnowledgeSource.processed_at.is_not(None), KnowledgeSource.embedding_model == get_settings().embedder[1])
+    return or_(KnowledgeSource.status.in_(["ready", "partial"]), again)
+
+
 def visible_source_ids(db, include_private: bool) -> list[int]:
-    q = select(KnowledgeSource.id).where(KnowledgeSource.status.in_(["ready", "partial"]))
+    q = select(KnowledgeSource.id).where(usable())
     if not include_private:
         q = q.where(KnowledgeSource.visibility == "shared")
     return list(db.scalars(q))
@@ -149,7 +155,7 @@ def passages_for(db, topics: list[str], k: int, per_source: int = 4) -> list[dic
     topics = [t for t in dict.fromkeys(topics) if t]
     library = tuple(tuple(r) for r in db.execute(  # changes with every passage that is added, removed or hidden
         select(KnowledgeSource.id, func.max(KnowledgeChunk.id), func.count(KnowledgeChunk.id)).join(KnowledgeChunk, KnowledgeChunk.source_id == KnowledgeSource.id)
-        .where(KnowledgeSource.status.in_(["ready", "partial"]), KnowledgeSource.visibility == "shared").group_by(KnowledgeSource.id).order_by(KnowledgeSource.id)))
+        .where(usable(), KnowledgeSource.visibility == "shared").group_by(KnowledgeSource.id).order_by(KnowledgeSource.id)))
     if not library:
         return []
     found = {t: _rankings.get((library, t, k)) for t in topics}

@@ -1,5 +1,6 @@
 """Section-aware overlapping chunking. Chunks never cross a top-level section boundary."""
 import re
+from collections import Counter
 from dataclasses import dataclass
 
 from .extract import Block
@@ -7,6 +8,10 @@ from .extract import Block
 # Sections with nothing to teach a student writer: no lessons are read from them and reviews don't look them up.
 SKIP_SECTION = re.compile(r"\b(copyright|contents|index|bibliography|references|acknowledge?ments?|about the authors?|also by|dedication|praise for|endnotes|"
                           r"permissions|colophon|glossary|gutenberg|terms of use|spellings?|misspell\w*|misused|punctuation|capitali[sz]ation|typography)\b", re.I)
+
+# Of those, the parts that are short in every book. A longer one isn't what its title says: the file doesn't mark where the next chapter starts.
+SHORT_PART = re.compile(r"\b(copyright|contents|dedication|acknowledge?ments?|about the authors?|also by|praise for|permissions|colophon)\b", re.I)
+SHORT_PART_MAX = 10  # passages of about 220 words
 
 
 def skippable(section: str) -> bool:
@@ -74,4 +79,14 @@ def chunk_blocks(blocks: list[Block], target_words: int = 220, overlap_words: in
         if sum(len(t.split()) for t, _ in buf) >= target_words:
             emit()
     emit(final=True)
-    return [c for c in chunks if c.text.strip()]
+    return _without_wrong_titles([c for c in chunks if c.text.strip()])
+
+
+def _without_wrong_titles(chunks: list[Chunk]) -> list[Chunk]:
+    """Otherwise one title that isn't one, such as a copyright line at the foot of every page, hides a whole book from reviews and lessons."""
+    same = lambda c: re.sub(r"\d+", "", c.section)  # noqa: E731  without page numbers
+    long = {s for s, n in Counter(same(c) for c in chunks).items() if n > SHORT_PART_MAX and skippable(s) and SHORT_PART.search(s)}
+    for c in chunks:
+        if same(c) in long:
+            c.section = " › ".join(p for p in c.section.split(" › ") if not SHORT_PART.search(p))
+    return chunks

@@ -6,9 +6,8 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from ..analysis.engine import ReviewError
-from ..config import get_settings
-from ..llm import budget
 from ..llm.base import LLMUnavailable
+from ..llm.registry import why_paused
 from ..models import UsageEvent, User
 
 _asking: set[int] = set()  # people whose answer is being written
@@ -19,7 +18,7 @@ def may_ask(db, user: User, kind: str, most: int, full: str) -> None:
                                                               UsageEvent.created_at >= datetime.now(timezone.utc) - timedelta(days=1)))
     if asked >= most:
         raise HTTPException(429, full)
-    if get_settings().hosted and (why := budget.paused()):
+    if why := why_paused():
         raise HTTPException(503, why)
     if user.id in _asking:
         raise HTTPException(409, "MARGIN is still answering your last question. Please wait a moment.")

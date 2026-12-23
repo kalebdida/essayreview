@@ -20,7 +20,7 @@ Search combines two rankings by reciprocal rank: vector similarity and keywords 
 4. **Checked in code** (`sound`). A point is thrown away if nine words in a row stand in a passage, if it names somebody from the passages who isn't their author, if it has a figure that isn't in the passages or any percentage, or if most of its words come from nowhere. Its places must be among the passages given. If nothing is left the model is asked once more; if that fails too, the student is told so and sees where to look.
 5. **What the student gets**: the points, and for each the book, chapter and page. The text of a passage goes only to the owner, and to everyone if the source's rights allow it.
 
-Nothing is stored except that somebody asked (`usage_events`, for the limit of `MARGIN_QUESTIONS_PER_DAY`). Questions stop earlier than reviews when the day's AI allowance runs low (`budget.plenty`).
+Nothing is stored except that somebody asked (`usage_events`, for the limit of `MARGIN_QUESTIONS_PER_DAY`). Questions stop earlier than reviews when the AI's allowance for 24 hours runs low (`budget.plenty`).
 
 ## Review pipeline
 1. **Snapshot**: the current draft is saved as an `EssayVersion` (`pre_review`), and the review always refers to it.
@@ -59,7 +59,7 @@ More than 95% of a warm review is the model writing ([PERFORMANCE.md](PERFORMANC
 - **They can't see each other**, so code makes one report of them (`engine.py`). Two notes on one sentence become one. A shorter version that loses words another part praised is dropped. What one part calls a fault isn't praised by another. Only the revision plan gives advice; its first step is added to the summary at the end.
 - **A part that fails** is asked for once more. Without `changes` or `judge` there is no review; without one of the others the report says what is missing.
 - **A part that stays silent.** Now and then a copy of the hosted model takes 20 seconds for its first word. After 2.5 seconds a second copy is asked, after 5 a third. The one that begins first writes the part; the others are stopped.
-- **When the day's allowance is nearly used up** (over 80%), reviews go back to one answer, which costs less.
+- **When over 80% of the allowance for 24 hours is used**, reviews go back to one answer, which costs less.
 
 Unfinished notes live only in the memory of the server until the review ends. The page asks `GET /api/reviews/{id}/live`, which answers the moment there is something new and never touches the database. What was worked out about a draft for the checks is forgotten when its review is over.
 

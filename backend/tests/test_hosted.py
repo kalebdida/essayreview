@@ -89,7 +89,7 @@ def _use(monkeypatch, service: str, base: str = "", **more):
         monkeypatch.setattr(s, k, v)
     monkeypatch.setattr(registry, "_provider", None)
     monkeypatch.setattr("app.llm.hosted.RETRY_WAITS", (0.01, 0.01))
-    monkeypatch.setattr(hosted_mod, "_allowance_used_on", "")
+    monkeypatch.setattr(hosted_mod, "_said", (-hosted_mod.ASK_AGAIN, False))
     monkeypatch.setattr(hosted_mod, "READ_EVERY", 0.01)
     Service.seen, Service.script, Service.cut, Service.refuses = [], [], False, staticmethod(lambda body: False)
     with engine.begin() as c:
@@ -104,7 +104,7 @@ def _set_clock(monkeypatch, day: int, time: str):
 @pytest.fixture
 def cloudflare(monkeypatch):
     s, srv = _use(monkeypatch, "cloudflare", "/accounts/{account}/ai/v1", cloudflare_account_id="0123456789abcdef" * 2)
-    _set_clock(monkeypatch, 1, "12:00")  # the last part of the day has a rule of its own
+    _set_clock(monkeypatch, 1, "12:00")
     yield s
     srv.shutdown()
 
@@ -140,14 +140,15 @@ def test_an_answer_is_streamed_and_its_cost_is_booked(hosted):
 
 def test_the_limit_stops_calls_before_they_are_made(hosted, monkeypatch):
     monkeypatch.setattr(hosted, "ai_monthly_budget_usd", 0.00001)
-    with pytest.raises(budget.BudgetReached, match="Reviews are paused"):
+    with pytest.raises(budget.BudgetReached, match="Reviews and answers are paused: this month"):
         ask()
     assert Service.seen == []
 
 
-def test_calls_at_the_same_time_cannot_pass_the_limit_together(hosted, monkeypatch):
+@pytest.mark.parametrize("limit", ["ai_monthly_budget_usd", "ai_daily_budget_usd"])
+def test_calls_at_the_same_time_cannot_pass_the_limit_together(hosted, monkeypatch, limit):
     one = 0.001
-    monkeypatch.setattr(hosted, "ai_monthly_budget_usd", 10 * one)
+    monkeypatch.setattr(hosted, limit, 10 * one)
     ok, no = [], []
 
     def go():
@@ -162,7 +163,7 @@ def test_calls_at_the_same_time_cannot_pass_the_limit_together(hosted, monkeypat
 
 
 def test_reading_books_leaves_most_of_the_month_to_students(hosted):
-    budget.settle(budget.reserve(2.1), 2.1, 2.1)
+    budget.settle(budget.reserve(2.6), 2.6, 2.6)  # of 5 dollars
     with budget.background(), pytest.raises(budget.BudgetReached):
         budget.reserve(0.001)
     budget.reserve(0.001)
@@ -217,7 +218,7 @@ def as_cloudflare_really_answers(cloudflare, monkeypatch):
 
 def _booked() -> tuple:
     with engine.connect() as c:
-        return tuple(c.execute(text("SELECT usd, input_tokens, output_tokens, reserved FROM ai_spend WHERE period = :p"), {"p": budget.day()}).first())
+        return tuple(c.execute(text("SELECT usd, input_tokens, output_tokens, reserved FROM ai_spend WHERE period = :p"), {"p": budget.hour()}).first())
 
 
 def test_cloudflares_own_count_is_booked(as_cloudflare_really_answers):
@@ -310,10 +311,15 @@ def test_a_report_is_written_in_parts_only_while_there_is_plenty_left(cloudflare
     """That is faster but uses more, so the last part of a day or month goes to more students instead."""
     p = HostedProvider()
     assert p.in_parts()
-    for spent, expected in ((0.7, True), (0.85, False)):
-        monkeypatch.setattr(budget, "_row", lambda c, period: (spent * (0.11 if len(period) > 7 else 0), 0, 1, 1, 1))
-        assert p.in_parts() is expected
-    monkeypatch.setattr(budget, "_row", lambda c, period: (0.0 if len(period) > 7 else 0.85 * cloudflare.ai_monthly_budget_usd, 0, 1, 1, 1))
+    budget.reserve(0.7 * 0.11)
+    assert p.in_parts()
+    budget.reserve(0.15 * 0.11)
+    assert not p.in_parts()
+    _set_clock(monkeypatch, 3, "12:00")
+    assert p.in_parts()
+    budget.reserve(0.8 * cloudflare.ai_monthly_budget_usd)
+    _set_clock(monkeypatch, 5, "12:00")
+    budget.release_stale()
     assert not p.in_parts()
 
 
@@ -372,8 +378,8 @@ def test_a_service_that_refuses_one_way_of_asking_is_asked_another_way(cloudflar
     assert budget.status()["calls"] == 2 and budget.status()["input_tokens"] == 2000
 
 
-def test_what_nobody_used_of_the_day_goes_to_reading(cloudflare, monkeypatch):
-    """A free allowance starts again at 00:00 UTC, and what is left of the old one is lost."""
+def test_reading_leaves_half_of_every_24_hours_to_students(cloudflare, monkeypatch):
+    """The night's reading once used up the next day's reviews: the service counts the last 24 hours and doesn't start again at midnight."""
     def reading_may(usd: float = 0.001) -> bool:
         try:
             with budget.background():
@@ -381,35 +387,67 @@ def test_what_nobody_used_of_the_day_goes_to_reading(cloudflare, monkeypatch):
             return True
         except budget.BudgetReached:
             return False
-    budget.settle(budget.reserve(0.05), 0.05, 0.05)  # 45% of the day
-    _set_clock(monkeypatch, 1, "22:29")
-    assert not reading_may()
-    _set_clock(monkeypatch, 1, "22:30")
-    assert reading_may(0.04) and not reading_may(0.004)  # up to 85%: whoever writes late still gets a review
-    budget.reserve(0.01)
-    _set_clock(monkeypatch, 2, "00:00")
-    assert reading_may(0.04) and not reading_may(0.005)  # a new day, and most of it is for students again
-    # At a service that costs money nothing is lost, so a daily limit of the owner's own keeps the usual share.
-    monkeypatch.setattr(cloudflare, "hosted_service", "deepinfra")
-    _set_clock(monkeypatch, 2, "23:00")
-    assert not reading_may(0.005)
+    budget.settle(budget.reserve(0.02), 0.02, 0.02)  # students, at noon
+    _set_clock(monkeypatch, 1, "23:30")
+    assert reading_may(0.03) and not reading_may(0.006)  # 45% of the allowance is used, by whoever it was
+    _set_clock(monkeypatch, 2, "00:10")
+    assert not reading_may(0.006)  # a new day, and nothing has changed
+    _set_clock(monkeypatch, 2, "12:59")
+    assert not reading_may(0.006)
+    _set_clock(monkeypatch, 2, "13:00")  # what students used is a day old now
+    assert reading_may(0.02) and not reading_may(0.006)
+    _set_clock(monkeypatch, 3, "00:00")
+    assert reading_may(0.03)
+    assert budget.status()["last_day"] == {"share_used": pytest.approx(0.05 / 0.11, abs=1e-3), "calls": 2, "used_up": False, "back_in_hours": None}
 
 
-def test_the_day_has_its_own_limit(cloudflare, monkeypatch):
-    ask()
-    today = budget.status()["today"]
-    assert today["share_used"] == pytest.approx((1000 * .10 + 100 * .30) / 1e6 / 0.11, abs=1e-3) and not today["used_up"]
-    budget.settle(budget.reserve(0.04), 0.04, 0.044)
-    with budget.background(), pytest.raises(budget.BudgetReached, match="today's allowance"):  # reading books may use 40% of the day
-        budget.reserve(0.001)
-    budget.settle(budget.reserve(0.06), 0.06, 0.0659)
-    n = len(Service.seen)
-    with pytest.raises(budget.BudgetReached, match="today's allowance.*in about 12 hours"):
+def test_near_the_end_of_a_free_allowance_the_service_itself_is_asked(cloudflare, monkeypatch):
+    """MARGIN's sum is only an estimate of the service's own counter, so it doesn't send a student away by itself."""
+    asked = lambda: [b["input"] for path, _, b in Service.seen if path.endswith("/embeddings")]  # noqa: E731
+    assert registry.why_paused() is None and not Service.seen  # nothing to ask about
+    budget.settle(budget.reserve(0.1), 0.1, 0.1085)
+    assert budget.status()["last_day"]["used_up"] and budget.status()["last_day"]["back_in_hours"] == 24
+    assert registry.why_paused() is None and asked() == [["ready"]]
+    ask()  # and a review is written, although the sum is over the limit
+    no = (429, {"errors": [{"code": 4006}]})
+    Service.script = [no]
+    with pytest.raises(budget.BudgetReached):
         ask()
-    assert len(Service.seen) == n  # nothing was sent
+    n = len(Service.seen)
+    assert "in about 24 hours, by themselves" in registry.why_paused() and "in about 24 hours" in asyncio.run(HostedProvider().health())["error"]
+    assert not [1 for path, _, _ in Service.seen[n:] if "embeddings" in path]  # it has just said no
+    later = lambda: monkeypatch.setattr(hosted_mod, "_said", (time.monotonic() - hosted_mod.ASK_AGAIN, True))  # noqa: E731
+    later()
+    Service.script = [no]
+    assert "are paused" in registry.why_paused() and Service.script == []  # asked again, and still no
+    _set_clock(monkeypatch, 2, "09:00")
+    assert "in about 4 hours" in registry.why_paused()
+    later()
+    assert registry.why_paused() is None and registry.why_paused() is None and len(asked()) == 3  # yes, and that is remembered too
+
+
+def test_a_refusal_that_the_own_count_does_not_explain(cloudflare):
+    """Something else used the same account: there is no hour to name."""
+    Service.script = [(429, {"errors": [{"code": 4006}]})]
+    with pytest.raises(budget.BudgetReached, match="asks for more every few minutes"):
+        ask()
+
+
+def test_an_own_limit_for_a_day_is_a_hard_one(hosted, monkeypatch):
+    """At a service that costs money the sum decides, and nothing is sent."""
+    monkeypatch.setattr(hosted, "ai_daily_budget_usd", 0.11)
+    _set_clock(monkeypatch, 1, "12:00")
+    ask()
+    assert budget.status()["last_day"]["share_used"] == pytest.approx((1000 * .10 + 100 * .40) / 1e6 / 0.11, abs=1e-3)
+    budget.settle(budget.reserve(0.1), 0.1, 0.1099)
+    n = len(Service.seen)
+    with pytest.raises(budget.BudgetReached, match="24 hours is used up.*in about 24 hours"):
+        ask()
+    assert "are paused" in registry.why_paused() and len(Service.seen) == n
     with engine.begin() as c:  # and the refused call isn't left on the month's bill
         assert c.execute(text("SELECT max(reserved) FROM ai_spend")).scalar() == pytest.approx(0, abs=1e-12)
-    monkeypatch.setattr(budget, "day", lambda: "2031-01-02")
+    _set_clock(monkeypatch, 2, "13:00")
+    assert registry.why_paused() is None
     budget.reserve(0.05)
 
 
@@ -418,8 +456,9 @@ def test_when_the_day_is_used_up_nothing_is_started(client, cloudflare, user_h):
     e = client.post("/api/essays", json={"title": "Late", "content_html": f"<p>{'My grandmother measures rice by hand. ' * 6}</p>"}, headers=user_h).json()["id"]
     budget.settle(budget.reserve(0.1), 0.1, 0.1075)  # less is left than a review needs
     versions = len(client.get(f"/api/essays/{e}/versions", headers=user_h).json())
+    Service.script = [(429, {"errors": [{"code": 4006}]})]
     r = client.post(f"/api/essays/{e}/reviews", json={"mode": "grammar"}, headers=user_h)
-    assert r.status_code == 503 and "today's allowance" in r.json()["detail"] and "in about 12 hours" in r.json()["detail"]
+    assert r.status_code == 503 and "Reviews and answers are paused" in r.json()["detail"] and "in about 24 hours" in r.json()["detail"]
     assert client.get(f"/api/essays/{e}/reviews", headers=user_h).json() == [] and len(client.get(f"/api/essays/{e}/versions", headers=user_h).json()) == versions
     assert not client.get("/api/me/dashboard", headers=user_h).json()["ai"]["ok"]
 
@@ -428,11 +467,11 @@ def test_when_the_day_is_used_up_nothing_is_started(client, cloudflare, user_h):
                                   {"message": "4006: you have used up your daily free allocation of 10,000 neurons"}])
 def test_the_companys_own_daily_allowance_is_explained(cloudflare, says):
     Service.script = [(429, says)]
-    with pytest.raises(budget.BudgetReached, match="paused: today's allowance") as e:
+    with pytest.raises(budget.BudgetReached, match="are paused: what the AI may do in 24 hours") as e:
         ask()
     assert "secret" not in str(e.value) and len(Service.seen) == 1
     p = HostedProvider()
-    assert "today's allowance" in asyncio.run(p.health())["error"]
+    assert "in 24 hours is used up" in asyncio.run(p.health())["error"]
     ask()  # it answers again: the notice goes
     assert asyncio.run(p.health())["ok"]
 
@@ -447,7 +486,7 @@ def test_one_lost_connection_is_not_an_outage(cloudflare):
 
 def test_a_wrong_key_or_account_is_noticed_before_a_review(client, cloudflare, admin_h, monkeypatch):
     m = client.get("/api/admin/models", headers=admin_h).json()
-    assert m["health"]["ok"] and m["catalog"][0]["installed"] and m["health"]["budget"]["today"]["share_used"] == 0
+    assert m["health"]["ok"] and m["catalog"][0]["installed"] and m["health"]["budget"]["last_day"]["share_used"] == 0
     assert client.get("/api/live").json()["ai"] == {"hosted": True, "by": "Cloudflare"}
     Service.script = [403]
     assert "refused MARGIN's key or the account ID" in asyncio.run(HostedProvider().health())["error"]
