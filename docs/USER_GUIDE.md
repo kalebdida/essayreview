@@ -3,7 +3,12 @@
 **See first what comes back.** Two whole reviews are open to everyone at `/example`, without an account. MARGIN wrote them about essays invented for testing, and they are shown word for word. You can open every note, walk through them and try a fix.
 
 ## Getting started
-1. **Register** at `/register`. Onboarding asks about you, the feedback tone and editing intensity you want, and whether to build an optional private *writing profile*.
+**The owner** opens the site first, with the setup word if one is set, and makes the first account. The desk then shows one link for everybody else, and **Invite testers** (in the menu) keeps it: the link, what testers will do, who has joined, and a switch that closes the door again.
+
+**Testers** open that link (`/join`) on any phone or computer. It says what happens, step by step: create an account, paste an essay, read the notes. There is no code to type and no email to confirm.
+
+1. **Create an account.** Three short questions follow: about you, how MARGIN should talk to you, and an optional private *writing profile*.
+   - **Your choices are used in every review**: the tone (*Gentle*, *Balanced*, *Direct*), how much MARGIN marks (*Light*, *Moderate*, *Thorough*), American or British spelling, and how you apply (first-year, transfer, international). A gentle review names the same problems as a direct one. Change them under Settings at any time.
 2. **Create an essay** (`/essays/new`). Choose *Personal statement* or *Supplemental essay*.
    - Paste a draft, or upload `.docx`, `.txt`, `.md` or `.pdf`.
    - Supplemental essays need the **exact prompt**. Add the institution, the intended major if relevant, and **verified research notes**: facts you checked on official pages. The reviewer treats those notes as the only institutional facts it has, and flags anything else under "Needs verification."
@@ -17,6 +22,8 @@
 **Without a mouse, or with a screen reader.** Every page can be used with the keyboard and names what is on it. In "Walk through notes" the arrow keys move, Esc closes. If your device is set to reduce motion, MARGIN keeps still.
 
 ## The workspace (`/essays/:id`)
+On a computer the essay stands on the left and its tools beside it. **On a phone** a bar at the bottom switches between **Text**, **Review**, **Suggestions**, **History** and **Details**. Tap a note under Review and it comes along into the text: its passage is marked, and above it are buttons for rewriting it and for the next note.
+
 - **Editor**: rich text, undo/redo, a live word counter with limit warnings, and autosave (about 1 s after you stop typing). Without a connection you can go on writing on the open page: it says that your last changes aren't saved yet and saves them by itself when the connection is back. Don't close the page before that.
 - **Several devices**: open the same essay on a phone and a computer. When you come back to a page that was open the whole time, it shows the newest text. If both changed the essay, the last one to save wins, MARGIN tells you, and the other text is kept under History.
 - **Save version** names a checkpoint. **History** lists every version: a line for about every ten minutes of writing (the last 20 are kept), one before every review and applied suggestion, and one whenever much of the text was deleted or replaced, so "delete everything and start over" can be undone. Select two to see a word-level diff, or restore one. Restoring saves your current text first, so it is always reversible.

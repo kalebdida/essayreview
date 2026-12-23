@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 // A laptop without a graphics chip draws 3D with its processor, and every page becomes slow. The test browser is such a device.
 
-test("a device that would be slow gets flat pictures, until someone asks for 3D", async ({ page }) => {
+test("a device that would be slow gets flat pictures, until someone asks for 3D", async ({ page, isMobile }) => {
   const scenes = page.locator("canvas"), flat = page.locator("svg rect.drawn").first();
   await page.goto("/");
   await expect(flat).toBeVisible();
@@ -15,6 +15,13 @@ test("a device that would be slow gets flat pictures, until someone asks for 3D"
   const choice = page.getByRole("button", { name: /^Pictures in 3D/ }), choose = async (name: string) => { await choice.click(); await page.getByRole("option", { name }).click(); };
   await expect(choice).toHaveText("When the device is fast enough");
   await expect(page.getByText(/This device would draw 3D slowly/)).toBeVisible();
+  if (!isMobile) { // there the page may still be moving when a list opens: it stays with its button, and goes when that is out of sight
+    await choice.click(); await page.mouse.move(700, 80); await page.mouse.wheel(0, 60);
+    const gap = async () => { const b = (await choice.boundingBox())!, l = (await page.getByRole("dialog").boundingBox())!; return Math.round(l.y > b.y ? l.y - b.y - b.height : b.y - l.y - l.height); };
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect.poll(gap).toBe(6);
+    await page.keyboard.press("Escape"); await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
   await choose("Always");
   await expect(scenes.first()).toBeVisible();
   await page.reload();
