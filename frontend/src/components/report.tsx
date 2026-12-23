@@ -330,7 +330,7 @@ function Checked({ v, by, ms }: { v: any; by: string; ms?: number }) {
     [v.examples_withheld, "a made-up example", "made-up examples"], [v.questions_dropped, "a question that assumed something about you", "questions that assumed something about you"], [v.questions_repeated, "a question that was asked already", "questions that were asked already"]] as [number | undefined, string, string][]).filter(([n]) => n);
   return (
     <div className="mt-6 max-w-2xl text-sm leading-relaxed text-ink-3">
-      <p>{all > 0 && <>{real === all ? `MARGIN looked for ${all === 1 ? "its quote" : `all ${all} quotes`} in your essay, and ${all === 1 ? "it is" : "every one is"} there. ` : `MARGIN looked for its ${all} quotes in your essay. ${real} ${real === 1 ? "is" : "are"} there, and the rest was thrown out. `}</>}
+      <p>{all > 0 && <>{real === all ? `MARGIN looked for ${all === 1 ? "its quote" : `all ${all} quotes`} in your essay, and ${all === 1 ? "it is" : "every one is"} there. ` : `MARGIN looked for its ${all} quotes in your essay. ${real ? `${real} ${real === 1 ? "is" : "are"} there, and the rest was thrown out.` : "None of them is there, so all were thrown out."} `}</>}
         Written by {by.split("/").pop()}{ms ? ` in ${Math.round(ms / 1000)} seconds` : ""}, for the draft you had when it started.</p>
       {out.length > 0 && <><button type="button" aria-expanded={open[0]} onClick={() => open[1](!open[0])} className="focus-ring min-h-11 rounded font-semibold text-ink-2 underline decoration-rule underline-offset-4 hover:text-ink print:hidden">{open[0] ? "Hide what it threw out" : "What it threw out before you saw it"}</button>
         <AnimatePresence initial={false}>{open[0] && <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">{out.map(([n, one, many]) => <li key={one} className="py-0.5">{n === 1 ? one[0].toUpperCase() + one.slice(1) : `${n} ${many}`}</li>)}</motion.ul>}</AnimatePresence></>}
@@ -549,7 +549,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
           <section tabIndex={0} className="focus-ring rounded-3xl lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-2" aria-label="Your essay with annotations">
             <div className="rounded-3xl border border-rule/70 bg-card/70 p-5 md:p-8">
               <div className="mb-6 flex flex-wrap items-center gap-2 print:hidden">
-                <span className="mr-1 text-sm font-semibold text-ink-3">Show</span>
+                {counts.issue + counts.line + counts.fix + counts.strength > 0 && <span className="mr-1 text-sm font-semibold text-ink-3">Show</span>}
                 {(["issue", "line", "fix", "strength"] as Kind[]).filter((k) => counts[k]).map((k) => {
                   const off = hidden.has(k);
                   return (
