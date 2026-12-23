@@ -679,11 +679,26 @@ def sort_line_comments(result: dict, mode: dict, stats: dict) -> None:
 TAKES_OUT_RE = re.compile(r"\b(cut|delete|remove|replace|drop|merge|combine|take out)\b", re.I)
 
 
+SLIGHT_RE = re.compile(r"\b(slight(ly)?|a (little|bit|touch)|somewhat|minor)\b", re.I)
+
+
+def slight_is_optional(result: dict) -> None:
+    """In a draft that is nearly done, a problem that the note itself calls slight is a matter of taste, whatever label it got."""
+    if result["readiness"]["level"] not in ("nearly_ready", "ready"):
+        return
+    small = [w["quote_ref"] for w in result["weaknesses"] if w["priority"] == "important" and w.get("quote_ref") and SLIGHT_RE.search(w["point"])]
+    for key in ("weaknesses", "recommendations"):
+        for x in result[key]:
+            if x["priority"] == "important" and x.get("quote_ref") in small:
+                x["priority"] = "optional"
+        result[key].sort(key=lambda x: x["priority"] == "optional")
+
+
 def one_note_per_passage(result: dict, mode: dict, stats: dict) -> None:
     """Parts of a report written at the same time can't see each other, so two of them may pick the same sentence. The main advice stays, and takes over
     a question about its passage. Of a question and a shorter version the question stays: a shorter vague sentence is still vague. A shorter version
     without the words that another part praised is not offered: the report says that those must stay. And what another note calls a fault isn't
-    praised as well, unless the draft has nothing else to praise."""
+    praised as well, unless the draft has nothing else to praise; if the other note is only optional, it is the note that goes."""
     def shared(x: dict, y: dict) -> int:
         a, b = x.get("quote_ref"), y.get("quote_ref")
         return max(0, min(a["end"], b["end"]) - max(a["start"], b["start"])) if a and b else 0
@@ -707,7 +722,14 @@ def one_note_per_passage(result: dict, mode: dict, stats: dict) -> None:
             issue["question"] = c["question"]
         stats["notes_merged"] = stats.get("notes_merged", 0) + 1
     result["line_comments"] = sorted(kept, key=lambda c: c["quote_ref"]["start"])
-    faults = [n for n in (*(result.get("weaknesses") or []), *kept) if n["priority"] != "optional" and not n.get("suggestion")]
+    # A passage that is among the best of the draft isn't asked to change for a matter of taste.
+    taste = [n for n in (*(result.get("weaknesses") or []), *result["line_comments"]) if n["priority"] == "optional" and not n.get("suggestion")
+             and any(same(s, n) for s in result.get("strengths") or [])]
+    if taste:
+        for key in ("weaknesses", "recommendations", "line_comments"):
+            result[key] = [x for x in result.get(key) or [] if x["priority"] != "optional" or x.get("suggestion") or not any(same(x, n) for n in taste)]
+        stats["praised_left_alone"] = stats.get("praised_left_alone", 0) + len(taste)
+    faults = [n for n in (*(result.get("weaknesses") or []), *result["line_comments"]) if n["priority"] != "optional" and not n.get("suggestion")]
     sound = [s for s in result.get("strengths") or [] if not any(same(s, n) for n in faults)]
     if sound:
         result["strengths"] = sound
@@ -772,6 +794,7 @@ def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mod
     result, stats = validate_report(report, text, allowed, context)
     tidy_report(result, mode, stats)
     sort_line_comments(result, mode, stats)
+    slight_is_optional(result)
     one_note_per_passage(result, mode, stats)
     from .grounding import foreign_figure
     drop_borrowed(result, books, text, stats)

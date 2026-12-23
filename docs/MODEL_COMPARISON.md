@@ -1,5 +1,30 @@
 # Model comparison
 
+## December 23: hosted, a review in five parts
+
+The same eight fictional essays through the live site, with the whole library, one run. The answer key was corrected first, and the older results were scored again with it, so the columns compare like with like.
+
+| | Five parts, 23 December | One answer, 22 December | gemma4:e4b-it-qat, local |
+|---|---|---|---|
+| Mean time per review | **9 s** (6.5 to 13 s) | 17 s | 128 s |
+| First note on screen | **2.4 s** | 4.0 s | 28 s |
+| **Overall score** | **0.95** | 0.91 | 0.85 |
+| grounding, quotes copied exactly | 1.00, 1.00 | 1.00, 1.00 | 1.00, 1.00 |
+| specificity | **0.96** | 0.72 | 0.48 |
+| accuracy | 0.99 | 0.97 | 0.96 |
+| strength recognition | 0.83 | 0.94 | 0.85 |
+| reflection | 0.86 | 0.86 | 0.86 |
+| structure | 1.00 | 0.88 | 1.00 |
+| grammar | 1.00 | 0.96 | 0.95 |
+| prompt fit | 1.00 | 1.00 | 1.00 |
+| actionability | 0.97 | 0.96 | 0.73 |
+
+**What was wrong with the key.** It listed "Now I know its choreography" as an error, but "its" is right there. The word "Fixes", from a sentence that MARGIN itself adds, counted as an invented name. And an optional note on a passage that works cost nothing; now it costs half as much as an important one. With the old key the five parts scored 0.93.
+
+**What the score doesn't show.** Read by eye, weak drafts got specific, useful reviews. Strong ones were asked for things they already say: "How do you feel when she corrects your tones?" about an essay that goes on "I have stopped minding", or the advice to replace the best thought of the essay. The part that writes the main advice had to name at least one problem, so it found one. Since version `efa0346` it may find none, and a question goes when the essay answers it. The three strong essays then got 6 notes instead of 9, and the one that needs nothing is called ready. The two weak drafts that were run again kept all their main points. On these five essays the score is 0.92, before 0.93: one run each, too little to call it better or worse.
+
+Two rules came after that, without the model: an optional complaint about a passage that the same report praises goes, and what a note itself calls slight is optional when the draft is nearly done. Applied to the 46 reviews stored so far they change 9, 7 of them of strong essays; no weak draft loses a main point. What is left: a strong essay is still asked now and then for something it says.
+
 ## December 22: hosted, Gemma 4 26B at Cloudflare
 
 The same eight fictional essays and the same scorer as below: hosted through the live site with the whole library, local on the test container without one.
@@ -20,7 +45,7 @@ The same eight fictional essays and the same scorer as below: hosted through the
 | prompt fit | 1.00 | 1.00 |
 | **actionability** | **0.96** | 0.73 |
 
-The score is of the version that writes a review in one answer. **The version with five parts has not been scored on all eight essays yet**, only read by eye on six of them. That reading led to these changes: the parts no longer contradict each other, spelling no longer takes the place of the main advice, and every error that the rules find is listed.
+The score is of the version that writes a review in one answer, with the key as it was then. Reading the first reviews in five parts led to these changes: the parts no longer contradict each other, spelling no longer takes the place of the main advice, and every error that the rules find is listed.
 
 ## December 22: a new default, gemma4:e4b-it-qat
 

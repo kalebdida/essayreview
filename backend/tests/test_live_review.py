@@ -479,6 +479,36 @@ def test_a_sentence_is_not_praised_and_called_vague_in_one_report(monkeypatch):
     assert [s["quote"] for s in out["result"]["strengths"]] == [praised["quote"]]  # the only good thing found is still said
 
 
+def test_what_a_note_calls_slight_is_optional_in_a_draft_that_is_nearly_done():
+    change = REPORT["changes"][0] | {"priority": "important", "problem": "P2 ends slightly abruptly."}
+    other = {"quote": "I did many different tasks in her kitchen.", "problem": "P1 names many tasks but not one of them.", "fix": "In P1, name the task you remember best.", "priority": "important", "source_ids": []}
+
+    def labels(level):
+        out, _ = _finish(changes=[change, other], readiness=REPORT["readiness"] | {"level": level})
+        return [(w["quote"], w["priority"]) for w in out["weaknesses"]], [r["priority"] for r in out["recommendations"]]
+    assert labels("nearly_ready") == ([(other["quote"], "important"), (change["quote"], "optional")], ["important", "optional"])
+    assert labels("needs_revision") == ([(change["quote"], "important"), (other["quote"], "important")], ["important", "important"])
+
+
+def test_the_best_passage_is_not_asked_to_change_for_a_matter_of_taste(monkeypatch):
+    """Praise and an optional complaint about the same words: the complaint goes, with its step of the plan. An important one stays."""
+    best = {"quote": "Then I cooked forty-two pots of rice to test the rule.", "point": "The exact number shows how seriously you took the test."}
+    keep = {k: REPORT[k] for k in PARTS["keep"] if k in REPORT} | {"strengths": [best, {"quote": "with the first knuckle of her finger", "point": "You can see her hand."}]}
+    change = {"quote": "I cooked forty-two pots of rice to test the rule. It taught me a lot.", "problem": "In P2 the test ends a bit suddenly.", "source_ids": [],
+              "fix": "In P2, say what the forty-two pots showed before you name the lesson."}
+    monkeypatch.setitem(Several.WRITES, "keep", keep)
+    monkeypatch.setitem(Several.WRITES, "tighten", {"line_comments": []})
+
+    def report(priority):
+        monkeypatch.setitem(Several.WRITES, "changes", {"changes": [change | {"priority": priority}]})
+        monkeypatch.setitem(Several.WRITES, "ask", {"line_comments": [ASKED | {"quote": best["quote"], "priority": "optional", "question": "Which of the forty-two pots do you remember best?"}]})
+        out, _, _ = _several(monkeypatch, Several())
+        r = out["result"]
+        return len(r["weaknesses"]), len(r["recommendations"]), len(r["line_comments"]), [s["quote"] for s in r["strengths"]]
+    assert report("optional") == (0, 0, 0, [best["quote"], "with the first knuckle of her finger"])
+    assert report("important") == (1, 1, 0, ["with the first knuckle of her finger"])
+
+
 def test_the_revision_plan_is_about_the_essay_not_its_spelling(monkeypatch):
     """Seen on 2026-12-22: "The change that matters most: in P1, change 'their' to 'there'", about an essay whose ending said nothing."""
     apostrophe = {"quote": "I dont use a cup anymore.", "problem": "P2 has a spelling error that distracts from your story.", "fix": "In P2, change 'dont' to 'don't'.", "priority": "critical", "source_ids": []}
