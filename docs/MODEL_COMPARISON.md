@@ -25,6 +25,8 @@ The same eight fictional essays through the live site, with the whole library, o
 
 Two rules came after that, without the model: an optional complaint about a passage that the same report praises goes, and what a note itself calls slight is optional when the draft is nearly done. Applied to the 46 reviews stored so far they change 9, 7 of them of strong essays; no weak draft loses a main point. What is left: a strong essay is still asked now and then for something it says.
 
+**Tried and left out: a second look by the model at its own notes.** The finished notes went back to the same model with two questions: does the essay already say this, and would the advice take away something good? One run on December 23 with 31 notes from 11 stored reviews. It caught 2 of the 5 notes known to be wrong, and it kept the only one that stands on a passage the answer key protects ("How do you feel when she corrects your tones?"). It flagged 6 more notes, 5 of them on strong essays; the key says nothing about those, so whether it was right is open. It would add 1 to 9 seconds to a review.
+
 ## December 22: hosted, Gemma 4 26B at Cloudflare
 
 The same eight fictional essays and the same scorer as below: hosted through the live site with the whole library, local on the test container without one.
