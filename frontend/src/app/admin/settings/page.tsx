@@ -27,7 +27,7 @@ export default function AdminSettings() {
   if (!s) return <AppShell admin><Spinner error={error} /></AppShell>;
   return (
     <AppShell admin>
-      <PageHeader title="Settings" />
+      <PageHeader title="Site settings" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
         <Card className="p-6 md:p-7">
           <h2 className="mb-2 font-display text-2xl font-bold">What is on</h2>

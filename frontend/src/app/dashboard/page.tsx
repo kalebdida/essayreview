@@ -41,7 +41,7 @@ export default function Dashboard() {
                 <div className="stagger divide-y divide-rule/70 overflow-hidden rounded-2xl border border-rule/70 bg-card/80">
                   {data.essays.map((e: any) => (
                     <Link key={e.id} href={`/essays/${e.id}`} className="group flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-paper-2/60">
-                      <div className="min-w-0"><p className="truncate font-serif text-xl transition group-hover:translate-x-1 group-hover:text-hi">{e.title}</p><p className="mt-0.5 text-sm text-ink-3">{CATEGORY_LABELS[e.category]}, edited {fmtDate(e.updated_at)}</p></div>
+                      <div className="min-w-0"><p className="line-clamp-2 font-serif text-xl leading-snug transition group-hover:translate-x-1 group-hover:text-hi">{e.title}</p><p className="mt-0.5 text-sm text-ink-3">{CATEGORY_LABELS[e.category]}, edited {fmtDate(e.updated_at)}</p></div>
                       <span className={`shrink-0 text-sm tabular-nums ${e.word_limit && e.word_count > e.word_limit ? "text-margin" : "text-ink-2"}`}>{e.word_count}{e.word_limit ? ` / ${e.word_limit}` : ""} words</span>
                     </Link>
                   ))}
@@ -53,7 +53,7 @@ export default function Dashboard() {
                 {data.reviews.length === 0 ? <p className="text-base text-ink-2">Here you’ll find what MARGIN said about your drafts.</p> : (
                   <ul className="stagger space-y-2">{data.reviews.map((r: any) => (
                     <li key={r.id}><Link href={`/reviews/${r.id}`} className="lift pane flex items-center justify-between gap-3 rounded-2xl border border-rule/60 px-5 py-4 text-base">
-                      <span className="min-w-0"><span className="block truncate font-serif text-lg">{r.essay_title}</span>
+                      <span className="min-w-0"><span className="line-clamp-2 font-serif text-lg leading-snug">{r.essay_title}</span>
                         <span className="block text-sm text-ink-3 first-letter:uppercase">{r.mode.replace(/_/g, " ")}, {fmtDate(r.created_at)}</span></span>
                       {r.readiness ? <span className={`group inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${READINESS[r.readiness].tone}`}>{READINESS[r.readiness].label}</span> : <Badge>{r.status}</Badge>}
                     </Link></li>))}</ul>)}

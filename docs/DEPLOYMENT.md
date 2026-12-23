@@ -171,12 +171,12 @@ The file contains the original texts, so keep it private. From the command line,
 | `db` | PostgreSQL 17 with pgvector: all data, the originals of every book, vectors, full-text search and the work queue. |
 | `ollama` | The language model. Not reachable from outside. |
 
-Production mode enforces a strong secret, uses secure cookies and turns off `/api/docs`. Quotas, invitation codes and feature switches are in **Admin → Settings**.
+Production mode enforces a strong secret, uses secure cookies and turns off `/api/docs`. Quotas, invitation codes and feature switches are in **Admin → Site settings**.
 
 **A database elsewhere.** To use a hosted PostgreSQL 15+ that has the pgvector extension, set `MARGIN_DATABASE_URL` in `.env`. Student essays are then stored by that company, so the privacy page has to say so, and `deploy/backup.sh` only covers the built-in database.
 
 ### Growing on your own server
-- **Several students at once** is the first limit you will meet: one review runs at a time, and the others wait in line. A server with a graphics card fixes that. Either run everything on it, or set `MARGIN_OLLAMA_URL` in `.env` to that machine and raise the review concurrency in Admin → Settings. Essays are then sent to that machine, so it must be yours and the connection private. This has not been tested yet.
+- **Several students at once** is the first limit you will meet: one review runs at a time, and the others wait in line. A server with a graphics card fixes that. Either run everything on it, or set `MARGIN_OLLAMA_URL` in `.env` to that machine and raise the review concurrency in Admin → Site settings. Essays are then sent to that machine, so it must be yours and the connection private. This has not been tested yet.
 - **Run one `app` container.** The review queue and the reading worker live inside it. Running several needs a shared queue first.
 - **Rate limits** are kept in that process's memory.
 

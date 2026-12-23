@@ -61,7 +61,7 @@ const SETTINGS = { href: "/settings", label: "Settings", icon: Settings, color: 
 const INVITE = { href: "/invite", label: "Invite testers", icon: UserPlus, color: "#ffe14d" };
 const ADMIN_NAV = [
   ["/admin/supply", "Send files"], ["/admin", "Overview"], ["/admin/knowledge", "Knowledge base"], ["/admin/principles", "Principles"], ["/admin/examples", "Example essays"],
-  ["/admin/academy", "Academy content"], ["/admin/models", "AI model"], ["/admin/users", "People"], ["/admin/settings", "Settings"],
+  ["/admin/academy", "Academy content"], ["/admin/models", "AI model"], ["/admin/users", "People"], ["/admin/settings", "Site settings"],
   ["/admin/quality", "Review quality"], ["/admin/dataset", "Judged by people"], ["/admin/errors", "Errors"],
 ];
 

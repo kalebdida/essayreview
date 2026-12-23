@@ -33,7 +33,7 @@ These rules check where a lesson came from. They can't judge whether it is good 
 
 Technique labels on accepted essays are the model's opinion, and it leans towards saying yes: in our test it also found techniques in deliberately weak essays. Read "seen in 7 of 12" as a rough count of common habits, not as proof of what gets people admitted.
 
-To review every lesson before it is used, turn off **auto_cards** in Admin → Settings. New lessons then wait as drafts.
+To review every lesson before it is used, turn off **Use new principles at once** in Admin → Site settings. New lessons then wait as drafts.
 
 ## Rights
 Everything you send starts as *Reference only*: it informs reviews, and its text is never shown to students. If you own the text or it is openly licensed, open the book, choose **Rights and details** and change that, and students may then see short excerpts.
@@ -58,9 +58,9 @@ Choose the book on the shelf and press **Remove**. That deletes the file, its pa
 
 **Principle Cards** (Admin → Principles): name, common problem, guidance, examples, source, page and a confidence class. You can write your own. Twelve original starter cards are included.
 
-**Example essays** (Admin → Examples): select text to mark it effective, ineffective or as a note. Accepted essays arrive with notes already made from the study. Only essays with permission can be published.
+**Example essays** (Admin → Example essays): select text to mark it effective, ineffective or as a note. Accepted essays arrive with notes already made from the study. Only essays with permission can be published.
 
-**Writing Academy** (Admin → Academy): edit any lesson's text, exercises and quiz.
+**Writing Academy** (Admin → Academy content): change every part of a lesson, with a look at how students see it, hide one, write your own, or go back to MARGIN's version. A lesson you have changed is never overwritten by an update.
 
 ## How retrieval uses your content
 For each review, MARGIN builds a focused query from the review mode, the essay category and the essay's opening. It retrieves the top four passages with combined meaning and keyword search, plus up to four approved Principle Cards, and passes only those to the model, labelled `S1…` (sources) and `C…` (Principle Cards, so they can't be confused with the `[P#]` paragraph labels). The model may cite them only by id, and invalid ids are stripped. The whole knowledge base is never sent.

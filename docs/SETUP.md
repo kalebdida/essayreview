@@ -115,7 +115,7 @@ Essay text is not written to these logs. Request logs contain URLs, which carry 
 | `Cannot connect to the database` | Check `MARGIN_DATABASE_URL`, and that PostgreSQL is running and reachable. |
 | `Ollama is installed but not responding` | Run `ollama serve` in another terminal, or open the Ollama app. Then try the review again. |
 | A review fails with "Model 'gemma4:e4b-it-qat' is not installed" | `ollama pull gemma4:e4b-it-qat` |
-| A review fails with "didn't produce a valid report after two attempts" | The model's output failed validation twice. Nothing was saved, and the review isn't counted against the quota. Run it again. If it keeps happening with `qwen3:1.7b`, switch back to `gemma4:e4b-it-qat` (Admin → Models). |
+| A review fails with "didn't produce a valid report after two attempts" | The model's output failed validation twice. Nothing was saved, and the review isn't counted against the quota. Run it again. If it keeps happening with `qwen3:1.7b`, switch back to `gemma4:e4b-it-qat` (Admin → AI model). |
 | Reviews are very slow | Make sure only one review runs at a time and no other heavy program is using the CPU. The first review after a restart also loads the model (10–60 s). See PERFORMANCE.md. |
 | The machine runs out of memory | If you start Ollama yourself, start it with `OLLAMA_NUM_PARALLEL=2 LLAMA_ARG_CACHE_RAM=0 LLAMA_ARG_SPEC_TYPE=ngram-cache ollama serve`. Otherwise it keeps up to 8 GB of past prompts in memory. (`start.sh` and the server setup already do this.) You can also use `qwen3:1.7b` for proofreading and grammar, or close other apps. gemma4:e4b-it-qat needs about 4–5 GB while it is loaded. |
 | `Frontend build failed` | Read `backend/data/logs/frontend-build.log`. Delete `frontend/.next` and retry. |
