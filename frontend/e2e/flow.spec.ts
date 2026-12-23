@@ -25,7 +25,7 @@ async function register(page: any, u: { email: string; password: string }, name:
   await page.waitForURL("**/onboarding");
   for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: /Start writing|Open MARGIN/ }).click(); // the owner goes to the desk, where the link for testers is
-  await page.waitForURL(/\/(essays\/new|dashboard)$/);
+  await page.waitForURL(/\/(write|dashboard)$/);
 }
 
 async function signIn(p: any, u: { email: string; password: string }) {
@@ -108,6 +108,8 @@ test.describe.serial("MARGIN end-to-end", () => {
 
   test("student writes, autosaves, runs a real local review, accepts a suggestion", async ({ page }) => {
     await register(page, student, "Student");
+    await page.getByRole("link", { name: "I already have a draft" }).click();
+    await page.waitForURL("**/essays/new");
     await page.getByPlaceholder(/e.g. The rice essay/).fill("The rice essay");
     await page.getByPlaceholder(/Paste your draft here/).fill(ESSAY);
     await expect(page.getByText(/^\d+ of 650 words$/)).toBeVisible();
