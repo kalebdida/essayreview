@@ -5,6 +5,7 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -30,6 +31,10 @@ public class Start extends LauncherActivity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         if (isFinishing()) return; // it is open already
+        ImageView logo = new ImageView(this); // the same picture in the same place as the one the browser goes on with
+        logo.setImageResource(R.drawable.splash);
+        logo.setScaleType(ImageView.ScaleType.CENTER);
+        setContentView(logo);
         new Thread(() -> {
             for (int i = 0; i < TRIES && !isDestroyed() && asleep(); i++) {
                 if (i == 0) runOnUiThread(this::say);

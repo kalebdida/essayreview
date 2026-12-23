@@ -2,7 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <application android:label="MARGIN" android:icon="@mipmap/ic_launcher" android:theme="@style/Start" android:allowBackup="false" android:supportsRtl="true">
+    <application android:label="MARGIN" android:icon="@mipmap/ic_launcher" android:theme="@style/Start" android:allowBackup="false" android:supportsRtl="true"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
         <activity android:name=".Start" android:exported="true" android:alwaysRetainTaskState="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
@@ -27,6 +28,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="@string/host" />
             </intent-filter>
+        </activity>
+
+        <!-- "Site settings" of the browser, by a long press on the icon. The library turns it on at every start and fails if it isn't here. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/start" />
         </activity>
 
         <provider android:name="androidx.core.content.FileProvider" android:authorities="@string/provider" android:grantUriPermissions="true" android:exported="false">
