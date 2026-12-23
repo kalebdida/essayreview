@@ -9,9 +9,11 @@ Sign in as the owner and open **Admin → Send files**. Drop files on one of the
 1. finds the title and author in the file itself, and leaves the author blank if it can't tell;
 2. pulls out the text, using text recognition for scanned pages;
 3. makes it searchable, usually within a minute or two;
-4. reads it from start to end and writes down the advice it finds as **lessons** (Principle Cards).
+4. reads it from start to end and writes down what it teaches, and how to do it, as **lessons** (Principle Cards).
 
-The book's spine on **Your shelf** fills with colour as it is read. Choose it to see how many lessons came out.
+The book's spine on **Your shelf** fills with colour as it is read. Choose it to see how many lessons came out, or to have it read again: the lessons it has given so far stay in use until the new ones are complete. A lesson that a student has saved is kept.
+
+Students find the lessons in the **Library**, sorted by part of the essay, with a search. Tapping a book on the shelf shows only what that book teaches.
 
 **Accepted essays.** One per file, or many in one file under headings such as "Essay 1". MARGIN splits them, drops commentary such as "Why this essay works", removes name labels, emails and phone numbers, and notes which of ten writing techniques each one uses. When at least three of your accepted essays use the same technique, it becomes a lesson that states the real count, such as "Seen in 7 of 12 accepted essays supplied to MARGIN".
 
@@ -25,7 +27,7 @@ These times are for a server without a graphics card. With a hosted model ([DEPL
 A book is searchable within minutes. Reading it to the end is slow on a CPU server: about a minute for every 1,300 words, so **a 300-page book takes roughly 1 to 1.5 hours**, and an accepted essay about a minute. It happens in the background, stops whenever a student is waiting for a review, and continues after a restart.
 
 ## What stops a bad lesson
-The model proposes lessons, and fixed rules decide. A lesson is thrown away if the sentence it claims to come from isn't in the book, if it copies the book's wording (students get the idea in new words, never the author's sentences), if it says something the passage doesn't, or if it repeats a lesson you already have. Spelling, punctuation and word-usage rules are never turned into lessons, because MARGIN checks those itself and older books are out of date on them. Lessons that mention a name or number, or that make promises about admission, are **held back** as drafts for you to look at.
+The model proposes lessons, and fixed rules decide. A lesson is thrown away if the sentence it claims to come from isn't in the book, if it copies the book's wording (students get the idea in new words, never the author's sentences), if it says something the passage doesn't, if it is about another part of the application (recommendation letters, test scores), or if it repeats a lesson you already have. Spelling, punctuation and word-usage rules are never turned into lessons, because MARGIN checks those itself and older books are out of date on them. Lessons that mention a name or a number (other than the counts of an exercise, as in "list ten things"), or that make promises about admission, are **held back** as drafts for you to look at.
 
 These rules check where a lesson came from. They can't judge whether it is good advice. Skim **Admin → Principles** after each book, and archive anything you disagree with; the supporting passage is shown beside each lesson.
 

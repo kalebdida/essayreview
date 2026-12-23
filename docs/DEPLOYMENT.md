@@ -58,7 +58,7 @@ If something is wrong with the database address or its password, the service's l
 ### On Render
 `render.yaml` describes the website. The values are typed in on the **Environment** page of the service, with `MARGIN_CLIENT_IP_HEADER=cf-connecting-ip`.
 
-The free plan is enough for a beta with a handful of people. MARGIN sleeps after 15 minutes without visitors and takes about a minute to wake; an open page with nothing running doesn't keep it awake, and books that were being read continue at the next visit. **Mind the hours:** all free sites of a workspace share 750 a month (see below). Another site that keeps itself awake has to sleep part of the day: 8 hours a night leaves MARGIN about 8 hours a day.
+The free plan is enough for a beta with a handful of people. MARGIN sleeps after 15 minutes without visitors and takes about half a minute to wake; an open page with nothing running doesn't keep it awake, and books that were being read continue at the next visit. **Mind the hours:** all free sites of a workspace share 750 a month (see below). Another site that keeps itself awake has to sleep part of the day: 8 hours a night leaves MARGIN about 8 hours a day.
 
 ### Reading at night
 A site that sleeps doesn't read. On Supabase a timer can open it at night, but only while something is waiting to be read. In the SQL editor, once, with the address of your site (it needs the extensions `pg_cron` and `pg_net`):
@@ -107,7 +107,7 @@ If you are locked out yourself and nobody else is an administrator, set `MARGIN_
 
 **Limits of the free plans**
 - **Render's free sites share 750 hours a month.** One site that never sleeps uses 744 of them. If another free site in the same workspace is always awake, a second one uses up the rest, and Render then [suspends all of them](https://render.com/docs/free) until the 1st. In that case give MARGIN the `0.5c-512mb` plan ($7 a month), or put it on another host.
-- Render's free site sleeps after 15 minutes without visitors, and the next visitor waits about a minute. It has 512 MB of memory and 0.15 of a processor.
+- Render's free site sleeps after 15 minutes without visitors, and the next visitor waits about half a minute. It has 512 MB of memory and 0.15 of a processor.
 - Supabase's free database holds 500 MB and is paused after a week without use.
 - `deploy/backup.sh` doesn't cover Supabase, and its free plan has no backups. Keep the file from **Save everything** for the library. For accounts and essays, use `pg_dump` with the same address.
 

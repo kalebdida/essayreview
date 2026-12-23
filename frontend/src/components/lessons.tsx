@@ -100,7 +100,8 @@ export function Lessons({ cards, books, only, setOnly, saved, onSaved }: { cards
           <button key={k} type="button" aria-pressed={part === k} onClick={() => pick(k)} className={cn("focus-ring whitespace-nowrap rounded-full px-3 py-1.5 text-[13.5px] font-medium transition-colors", part === k ? "bg-ink text-paper" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
             {name} <span className={part === k ? "text-paper/70" : "text-ink-3"}>{n}</span></button>))}</div>
       </div>
-      {!found.length ? <div className="mt-6"><Empty title="No lesson with these words">Try a shorter word{only.length ? ", or all books" : ""}. Or ask the books above: they are searched in full.</Empty></div> : shown.map(([k, list]) => {
+      {!found.length ? <div className="mt-6">{words.length ? <Empty title="No lesson with these words">Try a shorter word{only.length ? ", or all books" : ""}. Or ask the books above: they are searched in full.</Empty>
+        : <Empty title={only.length > 1 ? "No lessons from these books yet" : "No lessons from this one yet"} action={<Button variant="outline" onClick={() => setOnly([])}>Show all lessons</Button>}>MARGIN hasn’t written any down so far. You can already ask a question above: every page is searched.</Empty>}</div> : shown.map(([k, list]) => {
         const n = Math.max(0, Math.min(list.length, all ? room : AT_FIRST)); room -= n;
         return n > 0 && (
           <section key={k} aria-labelledby={`part-${k}`} className="animate-rise border-t border-rule py-6 md:grid md:grid-cols-[13rem_1fr] md:gap-10">
