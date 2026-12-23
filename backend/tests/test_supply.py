@@ -276,8 +276,9 @@ def test_spelling_and_usage_rules_never_become_lessons():
     assert not skippable("The Glossary of Happiness › Finding a subject") and not skippable("Taking poetic license")
 
 
-def test_a_lesson_may_name_the_numbers_of_an_exercise_but_not_figures_about_readers():
+def test_a_lesson_may_name_the_numbers_of_an_exercise_but_not_figures_about_readers(monkeypatch):
     from app.knowledge.read import ABOUT, card_category, check_card
+    monkeypatch.setattr("app.knowledge.read.embed_sync", lambda texts, kind="document": [[1.0, 0.0] for _ in texts])  # what it is about isn't the question here
     from app.analysis.modes import DIMENSIONS
     assert set(DIMENSIONS) - {"technical"} == set(ABOUT) - {"subject", "process", "mechanics"}
     passage = ("Walk through your room and list ten things that nobody else owns. Pick the three that need a story to be explained. A reader spends eight minutes on an application, "

@@ -147,6 +147,31 @@ test.describe.serial("MARGIN end-to-end", () => {
     for (const m of marks) expect(essayText).toContain(m);
   });
 
+  test("a draft from Google Docs, a file or a PDF arrives with its paragraphs and signs", async ({ page }) => {
+    await signIn(page, student);
+    await page.waitForURL("**/dashboard");
+    await page.goto("/essays/new");
+    const lines = ["I didn't mean to count them. \"Eleven,\" my aunt said, & she was right.", "The pool opens at five.", "I'm the one who holds the door."];
+    await page.locator('input[type="file"]').setInputFiles({ name: "from docs.txt", mimeType: "text/plain", buffer: Buffer.from(lines.join("\n")) });
+    const box = page.getByPlaceholder(/Paste your draft here/);
+    await expect(box).toHaveValue(lines.join("\n"));
+    await box.fill(`${lines.join("\n")} Always.`);
+    await page.getByRole("button", { name: "Open in workspace" }).click();
+    const paragraphs = page.locator(".ProseMirror p");
+    await expect(paragraphs).toHaveText([lines[0], lines[1], `${lines[2]} Always.`]);
+    // a PDF: a break at the end of each printed line, and joined letters
+    await paragraphs.first().click();
+    await page.keyboard.press("Control+a");
+    await page.locator(".ProseMirror").evaluate((el, text) => {
+      const d = new DataTransfer(); d.setData("text/plain", text);
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true }));
+    }, "The pool opens at \ufb01ve. I unhook the ropes while the water is still \ufb02at and\nnobody has spoken yet.\nBy six the retired mail carrier has done forty laps, and the o\ufb03ce light is\nthe only light in the building.");
+    await expect(paragraphs).toHaveText(["The pool opens at five. I unhook the ropes while the water is still flat and nobody has spoken yet.",
+      "By six the retired mail carrier has done forty laps, and the office light is the only light in the building."]);
+    await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 10000 });
+    await page.evaluate((id) => fetch(`/api/essays/${id}`, { method: "DELETE" }), page.url().split("/").pop());
+  });
+
   test("student data is isolated and admin pages are protected", async ({ page, request }) => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(student.email);

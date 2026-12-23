@@ -13,9 +13,6 @@ ALLOWED = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-o
            ".epub": "application/epub+zip", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 IMAGES = (".png", ".jpg", ".jpeg")
 MAX_UNPACKED = 300 * 1024 * 1024  # refuse archives that expand far beyond any real book
-# Joined letters and invisible signs that only matter for printing. With them a search for "first" doesn't find it.
-PRINT_ONLY = str.maketrans({"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl", "\ufb05": "st", "\ufb06": "st",
-                            "\u00ad": None, "\u200b": None, "\u2060": None, "\ufeff": None})
 
 
 @dataclass
@@ -28,7 +25,7 @@ class Block:
 
     def __post_init__(self):
         # "well-" with an invisible hyphen behind it at the end of a line: the visible one belongs to the word
-        self.text, self.heading = (t and re.sub("-\u00ad\\s+(?=\\w)", "-", plain(t)).translate(PRINT_ONLY) for t in (self.text, self.heading))
+        self.text, self.heading = (t and plain(re.sub("-\u00ad\\s+(?=\\w)", "-", t)) for t in (self.text, self.heading))
 
 
 @dataclass

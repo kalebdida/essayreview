@@ -101,6 +101,13 @@ def test_leftovers_of_copying_do_not_keep_a_draft_from_being_saved(client, user_
     assert [b.text for b in extract(b"One\x00 line.\n\nAnother.", ".txt").blocks] == ["One line.", "Another."]
 
 
+def test_a_draft_copied_out_of_a_pdf_keeps_its_words(client, user_h):
+    from app.analysis.text_stats import locate_quote
+    e = client.post("/api/essays", json={"content_html": "<p>The o\ufb03ce was quiet. I \ufb01rst \ufb01lled my grand\u00adfather's cup.</p>"}, headers=user_h).json()
+    assert e["content_text"] == "The office was quiet. I first filled my grandfather's cup." and e["word_count"] == 10
+    assert locate_quote(e["content_text"], "I first filled my grandfather's cup")
+
+
 def test_max_length_enforced(client, user_h):
     r = client.post("/api/essays", json={"content_html": "<p>" + "word " * 3000 + "</p>"}, headers=user_h)
     assert r.status_code == 413

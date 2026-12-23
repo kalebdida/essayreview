@@ -7,6 +7,7 @@ import { useFetch } from "@/components/auth";
 import { AppShell } from "@/components/shell";
 import { Button, Card, ErrorNote, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
 import { api, CATEGORY_LABELS, cn, countWords } from "@/lib/api";
+import { paragraphsOf } from "@/lib/pasted";
 
 function NewEssay() {
   const router = useRouter();
@@ -14,7 +15,6 @@ function NewEssay() {
   const { data: projects } = useFetch<any[]>("/projects");
   const [type, setType] = React.useState<"personal_statement" | "supplemental">((params.get("type") as any) || "personal_statement");
   const [f, setF] = React.useState({ title: "", category: "personal_statement", institution: "", prompt: "", word_limit: "650", intended_major: "", context: "", research_notes: "", draft: "", project_id: params.get("project") || "", deadline: "" });
-  const [html, setHtml] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
@@ -24,15 +24,15 @@ function NewEssay() {
     const fd = new FormData(); fd.append("file", file);
     try {
       const r = await api<any>("/essays/upload-text", { method: "POST", body: fd });
-      setHtml(r.content_html);
-      setF((x) => ({ ...x, draft: r.content_html.replace(/<\/p>/g, "\n\n").replace(/<[^>]+>/g, "").trim(), title: x.title || file.name.replace(/\.[^.]+$/, "") }));
+      const read = new DOMParser().parseFromString(r.content_html, "text/html"); // the text itself, not its HTML: an apostrophe comes as &#x27;
+      setF((x) => ({ ...x, draft: Array.from(read.querySelectorAll("p"), (p) => p.textContent).join("\n\n"), title: x.title || file.name.replace(/\.[^.]+$/, "") }));
       if (r.warnings?.length) setError(r.warnings.join(" "));
     } catch (e: any) { setError(e.message); }
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setError(null);
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const content_html = html && f.draft === html.replace(/<\/p>/g, "\n\n").replace(/<[^>]+>/g, "").trim() ? html : f.draft.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => `<p>${esc(p.trim())}</p>`).join("");
+    const content_html = paragraphsOf(f.draft).map((p) => `<p>${esc(p)}</p>`).join("");
     try {
       const essay = await api<any>("/essays", { method: "POST", json: {
         title: f.title || (type === "supplemental" ? `${f.institution || "Supplemental"} — ${CATEGORY_LABELS[f.category]}` : "Personal statement"),

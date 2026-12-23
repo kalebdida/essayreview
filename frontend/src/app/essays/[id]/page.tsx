@@ -20,6 +20,7 @@ import { NotHere } from "@/components/struck-out";
 import { Badge, Button, Card, ErrorNote, Field, Input, PriorityBadge, Select, Spinner, Textarea, useTab } from "@/components/ui";
 import { useAi } from "@/components/ai";
 import { api, CATEGORY_LABELS, cn, countWords, fmtDate } from "@/lib/api";
+import { paragraphsOf, tidy } from "@/lib/pasted";
 
 const ReadingScene = dynamic(() => import("@/components/three/reading-scene").catch(missing), { ssr: false });
 
@@ -45,7 +46,7 @@ export default function Workspace() {
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [StarterKit.configure({ heading: { levels: [2, 3] } }), Highlight, CharacterCount, OpenNotes],
-    editorProps: { attributes: { class: "prose-essay ProseMirror", "aria-label": "Essay editor" } },
+    editorProps: { attributes: { class: "prose-essay ProseMirror", "aria-label": "Essay editor" }, transformPastedHTML: (h) => tidy(h), transformPastedText: (t) => /[\r\n]/.test(t.trim()) ? paragraphsOf(t).join("\n") : tidy(t) },
     onUpdate: ({ editor }) => {
       setWc(countWords(editor.getText({ blockSeparator: "\n\n" })));
       draft.write(editor.getHTML());
