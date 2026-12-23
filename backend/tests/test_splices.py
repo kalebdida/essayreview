@@ -27,7 +27,7 @@ def found(text):
     "The hospital was full that week, nobody had slept.",
     "Swimming taught me patience, it also taught me how to lose.",
     "She told me to try again, I did.",
-    "Our school received an award, we raised the most money in the city.",
+    "Our choir won a small prize, we had practised in a stairwell all winter.",
 ])
 def test_two_sentences_joined_by_a_comma(text):
     assert len(found(text)) == 1
@@ -57,12 +57,12 @@ def test_two_sentences_joined_by_a_comma(text):
     "I came, I saw, I conquered.",
     "He cooked, she cleaned, and I watched.",
     "It wasn't a hobby, it was a life.",
-    "Our home is anyone's shelter, our food is anyone's nourishment.",
+    "My kitchen is everyone's office, my table is everyone's desk.",
     # no second sentence, or no first one
     "We planted forty trees, most of them donated by the city.",
     "My hands covered in flour, I opened the door.",
-    "They smiled at me, he with yellow teeth and she with a gold one.",
-    "Never having had a solo before, my lungs were one breath away from bursting.",
+    "My grandparents waited at the gate, he with a broken umbrella and she with a thermos.",
+    "Never having swum that far before, my arms were one stroke away from giving up.",
 ])
 def test_commas_that_are_right(text):
     assert found(text) == []

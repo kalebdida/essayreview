@@ -19,7 +19,7 @@ from .conftest import make_user
     ("© 2021 the Trustees of Westbrook College", "© 2021 the Trustees of Westbrook College"),
     ("Copyright 2019 Élodie Martin\nLakeside Press", "© 2019 Élodie Martin"),
     ("COPYRIGHT 2017 BY ADA BERG 12 ADA@LAKESIDE.EXAMPLE", "© 2017 ADA BERG"),
-    ("You may not make this e-book publicly available. Copyright infringement is against the law. If you", ""),
+    ("This copy is meant for one reader. Copyright applies to every page of it. If you", ""),
     ("Contents Copyright Notice Acknowledgments 12 In 2009 the first essays", ""),
     ("EPub Edition © SEPTEMBER 2012 ISBN: 9780000000000", ""),
 ])

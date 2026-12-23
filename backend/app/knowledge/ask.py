@@ -40,7 +40,7 @@ Return only one JSON object with these fields:
   - text: the point.
   - from: the ids of the one to three passages it rests on, such as ["S2"]."""
 IDS = re.compile(r"\s*[\[(](?:see |from |passages? )?S\d+(?:\s*(?:,|and|&)\s*S\d+)*[\])]", re.I)
-INSTITUTION = re.compile(r"\b(university|college|school|institute|press|staff|editors?|crimson|center|centre)\b", re.I)
+INSTITUTION = re.compile(r"\b(university|college|school|institute|press|staff|editors?|center|centre)\b", re.I)
 SMALL = {"one", "two", "three", "first"}  # "one thing", "two or three sentences"
 
 

@@ -110,7 +110,7 @@ def check_card(card: dict, passage: str) -> tuple[str, str]:
 
 
 def _around(passage: str, quote: str) -> str:
-    """The quoted sentence with its neighbours: "She explores them and sees where they go" says little alone."""
+    """The quoted sentence with its neighbours: "That is why it works" says little alone."""
     (a, b), all_ = locate_quote(passage, quote), sentences(passage)
     at = [i for i, s in enumerate(all_) if s["start"] < b and s["end"] > a]
     return passage[all_[max(0, at[0] - 1)]["start"]:all_[min(len(all_), at[-1] + 2) - 1]["end"]] if at else quote
