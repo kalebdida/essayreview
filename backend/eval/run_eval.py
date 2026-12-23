@@ -80,6 +80,7 @@ def score(fx: dict, out: dict) -> dict:
     invented = [s for s, q in displayed_text if adds_unsupported_detail(s, q, text, ctx)[0]]
     commentary = " ".join(t for t, _, _ in critiques(r)) + " " + " ".join(s["point"] for s in r.get("strengths", []))
     commentary += " " + " ".join(c.get("question") or "" for c in r.get("line_comments", []))
+    commentary = commentary.replace("errors listed under Fixes", "errors")  # MARGIN's own sentence about its page, not a name in the essay
     names = invented_names(commentary, text, ctx) + invented_referents(commentary, text, ctx)
     invented += [t for t, _, _ in critiques(r) if strip_invented_examples(t, text, ctx)[1]]
     raw_acc = qv / qc if qc else 1.0
@@ -115,13 +116,13 @@ def score(fx: dict, out: dict) -> dict:
     for p in exp.get("protected", []):
         sp = span(text, p)
         for w in r.get("weaknesses", []) + r.get("line_comments", []):
-            if overlaps(w.get("quote_ref"), sp) and w.get("priority") in ("critical", "important"):
-                false_crit.append(p[:40])
+            if overlaps(w.get("quote_ref"), sp):  # an optional note on a passage that works is a smaller mistake, but still one
+                false_crit.append((0.5 if w.get("priority") in ("critical", "important") else 0.25, p[:40]))
     ready_ok = r["readiness"]["level"] not in exp.get("readiness_not", [])
-    parts = ([sum(found) / len(found)] if found else []) + [1.0 if ready_ok else 0.0] + [max(0.0, 1 - 0.5 * len(false_crit))]
+    parts = ([sum(found) / len(found)] if found else []) + [1.0 if ready_ok else 0.0] + [max(0.0, 1 - sum(n for n, _ in false_crit))]
     dims["accuracy"] = {"score": round(sum(parts) / len(parts), 2),
                         "detail": f"expected issues found {sum(found)}/{len(found)}; readiness {r['readiness']['level']} ({'ok' if ready_ok else 'implausible'}); "
-                                  f"critiques of protected passages: {false_crit}"}
+                                  f"critiques of protected passages: {[p for _, p in false_crit]}"}
 
     # 4. Strength recognition.
     st = r.get("strengths", [])
@@ -310,7 +311,7 @@ async def main():
     else:
         d = get_settings().data_dir / "evals"
         d.mkdir(parents=True, exist_ok=True)
-        path = d / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{a.model.replace(':', '_')}{'-' + a.label if a.label else ''}.json"
+        path = d / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{re.sub(r'[^A-Za-z0-9.-]+', '_', a.model)}{'-' + a.label if a.label else ''}.json"
     done = {x["fixture"] for x in runs}
     retrieve = None
     if a.rag:

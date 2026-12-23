@@ -32,6 +32,7 @@ class LineComment(BaseModel):
     kind: Literal["", "ask", "tighten"] = ""  # the job it comes from, when a report was written in parts
     suggestion: str = ""  # replacement text built only from what the student already wrote
     question: str = ""  # asks the student for a real detail instead of inventing one
+    already: str = ""  # words of the essay that answer the question; only looked at to decide whether the note is kept
     benefit: str = ""
     drawback: str = ""
 
@@ -135,6 +136,12 @@ PART_NAMES = {"line_comments": "notes on single sentences", "ask": "questions ab
 KINDS = {"comprehensive": {"ask": 3, "tighten": 3}, "line_by_line": {"ask": 5, "tighten": 5}, "conciseness": {"tighten": 8}}
 
 
+def _with_already(notes: dict) -> dict:
+    """After its question each note names the words of the essay that already answer it, if there are any: whoever has to look for them finds out that
+    nothing is missing there, and the note goes (engine.answered_already)."""
+    return _items(0, notes["maxItems"], **notes["items"]["properties"], already=STR)
+
+
 def part_schemas(mode_name: str, mode: dict, include_prompt: bool, has_sources: bool = True) -> dict[str, dict]:
     whole, kinds = ollama_schema(mode, include_prompt, has_sources)["properties"], mode.get("kinds") or KINDS.get(mode_name)
     out = {}
@@ -147,6 +154,10 @@ def part_schemas(mode_name: str, mode: dict, include_prompt: bool, has_sources: 
             props = {"line_comments": _items(0, kinds[job], **item)}
         elif job == "line_comments" and kinds:
             continue
+        if job in ("ask", "line_comments"):
+            props = {k: _with_already(v) for k, v in props.items()}
+        if job == "changes":  # a strong draft may need none, and has to be able to say so
+            props = {k: v | {"minItems": 0} for k, v in props.items()}
         if props:
             out[job] = {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
     return out

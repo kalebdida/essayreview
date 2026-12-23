@@ -82,7 +82,8 @@ def _sanity(report: ReviewReport, fields) -> None:
         raise ReviewError("Verdict is too short to be a genuine review.")
     if "readiness" in fields and len(report.readiness.explanation.split()) < 5:
         raise ReviewError("Readiness explanation is missing.")
-    if "changes" in fields and not report.recommendations and not report.corrections and not report.line_comments:
+    # Only a report in one answer: the part that writes the changes may find that a strong draft needs none.
+    if "changes" in fields and len(fields) > 1 and not report.recommendations and not report.corrections and not report.line_comments:
         raise ReviewError("The report contains no actionable feedback.")
 
 
@@ -214,6 +215,16 @@ def fallback_question(quote: str, asked: set[str]) -> str:
 # The complaint is that a sentence says too little. Rewording it cannot help: only the student can supply what is missing.
 SAYS_TOO_LITTLE_RE = re.compile(r"\b(vague|generic|general(ly|ised|ized)?|broad(ly)?|abstract|unspecific|cliché\w*|cliche\w*|overused|unsubstantiated|without (showing|evidence|proof|detail)|"
                                 r"lack(s|ing)?|tells|no (detail|evidence|example|moment)|not show\w*|doesn[’']t show|asserted|empty|commonplace|could be anyone)\b", re.I)
+
+
+def answered_already(already: str, note: dict, at: dict, text: str) -> bool:
+    """The model names the words of the essay that answer its own question (schema._with_already): then nothing is missing there. Words that only
+    repeat the passage the note is about don't show that, nor does a scrap of two words."""
+    found = locate_quote(text, already) if note.get("question") and not note.get("suggestion") else None
+    if not found:
+        return False
+    outside = text[found[0]:max(found[0], min(found[1], at["start"]))] + " " + text[min(found[1], max(found[0], at["end"])):found[1]]
+    return len(outside.split()) >= 3
 
 
 def repeats_rest(suggestion: str, at: dict, text: str) -> bool:
@@ -401,6 +412,9 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
         if not r:
             stats["items_dropped"] += 1
             continue
+        if answered_already(item.pop("already", ""), item, r, text):
+            stats["answered_already"] = stats.get("answered_already", 0) + 1
+            continue
         obs, eff = item.get("observation", "").strip(), item.get("effect", "").strip()
         item["comment"] = (obs + (" " + eff if eff else "")).strip()
         if item.get("suggestion"):
@@ -437,6 +451,9 @@ def validate_report(report: ReviewReport, text: str, allowed_source_ids: set[str
             else:
                 asked.add(qkey)
         if not item.get("question") and (item.get("withheld_suggestion") or item.get("needs_detail") or item.get("kind") == "ask"):
+            if item["priority"] == "optional":  # the passage works; without its own question or rewrite the note would only make work
+                stats["items_dropped"] += 1
+                continue
             item["question"] = fallback_question(r["text"], asked)
         # MARGIN's own standard question doesn't turn a stock remark into a useful note.
         actionable = item.get("suggestion", "") or ("" if FALLBACK_QUESTION_RE.search(item.get("question", "")) else item.get("question", ""))
@@ -736,11 +753,17 @@ def add_last_step(result: dict, mode: dict) -> None:
 
 
 def add_first_step(result: dict) -> None:
-    """The summary ends with the first step of the revision plan. The part that sums up can't see the plan, so it isn't asked for advice."""
+    """The summary ends with the first step of the revision plan, or says that there is none. The part that sums up can't see the plan, so it isn't asked for advice."""
     step = next(iter(result["recommendations"]), None)
     if step:
         what = step["action"][0].lower() + step["action"][1:] if step["action"][1:2].islower() else step["action"]
         result["verdict"] = f"{result['verdict']} {'If you change one thing' if step['priority'] == 'optional' else 'The change that matters most'}: {what}".strip()
+    elif not result.get("uncertain") and all(c["priority"] == "optional" for c in result["line_comments"]):
+        if result["readiness"]["level"] == "needs_revision":  # whoever judged couldn't see that the others found nothing that has to change
+            result["readiness"]["level"] = "nearly_ready"
+        elif result["readiness"]["level"] in ("nearly_ready", "ready"):
+            nothing = "Apart from the errors listed under Fixes, nothing" if result["corrections"] else "Nothing"
+            result["verdict"] = f"{result['verdict']} {nothing} in it has to change. Read it aloud once more, and ask someone who knows you whether it sounds like you.".strip()
 
 
 def finish(report: ReviewReport, text: str, allowed: set[str], context: str, mode: dict, mechanics: list[dict], books: str = "") -> tuple[dict, dict]:

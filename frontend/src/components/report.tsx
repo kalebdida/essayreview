@@ -327,7 +327,7 @@ function Checked({ v, by, ms }: { v: any; by: string; ms?: number }) {
   const all = v.quotes_checked ?? 0, real = v.quotes_verified ?? 0, open = React.useState(false);
   const out = ([[v.items_dropped, "a note without a real quote", "notes without a real quote"], [v.misquotes_dropped, "a note that misquoted you", "notes that misquoted you"], [v.generic_dropped, "a comment that would fit any essay", "comments that would fit any essay"],
     [v.suggestions_withheld, "a rewrite that added what you didn’t write", "rewrites that added what you didn’t write"], [v.corrections_rejected, "a “correction” that changed more than a mistake", "“corrections” that changed more than a mistake"],
-    [v.examples_withheld, "a made-up example", "made-up examples"], [v.questions_dropped, "a question that assumed something about you", "questions that assumed something about you"], [v.questions_repeated, "a question that was asked already", "questions that were asked already"]] as [number | undefined, string, string][]).filter(([n]) => n);
+    [v.examples_withheld, "a made-up example", "made-up examples"], [v.questions_dropped, "a question that assumed something about you", "questions that assumed something about you"], [v.questions_repeated, "a question that was asked already", "questions that were asked already"], [v.answered_already, "a question that your essay already answers", "questions that your essay already answers"]] as [number | undefined, string, string][]).filter(([n]) => n);
   return (
     <div className="mt-6 max-w-2xl text-sm leading-relaxed text-ink-3">
       <p>{all > 0 && <>{real === all ? `MARGIN looked for ${all === 1 ? "its quote" : `all ${all} quotes`} in your essay, and ${all === 1 ? "it is" : "every one is"} there. ` : `MARGIN looked for its ${all} quotes in your essay. ${real ? `${real} ${real === 1 ? "is" : "are"} there, and the rest was thrown out.` : "None of them is there, so all were thrown out."} `}</>}
@@ -482,6 +482,7 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
   const walkOrder = [...byKind("issue"), ...byKind("line"), ...byKind("fix")].sort((a, b) => (PORDER[a.priority] - PORDER[b.priority]) || ((a.ref?.start ?? 1e9) - (b.ref?.start ?? 1e9))).concat(byKind("strength"));
   const planDone = res.recommendations.filter((_: any, i: number) => plan[i]).length;
   const counts = { issue: byKind("issue").length, line: byKind("line").length, fix: byKind("fix").length, strength: byKind("strength").length };
+  const prios = ["critical", "important", "optional"].filter((p) => notes.some((n) => (n.kind === "issue" || n.kind === "line") && n.priority === p)); // only what there is to choose from
   const analysed = res.scores?.length && res.analyses.every((a: any) => a.score) ? 0 : res.analyses.length; // what the scores say already isn't said again
   const sectionCount: Record<string, number> = { issues: counts.issue, lines: counts.line, fixes: counts.fix, plan: res.recommendations.length, strengths: counts.strength,
     scores: res.scores?.length || 0, analysis: analysed, prompt: res.prompt_analysis ? 1 : 0, sources: r.sources?.length || 0 };
@@ -537,16 +538,15 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
                 <p className="mt-2 text-sm text-ink-3">Is that what you want to be remembered for? If not, that is your next revision.</p>
               </div>)}
             <div className="stagger mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {(["issue", "line", "fix", "strength"] as Kind[]).map((k) => (
-                <motion.button key={k} whileHover={{ y: -4, scale: 1.02 }} whileTap={{ scale: 0.96 }} onClick={() => counts[k] && scrollTo(SEC_OF[k])}
-                  onMouseEnter={() => setHot(k)} onMouseLeave={() => setHot(null)}
-                  className="group relative overflow-hidden rounded-2xl border bg-paper/50 px-4 py-3 text-left transition-colors"
-                  style={{ borderColor: hot === k ? KIND[k].color : "rgb(44 54 114 / .7)" }}>
-                  <div className="relative flex items-center gap-2.5">
-                    <p className="font-display text-3xl font-extrabold" style={{ color: KIND[k].color }}><AnimatedNumber value={counts[k]} /></p>
-                  </div>
-                  <p className="relative mt-0.5 text-base text-ink-2">{KIND[k].plural}</p>
-                </motion.button>))}
+              {(["issue", "line", "fix", "strength"] as Kind[]).map((k) => {
+                const inside = <><p className={cn("font-display text-3xl font-extrabold", !counts[k] && "text-ink-3")} style={{ color: counts[k] ? KIND[k].color : undefined }}><AnimatedNumber value={counts[k]} /></p>
+                  <p className="mt-0.5 text-base text-ink-2">{counts[k] === 1 ? KIND[k].label : KIND[k].plural}</p></>;
+                // nothing to go to: not a button
+                return !counts[k] ? <div key={k} className="rounded-2xl border border-rule/50 px-4 py-3">{inside}</div> : (
+                  <motion.button key={k} whileHover={{ y: -4, scale: 1.02 }} whileTap={{ scale: 0.96 }} onClick={() => scrollTo(SEC_OF[k])}
+                    onMouseEnter={() => setHot(k)} onMouseLeave={() => setHot(null)}
+                    className="group rounded-2xl border bg-paper/50 px-4 py-3 text-left transition-colors"
+                    style={{ borderColor: hot === k ? KIND[k].color : "rgb(44 54 114 / .7)" }}>{inside}</motion.button>); })}
             </div>
             <Checked v={v} by={r.model} ms={r.duration_ms} />
           </div>
@@ -591,11 +591,11 @@ export function Report({ r, decide, reload = () => {}, example }: { r: any; deci
                 </button>))}
             </nav>
 
-            {(counts.issue + counts.line) > 0 && (
+            {prios.length > 1 && (
               <div className="mb-6 flex flex-wrap items-center gap-2 print:hidden">
                 <span className="text-sm font-semibold text-ink-3">Priority</span>
-                {["all", "critical", "important", "optional"].map((p) => (
-                  <motion.button key={p} whileTap={{ scale: 0.92 }} onClick={() => setPrio(p)} className={cn("group relative min-h-10 rounded-full px-4 text-sm font-semibold capitalize transition", prio === p ? "text-paper" : "bg-paper-2/60 text-ink-2 hover:text-ink")}>
+                {["all", ...prios].map((p) => (
+                  <motion.button key={p} whileTap={{ scale: 0.92 }} aria-pressed={prio === p} onClick={() => setPrio(p)} className={cn("group relative min-h-10 rounded-full px-4 text-sm font-semibold capitalize transition", prio === p ? "text-paper" : "bg-paper-2/60 text-ink-2 hover:text-ink")}>
                     {prio === p && <motion.span layoutId="prio-pill" className="absolute inset-0 rounded-full bg-ink" />}
                     <span className="relative flex items-center gap-1.5">{p}</span>
                   </motion.button>))}

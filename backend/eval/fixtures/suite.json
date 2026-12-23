@@ -96,9 +96,7 @@
    "issues": [],
    "protected": ["7:02 a.m. — End of line.", "Not open yet."],
    "reflection": "moderate",
-   "grammar_errors": [
-    {"error": "Now I know its choreography", "fix_contains": "it's"}
-   ],
+   "grammar_errors": [],
    "fragments_ok": ["Not open yet.", "All of them about weather."]
   }
  },

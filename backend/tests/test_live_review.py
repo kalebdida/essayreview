@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.analysis.engine import finish, run_review
+from app.analysis.engine import add_first_step, finish, run_review
 from app.analysis.live import LiveNotes, finished_part, passage_in_hand, started_change
 from app.analysis.modes import MODES
 from app.analysis.prompts import JOB_FIELDS, SYSTEM_CORE, _core, build_part
@@ -364,7 +364,7 @@ def test_parts_written_at_once_make_one_report(monkeypatch):
 
 
 def test_only_the_part_that_failed_is_written_again(monkeypatch):
-    p = Several({"changes": '{"changes": []}'})
+    p = Several({"changes": '{"changes": ['})
     out, seen, told = _several(monkeypatch, p)
     assert sorted(j for j, *_ in p.asked) == ["ask", "changes", "changes", "judge", "keep", "tighten"] and out["result"]["weaknesses"]
     assert any("retrying" in line for line in told)
@@ -413,6 +413,52 @@ def test_a_part_that_only_asks_always_asks(monkeypatch):
     out, _, _ = _several(monkeypatch, Several())
     note = out["result"]["line_comments"][0]
     assert note["kind"] == "ask" and "coach" not in note["question"] and "I did many different tasks" in note["question"]
+
+
+def test_an_optional_note_without_its_own_question_goes(monkeypatch):
+    """The passage works. MARGIN's standard question in place of the model's own would only make work for the student."""
+    monkeypatch.setitem(Several.WRITES, "ask", {"line_comments": [ASKED | {"question": "What did your coach say in her kitchen?", "priority": "optional"}]})
+    out, _, _ = _several(monkeypatch, Several())
+    assert [c["kind"] for c in out["result"]["line_comments"]] == ["tighten"]
+
+
+def test_a_question_that_the_essay_answers_is_not_asked(monkeypatch):
+    """The model names the words that answer its own question. Only words from elsewhere in the essay count: not the passage itself, nothing made up, no scrap."""
+    def notes(already, **more):
+        monkeypatch.setitem(Several.WRITES, "ask", {"line_comments": [ASKED | {"already": already} | more]})
+        out, _, _ = _several(monkeypatch, Several())
+        kept = [c for c in out["result"]["line_comments"] if c["kind"] == "ask"]
+        assert not any("already" in c for c in out["result"]["line_comments"])  # it was only for the decision
+        return kept, out["validation"].get("answered_already", 0)
+    assert notes(TIGHTER["quote"]) == ([], 1)
+    for nothing in ("", ASKED["quote"], "tasks in her kitchen", "I washed the rice in the sink.", "of rice"):
+        kept, gone = notes(nothing)
+        assert [c["question"] for c in kept] == [ASKED["question"]] and not gone, nothing
+
+
+def test_a_strong_draft_may_need_no_change(monkeypatch):
+    """The part that gives the main advice may come back empty: nothing is made up to fill the plan, and the summary says so."""
+    monkeypatch.setitem(Several.WRITES, "changes", {"changes": []})
+    monkeypatch.setitem(Several.WRITES, "ask", {"line_comments": []})
+    monkeypatch.setitem(Several.WRITES, "tighten", {"line_comments": [TIGHTER | {"priority": "optional"}]})
+    monkeypatch.setitem(Several.WRITES, "keep", {k: REPORT[k] for k in PARTS["keep"] if k in REPORT} | {"corrections": []})
+    judge = {k: REPORT[k] for k in PARTS["judge"] if k in REPORT}
+
+    def verdict(level):
+        monkeypatch.setitem(Several.WRITES, "judge", judge | {"readiness": judge["readiness"] | {"level": level}})
+        p = Several()
+        out, _, _ = _several(monkeypatch, p)
+        assert not out["result"]["recommendations"] and [j for j, *_ in p.asked].count("changes") == 1  # asked once: it was an answer
+        return out["result"]["verdict"] + " | " + out["result"]["readiness"]["level"]
+    assert "Apart from the errors listed under Fixes, nothing in it has to change" in verdict("nearly_ready")  # "I dont use a cup" is one
+    revise = verdict("needs_revision")  # its reason says what is still missing, so the summary doesn't say "nothing", but the label follows the notes
+    assert "has to change" not in revise and revise.endswith("| nearly_ready") and verdict("not_ready").endswith("| not_ready")
+    monkeypatch.setitem(Several.WRITES, "ask", {"line_comments": [ASKED]})  # an important question is still open
+    assert "has to change" not in verdict("ready")
+    assert verdict("needs_revision").endswith("| needs_revision")
+    clean = {"recommendations": [], "corrections": [], "line_comments": [], "readiness": {"level": "ready"}, "verdict": "Your essay is about rice."}
+    add_first_step(clean)
+    assert clean["verdict"].startswith("Your essay is about rice. Nothing in it has to change.")
 
 
 def test_the_student_reads_paragraph_names_without_brackets(monkeypatch):
@@ -496,10 +542,13 @@ def test_the_instructions_name_every_field_in_the_order_of_the_form():
         assert re.findall(r"(?:^|[.;] )(\w+) = ", told[k]) == list(form[k]["items"]["properties"]), k
 
 
-def test_every_part_is_told_the_fields_of_its_form_in_order():
+@pytest.mark.parametrize("library", [True, False])
+def test_every_part_is_told_the_fields_of_its_form_in_order(library):
     for mode, m in MODES.items():
-        for job, shape in part_schemas(mode, m, include_prompt=mode == "prompt_compliance").items():
-            told = {k: v for k, v in re.findall(r"^- (\w+): (.*)$", _core(job, shape["properties"]), re.M)}
+        for job, shape in part_schemas(mode, m, include_prompt=mode == "prompt_compliance", has_sources=library).items():
+            system, _ = build_part(job, shape, mode=mode, essay=ESSAY, text=TEXT, stats=analyze(TEXT), refs=[], principles=[])
+            assert ("source_ids" in system) == (library and job == "changes")  # a form without it, and a prompt that asks for it, made the model write it into the advice
+            told = {k: v for k, v in re.findall(r"^- (\w+): (.*)$", system, re.M)}
             assert list(told) == list(shape["properties"]), (mode, job)
             for k, form in shape["properties"].items():
                 if "properties" in form.get("items", {}) or k == "prompt_analysis":
