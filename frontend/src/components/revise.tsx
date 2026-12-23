@@ -15,7 +15,8 @@ import type { Past } from "@/components/since";
 import { api, cn } from "@/lib/api";
 
 /** Where a passage stands in the editor, whatever quotation marks and line breaks it has. */
-export function findRange(editor: Editor, needle: string): { from: number; to: number } | null {
+/** Where a passage stands in the editor. With `turn` it is a single word, and the place is the first, second, third … where it stands on its own. */
+export function findRange(editor: Editor, needle: string, turn?: number): { from: number; to: number } | null {
   let text = ""; const map: number[] = [];
   editor.state.doc.descendants((node, pos) => {
     if (node.isText) { for (let i = 0; i < node.text!.length; i++) { text += node.text![i]; map.push(pos + i); } }
@@ -23,6 +24,10 @@ export function findRange(editor: Editor, needle: string): { from: number; to: n
   });
   const norm = (s: string) => s.replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
   let i = norm(text).indexOf(norm(needle)), length = needle.length;
+  if (turn !== undefined) {
+    const all = [...norm(text).matchAll(new RegExp(`(?<![\\w'])${norm(needle).replace(/[^\w\s']/g, "\\$&")}(?![\\w'])`, "gi"))];
+    if (all.length) i = all[turn % all.length].index;
+  }
   if (i < 0) { const one = norm(needle).replace(/\s+/g, " "); i = norm(text).replace(/\s/g, " ").indexOf(one); length = one.length; } // more than one paragraph
   if (i < 0) return null;
   const from = map[i]; let endIdx = i + length - 1; while (endIdx > i && map[endIdx] === -1) endIdx--;

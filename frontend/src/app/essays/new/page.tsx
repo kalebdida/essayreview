@@ -59,8 +59,8 @@ function NewEssay() {
         <AnimatePresence initial={false}>{type === "supplemental" && (
           <motion.div key="school" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }} exit={{ height: 0, opacity: 0, overflow: "hidden" }} transition={{ duration: 0.36, ease: [0.2, 0.8, 0.2, 1] }} style={{ overflow: "hidden" }} className="lg:col-span-2">
             <div className="grid gap-5 md:grid-cols-2">
-              <Field label="Category"><Select value={f.category} onChange={set("category")}>{Object.entries(CATEGORY_LABELS).filter(([k]) => k !== "personal_statement").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-              <Field label="University or institution"><Input value={f.institution} onChange={set("institution")} /></Field>
+              <Field label="Kind of essay"><Select value={f.category} onChange={set("category")}>{Object.entries(CATEGORY_LABELS).filter(([k]) => k !== "personal_statement").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+              <Field label="College or university"><Input value={f.institution} onChange={set("institution")} /></Field>
               <Field label="Exact prompt" hint="Paste it word for word. MARGIN checks your draft against everything it asks for." className={major ? "" : "md:col-span-2"}><Textarea rows={4} required value={f.prompt} onChange={set("prompt")} /></Field>
               {major && <Field label="Intended major"><Input value={f.intended_major} onChange={set("intended_major")} /></Field>}
             </div>
@@ -85,7 +85,7 @@ function NewEssay() {
               <Field label="Deadline"><DateField value={f.deadline} onChange={set("deadline")} /></Field>
             </div>
             {type === "personal_statement" && <Field label="Prompt"><Textarea rows={3} value={f.prompt} onChange={set("prompt")} placeholder="e.g. a Common App prompt, pasted exactly" /></Field>}
-            {projects && projects.length > 0 && <Field label="Application project"><Select value={f.project_id} onChange={set("project_id")}><option value="">None</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>}
+            {projects && projects.length > 0 && <Field label="Application"><Select value={f.project_id} onChange={set("project_id")}><option value="">None</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>}
             <Field label="What should the reviewer know?" hint="What you want to say with it, and what worries you."><Textarea rows={3} value={f.context} onChange={set("context")} /></Field>
             {type === "supplemental" && <Field label="What you checked about the college" hint="Facts from its own pages, with links. MARGIN takes these as true and asks you to check every other claim about the college."><Textarea rows={4} value={f.research_notes} onChange={set("research_notes")} /></Field>}
           </div>

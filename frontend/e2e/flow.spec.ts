@@ -355,6 +355,7 @@ test.describe.serial("MARGIN end-to-end", () => {
       }
     };
     const enter = async (u: { email: string; password: string }) => {
+      await page.context().clearCookies(); // whoever is signed in already is led from the sign-in page to the desk
       await page.goto("/login");
       await page.getByLabel("Email").fill(u.email);
       await page.getByLabel("Password").fill(u.password);
@@ -363,6 +364,7 @@ test.describe.serial("MARGIN end-to-end", () => {
     };
     await look("/", "/welcome", "/join", "/example", "/login", "/register", "/privacy", "/new-password", "/no/such/page");
     await enter(student);
+    for (const url of ["/login", "/register", "/join"]) { await page.goto(url); await expect(page.getByRole("heading", { name: url === "/join" ? /./ : /^(Good|Still|Up)/ }).first(), url).toBeVisible(); }
     const review = await page.evaluate(async () => {
       const get = async (url: string) => (await fetch(`/api${url}`)).json();
       for (const e of await get("/essays")) for (const r of await get(`/essays/${e.id}/reviews`)) if (r.status === "completed") return { id: r.id, essay: e.id };

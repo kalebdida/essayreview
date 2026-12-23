@@ -30,13 +30,16 @@ function Needs({ of }: { of: string }) {
 
 export function AuthForm({ mode: opened }: { mode: Mode }) {
   const router = useRouter(), params = useSearchParams();
-  const { refresh } = useAuth();
+  const { user, refresh } = useAuth();
   const key = params.get("setup") || "";
   const [mode, setMode] = React.useState(opened);
   const [form, setForm] = React.useState({ email: "", password: "", name: "", invite_code: "", setup_code: key });
   const [cfg, setCfg] = React.useState<{ registration_open: boolean; invite_required: boolean; waiting_for_owner: boolean } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false), [forgot, setForgot] = React.useState(false), [seen, setSeen] = React.useState(false);
+  const goal = (u: { onboarded: boolean }) => { const next = params.get("next") || ""; return !u.onboarded ? "/onboarding" : /^\/(?![/\\])/.test(next) ? next : "/dashboard"; }; // only to a page of this site
+  const there = user && !busy && opened !== "new-password" ? goal(user) : null;
+  React.useEffect(() => { if (there) router.replace(there); }, [there, router]); // signed in already, so there is nothing to fill in here
   const [link, setLink] = React.useState<string | null>(null); // behind the #, so it is only known in the browser
   React.useEffect(() => {
     if (mode !== "new-password") return;
@@ -57,8 +60,7 @@ export function AuthForm({ mode: opened }: { mode: Mode }) {
       const r = await api<any>(`/auth/${mode}`, { method: "POST", json: mode === "login" ? { email: form.email, password: form.password } : mode === "register" ? form : { key: link, new_password: form.password } });
       try { localStorage.setItem("margin-known", "1"); } catch {} // next time this device is asked to sign in, not to sign up
       await refresh();
-      const next = params.get("next") || "";
-      router.push(!r.user.onboarded ? "/onboarding" : /^\/(?![/\\])/.test(next) ? next : "/dashboard", { transitionTypes: ["forward"] }); // only to a page of this site
+      router.push(goal(r.user), { transitionTypes: ["forward"] });
     } catch (err: any) { setError(err.message); setBusy(false); }
   };
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });

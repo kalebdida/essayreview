@@ -8,7 +8,7 @@ from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..analysis.text_stats import analyze, html_to_text, word_count
+from ..analysis.text_stats import analyze, html_to_text, sentences, word_count
 from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user
@@ -220,7 +220,7 @@ def delete_essay(essay_id: int, user: User = Depends(get_current_user), db: Sess
 @router.get("/{essay_id}/stats")
 def essay_stats(essay_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     e = own_essay(db, user, essay_id)
-    return analyze(e.content_text, e.word_limit)
+    return analyze(e.content_text, e.word_limit) | {"rhythm": [{"words": s["words"], "text": s["text"]} for s in sentences(e.content_text)][:150]}
 
 
 class VersionIn(Input):

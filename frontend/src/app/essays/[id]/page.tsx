@@ -15,6 +15,7 @@ import { useAuth, useFetch, useLiveReview } from "@/components/auth";
 import { useDraft } from "@/components/draft";
 import { Hand, Held, mark, Spot, useCard } from "@/components/hand";
 import { notice } from "@/components/notice";
+import { Counts } from "@/components/counts";
 import { findRange, OpenNotes, Revise } from "@/components/revise";
 import { AnswerQuestion } from "@/components/second-look";
 import { AppShell, BOTTOM, TAB, TabFace } from "@/components/shell";
@@ -79,9 +80,9 @@ export default function Workspace() {
     editor.commands.setContent(draft.text ?? essay.content_html ?? "", { emitUpdate: false }); setWc(countWords(editor.getText({ blockSeparator: "\n\n" }))); loaded.current = true;
   }, [editor, essay, draft]);
 
-  const locate = (text: string) => {
+  const locate = (text: string, turn?: number) => {
     if (!editor) return false;
-    const r = findRange(editor, text);
+    const r = findRange(editor, text, turn);
     if (!r) return false;
     if (phone) { // the passage is marked in the upper part of the screen; its keyboard comes when the student begins to write
       if (!reading) { last.current.at[open] = window.scrollY; flushSync(() => setReading(true)); }
@@ -124,7 +125,7 @@ export default function Workspace() {
     : k === "history" ? <>{phone && <Button size="lg" className="mb-5 w-full" onClick={keep}><Save size={21} /> Save this version</Button>}<HistoryPanel key={kept} essayId={id} onRestore={(e) => { take(e); setEssay(e); }} beforeRestore={flush} /></>
     : <>{k === "details" && <DetailsPanel essay={essay} onSaved={setEssay} onDeleted={() => { draft.drop(); router.push("/essays", { transitionTypes: ["back"] }); }} />}
       {k === "details" && phone && <Button size="lg" variant="outline" asChild className="mb-9 mt-4 w-full">{word}</Button>}
-      {(k === "stats" || phone) && <StatsPanel essayId={id} key={essay.content_text?.length} locate={(t) => { setHand(null); return locate(t); }} />}</>;
+      {(k === "stats" || phone) && <Counts essayId={id} key={essay.content_text?.length} locate={(t, turn) => { setHand(null); return locate(t, turn); }} />}</>;
   const docked = phone && reading && hand !== null, saving = draft.state === "saving" ? "Saving…" : draft.state === "waiting" ? "Unsaved changes" : draft.state === "failed" ? <span className="font-semibold text-margin">Not saved yet</span> : "All changes saved";
   return (
     <AppShell wide>
@@ -370,39 +371,19 @@ function DetailsPanel({ essay, onSaved, onDeleted }: { essay: any; onSaved: (e: 
     <Card className="space-y-4 p-5">
       <Field label="Title"><Input value={f.title} onChange={set("title")} /></Field>
       <div className="grid gap-3 min-[440px]:grid-cols-2">
-        <Field label="Category"><Select value={f.category} onChange={set("category")}>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+        <Field label="Kind of essay"><Select value={f.category} onChange={set("category")}>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         <Field label="Status"><Select value={f.status} onChange={set("status")}>{["not_started", "drafting", "revising", "final", "submitted"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</Select></Field>
         <Field label="Word limit"><Input type="number" value={f.word_limit} onChange={set("word_limit")} /></Field>
         <Field label="Deadline"><DateField value={f.deadline || ""} onChange={set("deadline")} /></Field>
       </div>
-      <Field label="Institution"><Input value={f.institution} onChange={set("institution")} /></Field>
+      <Field label="College or university"><Input value={f.institution} onChange={set("institution")} /></Field>
       <Field label="Prompt"><Textarea rows={3} value={f.prompt} onChange={set("prompt")} /></Field>
       <Field label="Intended major"><Input value={f.intended_major} onChange={set("intended_major")} /></Field>
-      <Field label="Context for reviewer"><Textarea rows={2} value={f.context} onChange={set("context")} /></Field>
-      <Field label="Verified research notes"><Textarea rows={3} value={f.research_notes} onChange={set("research_notes")} /></Field>
-      <Field label="Application project"><Select value={f.project_id ?? ""} onChange={set("project_id")}><option value="">None</option>{(projects || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
+      <Field label="What should the reviewer know?"><Textarea rows={2} value={f.context} onChange={set("context")} /></Field>
+      <Field label="What you checked about the college" hint="Facts from its own pages. MARGIN takes these as true."><Textarea rows={3} value={f.research_notes} onChange={set("research_notes")} /></Field>
+      <Field label="Application"><Select value={f.project_id ?? ""} onChange={set("project_id")}><option value="">None</option>{(projects || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
       {msg && <p className="text-sm text-ink-2">{msg}</p>}
       <div className="flex justify-between"><Button onClick={save}>Save details</Button><Button variant="danger" onClick={async () => { if (await sure("Delete this essay?", "Delete the essay", "Its versions and reviews go with it. This can’t be undone.")) { await api(`/essays/${essay.id}`, { method: "DELETE" }); onDeleted(); } }}>Delete</Button></div>
     </Card>
-  );
-}
-
-function StatsPanel({ essayId, locate }: { essayId: string; locate: (t: string) => boolean }) {
-  const { data, error } = useFetch<any>(`/essays/${essayId}/stats`);
-  if (!data) return <Spinner error={error} />;
-  return (
-    <div className="space-y-4 text-sm">
-      <Card className="grid grid-cols-3 gap-3 p-4 text-center">
-        {[["Words", data.word_count], ["Sentences", data.sentence_count], ["Paragraphs", data.paragraph_count], ["Avg sentence", `${data.avg_sentence_length}w`], ["Variation (sd)", data.sentence_length_sd], ["Reading ease", data.flesch_reading_ease ?? "—"]].map(([l, v]) => (
-          <div key={l as string}><p className="font-display text-2xl">{v}</p><p className="text-sm text-ink-3">{l}</p></div>))}
-      </Card>
-      <p className="text-sm text-ink-3">Automated, model-free measurements. They describe the draft; they are not grades.</p>
-      {data.cliches.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Commonly overused phrases</p><div className="flex flex-wrap gap-1.5">{data.cliches.map((c: any, i: number) => <button key={i} onClick={() => locate(c.phrase)} className="rounded-full bg-ochre-soft px-2.5 py-1 text-sm text-ochre">{c.phrase}</button>)}</div><p className="mt-2 text-sm text-ink-3">Not errors — but worth checking whether your own words would be more precise.</p></Card>}
-      {data.repeated_words.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Frequently repeated words</p><p className="text-ink-2">{data.repeated_words.map((w: any) => `${w.word} ×${w.count}`).join(" · ")}</p></Card>}
-      {data.repeated_sentence_openers.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Repeated sentence openers</p><p className="text-ink-2">{data.repeated_sentence_openers.map((w: any) => `“${w.word}…” ×${w.count}`).join(" · ")}</p></Card>}
-      {data.intensifiers.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Intensifiers</p><p className="text-ink-2">{data.intensifiers.map((w: any) => `${w.word} ×${w.count}`).join(" · ")}</p></Card>}
-      {data.mechanics.length > 0 && <Card className="p-4"><p className="mb-2 font-semibold">Possible mechanics issues</p><ul className="space-y-1">{data.mechanics.map((m: any, i: number) => <li key={i}><button className="text-left hover:underline" onClick={() => m.start != null && locate(m.text.trim())}>{m.issue}: <span className="font-mono text-sm">{m.text.trim() || "␣"}</span></button></li>)}</ul></Card>}
-      <Card className="p-4"><p className="mb-2 font-semibold">Longest sentences</p><ul className="space-y-2">{data.longest_sentences.map((s: any, i: number) => <li key={i}><button onClick={() => locate(s.text)} className="text-left font-serif text-ink-2 hover:text-ink">{s.words} words — “{s.text.slice(0, 120)}{s.text.length > 120 ? "…" : ""}”</button></li>)}</ul></Card>
-    </div>
   );
 }

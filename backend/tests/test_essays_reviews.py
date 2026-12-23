@@ -318,3 +318,12 @@ def test_interrupted_reviews_are_released_on_startup(client):
     assert rv.status == "failed" and "restarted" in rv.error
     db.close()
     assert client.get(f"/api/reviews/{rid}", headers=h).json()["status"] == "failed"
+
+
+def test_the_numbers_of_a_draft_list_its_sentences_in_order(client):
+    h = make_user(client)
+    text = "I count the stairs. There are forty-one of them between our door and the street. I still count them."
+    eid = client.post("/api/essays", headers=h, json={"title": "Stairs", "content_html": f"<p>{text}</p>"}).json()["id"]
+    got = client.get(f"/api/essays/{eid}/stats", headers=h).json()
+    assert [s["text"] for s in got["rhythm"]] == ["I count the stairs.", "There are forty-one of them between our door and the street.", "I still count them."]
+    assert sum(s["words"] for s in got["rhythm"]) == got["word_count"] and got["sentence_count"] == 3
