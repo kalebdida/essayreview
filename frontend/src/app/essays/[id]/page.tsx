@@ -27,6 +27,7 @@ import { useAi } from "@/components/ai";
 import { api, CATEGORY_LABELS, cn, countWords, fmtDate } from "@/lib/api";
 import { useCalm } from "@/lib/calm";
 import { paragraphsOf, tidy } from "@/lib/pasted";
+import { within } from "@/lib/place";
 import { ask, sure } from "@/components/questions";
 import { DateField } from "@/components/date";
 
@@ -55,7 +56,7 @@ export default function Workspace() {
   /** Each of a phone's panels is left where it was, and comes in from the side it lies on. */
   const turn = (to: "text" | Tab) => { if (to === open) { window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); return; } last.current.at[open] = window.scrollY; setReading(to === "text"); if (to !== "text") setTab(to); };
   React.useLayoutEffect(() => {
-    const before = last.current.open; last.current.open = open;
+    const before = last.current.open; last.current.open = open; within(open === "text" || open === "all" ? "" : open);
     if (before === open || open === "all" || before === "all") return;
     window.scrollTo(0, last.current.at[open] || 0);
     const by = BAR.findIndex(([k]) => k === open) > BAR.findIndex(([k]) => k === before) ? 1 : -1, box = open === "text" ? column.current : aside.current;

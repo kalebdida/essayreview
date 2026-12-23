@@ -7,6 +7,7 @@ import * as React from "react";
 import Link, { useGoing } from "@/components/link";
 import { cn } from "@/lib/api";
 import { useCalm } from "@/lib/calm";
+import { arrive, begin, popped } from "@/lib/place";
 import { essay, inside, travelled, up } from "@/lib/ways";
 import { Sheet } from "./sheet";
 import { Alive } from "./alive";
@@ -203,15 +204,17 @@ function OnItsWay() {
 /** What stays where it is while the pages change: the bar at the top, and on a phone the one at the bottom. */
 export function Frame() {
   const still = useCalm();
-  const { user, logout } = useAuth(), path = usePathname(), back = up(path), last = React.useRef(path), returned = React.useRef("");
+  const { user, logout } = useAuth(), path = usePathname(), back = up(path), last = React.useRef(path), returned = React.useRef(""), shown = React.useRef(path);
   last.current = path;
   React.useEffect(() => {
-    const first = (e: PopStateEvent) => { returned.current = travelled(last.current, window.location.pathname, (e as any).hasUAVisualTransition)[0] ?? ""; };
+    const first = (e: PopStateEvent) => { popped(); returned.current = travelled(last.current, window.location.pathname, (e as any).hasUAVisualTransition)[0] ?? ""; };
     const then = () => { const how = returned.current; if (how) React.startTransition(() => React.addTransitionType(how)); };
     window.addEventListener("popstate", first, true);
     const t = setTimeout(() => window.addEventListener("popstate", then)); // after the router's own: a page that has to be fetched first is told as well
     return () => { clearTimeout(t); window.removeEventListener("popstate", first, true); window.removeEventListener("popstate", then); };
   }, []);
+  React.useLayoutEffect(() => { if (shown.current !== path) arrive(path); shown.current = path; }, [path]);
+  React.useLayoutEffect(() => begin(last.current), []);
   // With the back button React puts a page that it still has in place at once, without a view transition. Then the page comes in by itself.
   React.useLayoutEffect(() => {
     const how = returned.current, from = ({ back: -30, left: -38, forward: 72, right: 38 } as Record<string, number>)[how]; returned.current = "";

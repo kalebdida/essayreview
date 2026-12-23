@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Bookmark, Check, ExternalLink, X } from "lucide-react";
+import { ArrowRight, Bookmark, Check, ExternalLink, X } from "lucide-react";
 import { useParams } from "next/navigation";
 import * as React from "react";
 import { useFetch } from "@/components/auth";
@@ -12,7 +12,7 @@ import type { Lesson, Principle } from "@/components/lesson/types";
 import { type Stop, Way } from "@/components/lesson/way";
 import Link from "@/components/link";
 import { Markdown } from "@/components/markdown";
-import { AppShell } from "@/components/shell";
+import { AppShell, Back } from "@/components/shell";
 import { NotHere } from "@/components/struck-out";
 import { Button, Spinner, useTab } from "@/components/ui";
 import { api, cn } from "@/lib/api";
@@ -43,7 +43,7 @@ function Open({ m, set }: { m: Lesson; set: (m: Lesson) => void }) {
   const done = async (yes: boolean) => { await api(`/academy/${m.slug}/complete?done=${yes}`, { method: "POST" }); set({ ...m, completed: yes }); if (yes) drop(window.innerWidth / 2, window.innerHeight * 0.6, 2.8); };
   return (<>
     <header className="mb-9 md:mb-12">
-      <Link href="/academy" className="focus-ring mb-5 inline-flex min-h-10 items-center gap-2 rounded-lg text-base font-medium text-ink-2 hover:text-ink max-lg:hidden"><ArrowLeft size={20} /> {m.track}</Link>
+      <Back href="/academy">{m.track}</Back>
       <Said className="max-w-[17ch] font-display text-[2.7rem] font-bold leading-[1.02] tracking-[-.03em] md:text-[4.7rem]">{m.title}</Said>
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.45 }}>
         <p className="mt-5 max-w-[40ch] font-serif text-[1.45rem] leading-snug text-ink-2 md:text-[1.9rem]">{m.summary}</p>
