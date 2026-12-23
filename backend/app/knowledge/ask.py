@@ -102,7 +102,7 @@ def _prompt(question: str, passages: list[dict]) -> tuple[str, str]:
 
 
 def _names_writer(question: str, writer: str) -> bool:
-    """"Bauld" or "Harry Bauld", but not another person of that name: "Martin Luther King" isn't Stephen King."""
+    """"Okafor" or "Ada Okafor", but not another person of that name: "Martin Luther King" isn't Stephen King."""
     parts = writer.split()
     if len(parts) not in (2, 3) or INSTITUTION.search(writer):
         return False
