@@ -242,6 +242,19 @@ test.describe.serial("MARGIN end-to-end", () => {
     await page.reload();
     await expect(shelf.locator("[data-book]").first()).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("answer")).toHaveCount(0);
+    // the index of lessons below: found by a word, opened where it stands, kept for later
+    await page.getByLabel("Find a lesson").fill("hook");
+    await expect(page.getByText(/^\d+ of \d+ lessons/)).toBeVisible();
+    const line = page.locator("[data-lesson]", { hasText: "Not every opening needs a hook" });
+    await line.click();
+    await expect(line).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText(/If the first line is louder than the essay/)).toBeVisible();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Saved", exact: true }).last()).toBeDisabled();
+    await page.getByLabel("Find a lesson").fill("");
+    await page.getByRole("group", { name: "Part of the essay" }).getByRole("button", { name: /^The ending/ }).click();
+    await expect(page.locator("section[aria-labelledby^=part-]")).toHaveCount(1);
+    await expect.poll(() => stumbling(page), { timeout: 20_000 }).toEqual([]);
   });
 
   test("every page works for a screen reader and has a name of its own", async ({ page }) => {

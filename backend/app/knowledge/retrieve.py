@@ -33,25 +33,25 @@ def _tok(t: str) -> list[str]:
     return [w for w in TOK.findall(t.lower()) if w not in STOP]
 
 
-def bm25(query: str, docs: list[tuple[int, str]], k: int) -> list[tuple[int, float]]:
-    q = _tok(query)
-    if not q or not docs:
-        return []
-    toks = [(i, _tok(t)) for i, t in docs]
-    N = len(toks)
-    avg = sum(len(t) for _, t in toks) / N
-    df = Counter(w for _, t in toks for w in set(t))
-    scores = []
-    for i, t in toks:
-        tf = Counter(t)
-        s = 0.0
-        for w in q:
-            if w in tf:
-                idf = math.log(1 + (N - df[w] + 0.5) / (df[w] + 0.5))
-                s += idf * tf[w] * 2.2 / (tf[w] + 1.2 * (0.25 + 0.75 * len(t) / avg))
-        if s > 0:
-            scores.append((i, s))
-    return sorted(scores, key=lambda x: -x[1])[:k]
+def bm25(queries: list[str], docs: list[tuple[int, str]], k: int) -> list[list[tuple[int, float]]]:
+    """The best `k` of `docs` for each query."""
+    counted = [(i, Counter(_tok(t))) for i, t in docs]
+    lengths = {i: sum(tf.values()) for i, tf in counted}
+    N, avg = len(counted), sum(lengths.values()) / max(1, len(counted)) or 1
+    having: dict[str, list[tuple[int, int]]] = {}
+    for i, tf in counted:
+        for w, n in tf.items():
+            having.setdefault(w, []).append((i, n))
+    out = []
+    for q in queries:
+        scores: dict[int, float] = {}
+        for w in _tok(q):
+            found = having.get(w, [])
+            idf = math.log(1 + (N - len(found) + 0.5) / (len(found) + 0.5))
+            for i, n in found:
+                scores[i] = scores.get(i, 0.0) + idf * n * 2.2 / (n + 1.2 * (0.25 + 0.75 * lengths[i] / avg))
+        out.append(sorted(scores.items(), key=lambda x: (-x[1], x[0]))[:k])
+    return out
 
 
 def keyword_search(db, query: str, k: int, sids: list[int]) -> list[tuple[int, float]]:
@@ -62,7 +62,7 @@ def keyword_search(db, query: str, k: int, sids: list[int]) -> list[tuple[int, f
         rows = db.execute(text(KEYWORDS), {"words": words, "sids": sids, "k": k}) if words else []
         return [(r.id, float(r.r)) for r in rows]
     rows = db.execute(select(KnowledgeChunk.id, KnowledgeChunk.text, KnowledgeChunk.section).where(KnowledgeChunk.source_id.in_(sids))).all()
-    return bm25(query, [(r.id, f"{r.section} {r.text}") for r in rows], k)
+    return bm25([query], [(r.id, f"{r.section} {r.text}") for r in rows], k)[0]
 
 
 def usable():
@@ -174,16 +174,17 @@ def passages_for(db, topics: list[str], k: int, per_source: int = 4) -> list[dic
     return _load(db, out)
 
 
-def principles_for(db, queries: list[str], categories: list[str], k: int = 5, skip: str = "") -> list[dict]:
+def principles_for(db, queries: list[str], categories: list[str], k: int = 5, skip: tuple[str, ...] = ()) -> list[dict]:
     """The best lesson for each query in turn, most specific query first, then second-best ones until there are `k`."""
-    cards = list(db.scalars(select(PrincipleCard).where(PrincipleCard.status == "approved", PrincipleCard.category != skip).order_by(PrincipleCard.id)))
-    byid = {c.id: c for c in cards}
+    P = PrincipleCard
+    cards = db.execute(select(P.id, P.name, P.category, P.description, P.problem).where(P.status == "approved", P.category.not_in(skip)).order_by(P.id)).all()
     docs = [(c.id, f"{c.name} {c.category.replace('_', ' ')} {c.description} {c.problem}") for c in cards]
-    ranked = [[i for i, _ in bm25(q, docs, k)] for q in queries]
+    ranked = [[i for i, _ in found] for found in bm25(queries, docs, k)]
     chosen = list(dict.fromkeys(r[n] for n in range(k) for r in ranked if n < len(r)))
     chosen += [c.id for c in cards if c.category in categories and c.id not in chosen]
+    byid = {c.id: c for c in db.scalars(select(P).where(P.id.in_(chosen[:k])))}
     return [{"id": f"C{c.id}", "card_id": c.id, "name": c.name, "category": c.category, "guidance": c.guidance or c.description,
-             "source_label": c.source_label, "source_ref": c.source_ref, "confidence": c.confidence, "kind": "principle"} for c in (byid[i] for i in chosen[:k])]
+             "source_label": c.source_label, "source_ref": c.source_ref, "confidence": c.confidence, "kind": "principle"} for c in (byid[i] for i in chosen[:k] if i in byid)]
 
 
 def learn_phrases() -> None:
@@ -202,13 +203,14 @@ def make_review_retriever():
         m = MODES[mode]
         # What this draft seems to need first, then its kind of essay, then the lens. Never the essay's own words: they find passages on the same subject, not advice.
         topics = signals(text, category) + ([ESSAY_TOPICS[category]] if category in ESSAY_TOPICS else []) + [m["query"]]
-        passages, _, lessons = get_settings().library_share
+        passages, _, lessons, _ = get_settings().library_share
         with SessionLocal() as db:  # its own connection: parts of the review are being written and saved meanwhile
             if passages <= len(topics):  # too few to take one for each topic
                 refs = search(db, " ".join(topics[:3]), passages, craft_only=True)
             else:
                 refs = passages_for(db, topics, passages)
-            return refs, principles_for(db, topics, m["dims"], lessons, "" if category in ("why_college", "scholarship", "other") else "institutional_fit")
+            # How to work (notes, breaks, feedback) is for the library; a review is about the draft.
+            return refs, principles_for(db, topics, m["dims"], lessons, ("process",) if category in ("why_college", "scholarship", "other") else ("process", "institutional_fit"))
 
     async def retrieve(mode, essay, text):
         return await asyncio.to_thread(look_up, mode, essay.category, text)

@@ -3,6 +3,7 @@ import asyncio
 import functools
 import io
 import json
+import re
 import time
 import zipfile
 from types import SimpleNamespace
@@ -129,7 +130,7 @@ def test_photo_of_a_page_is_read_with_ocr():
 # ---------- books and articles ----------
 GOOD = {"evidence": "When you revise, look for the sentence that explains what the scene has already shown and take it out.",
         "name": "Remove explanations the scene covers", "category": "concision", "problem": "Sentences repeat what a scene already makes clear.",
-        "guidance": "After revising a scene, delete any sentence explaining its feeling, since readers can already see it."}
+        "guidance": "After revising a scene, delete any sentence explaining its feeling: readers enjoy working it out from what was already shown."}
 
 
 def test_supply_reads_a_zip_and_lessons_go_live(client, admin_h, user_h, quiet, monkeypatch):
@@ -269,23 +270,97 @@ def test_spelling_and_usage_rules_never_become_lessons():
     assert card_category({"category": "mechanics", "name": "Return to the opening", "problem": "The ending announces a lesson.", "guidance": "Show what is different."}) == "ending"
     assert verdict("Keep things together", "Definite words are broken up.", "Write the general before the definite and the vague.", concrete[3], category="mechanics") == "drop"
     # the category decides which reviews a lesson reaches, so it has to fit the words
-    assert card_category({"category": "prompt_fulfillment", "name": concrete[0], "problem": concrete[1], "guidance": concrete[2]}) == "structure"
+    assert card_category({"category": "prompt_fulfillment", "name": concrete[0], "problem": concrete[1], "guidance": concrete[2]}) == "specificity"
     assert card_category({"category": "prompt_fulfillment", "name": "Answer the question", "problem": "The prompt is ignored.", "guidance": "Say it early."}) == "prompt_fulfillment"
     assert skippable("Contents") and skippable("On Writing › VI. Spelling") and skippable("On Writing › The Full Project Gutenberg License")
     assert not skippable("The Glossary of Happiness › Finding a subject") and not skippable("Taking poetic license")
+
+
+def test_a_lesson_may_name_the_numbers_of_an_exercise_but_not_figures_about_readers():
+    from app.knowledge.read import ABOUT, card_category, check_card
+    from app.analysis.modes import DIMENSIONS
+    assert set(DIMENSIONS) - {"technical"} == set(ABOUT) - {"subject", "process", "mechanics"}
+    passage = ("Walk through your room and list ten things that nobody else owns. Pick the three that need a story to be explained. A reader spends eight minutes on an application, "
+               "so begin with the oddest one. Ask a recommender who knows your odd side for the letter of recommendation.")
+
+    def verdict(guidance, evidence=0, **more):
+        return check_card({"name": "Start from odd things you own", "problem": "The subject could belong to anybody.", "category": "subject", "guidance": guidance,
+                           "evidence": re.split(r"(?<=\.) ", passage)[evidence], **more}, passage)
+    assert verdict("Look around your room and note ten things only you own. Keep the three that can't be explained without a story, and begin with one of them.") == ("live", "")
+    assert verdict("Look around your room and note twelve things only you own, then begin with the story of the oddest one.")[0] == "draft"  # the book says ten
+    assert verdict("A reader has eight minutes for an application, so put the oddest thing you own first.", 2)[0] == "draft"
+    assert verdict("Choose a recommender who knows your odd side for your letter of recommendation, and list your things.", 3) == ("drop", "about another part of the application")
+    assert card_category({"category": "subject", "name": "Start from odd things you own", "problem": "", "guidance": "Choose the thing that needs a story."}) == "subject"
+    assert card_category({"category": "process", "name": "Let it rest", "problem": "", "guidance": "Put the draft away for a day and read it aloud."}) == "process"
+    assert card_category({"category": "something new", "name": "Give it a tone", "problem": "", "guidance": "Say it the way you talk."}) == "voice"
+
+
+def test_a_book_is_read_again_while_its_old_lessons_stay_in_use(client, admin_h, user_h, quiet, monkeypatch):
+    use(monkeypatch, FakeModel({"cards": [GOOD]}))
+    sid = client.post("/api/supply", files={"file": ("twice.txt", ("A book that is read twice. " + CHAPTER).encode())}, headers=admin_h).json()["results"][0]["source_id"]
+    live = lambda: [c["guidance"] for c in client.get("/api/principles", headers=user_h).json() if c["source_id"] == sid]  # noqa: E731
+    quiet.query(PrincipleCard).filter(PrincipleCard.name == GOOD["name"]).delete()  # what other tests have learned
+    quiet.commit()
+    drain(quiet)
+    assert live() == [GOOD["guidance"]]
+    better = {**GOOD, "guidance": "After revising a scene, cover every sentence that names its feeling with your hand and read on. If the feeling is still there, take the sentence out for good."}
+    model = use(monkeypatch, FakeModel({"cards": [better]}))
+    client.post(f"/api/supply/sources/{sid}/read", headers=admin_h)
+    model.answers = [LLMUnavailable("away")]
+    with pytest.raises(LLMUnavailable):
+        worker.step(quiet)
+    assert live() == [GOOD["guidance"]]  # nothing is lost while it waits
+    kept = PrincipleCard(name="Saved by a student", category="voice", guidance="An older lesson somebody wants to keep.", source_id=sid, origin="auto", status="approved")
+    kept.created_at = quiet.query(PrincipleCard).filter_by(source_id=sid).first().created_at
+    quiet.add(kept)
+    quiet.commit()
+    client.post("/api/saved", json={"kind": "principle", "ref_id": kept.id}, headers=user_h)
+    model.answers = [{"cards": [better]}]
+    worker.step(quiet)
+    assert sorted(live()) == sorted([GOOD["guidance"], better["guidance"], kept.guidance])  # not taken for a repeat of its own older self
+    drain(quiet)
+    quiet.expire_all()
+    s = quiet.get(KnowledgeSource, sid)
+    assert sorted(live()) == sorted([better["guidance"], kept.guidance]) and (s.read_status, s.read_again_at) == ("done", None) and "2 lessons " in s.read_note
+    client.delete(f"/api/knowledge/sources/{sid}", headers=admin_h)
 
 
 def test_a_faithful_rewording_passes_on_meaning_when_few_words_match(monkeypatch):
     from app.knowledge import read
     passage = "Return to an object, a place or a habit from the opening and show what is different now."
     card = {"name": "Bring the start back", "problem": "Endings feel detached.", "category": "ending", "evidence": passage,
-            "guidance": "Revisit a key element of your first lines and highlight the contrast between then and today."}
+            "guidance": "Revisit a key element of your opening and highlight the contrast between then and today."}
     read._vectors.clear()
     monkeypatch.setattr(read, "embed_sync", lambda texts, kind="document": [[1.0, 0.0] for _ in texts])
     assert read.check_card(card, passage)[0] == "live"
     read._vectors.clear()
     monkeypatch.setattr(read, "embed_sync", lambda texts, kind="document": [[1.0, 0.0] if t == passage else [0.0, 1.0] for t in texts])
     assert read.check_card(card, passage) == ("drop", "says something the passage doesn't")
+    read._vectors.clear()
+
+
+def test_a_lesson_is_compared_with_what_stands_around_its_quote(monkeypatch):
+    """Good lessons that were thrown away when the new instructions were first tried on real books."""
+    from app.knowledge import read
+    passage = ("Most drafts hurry past whatever doesn't fit. Mira has two sides that quarrel, the careful one and the reckless one. She follows them both and sees where they go. "
+               "That is why we trust her. Another chapter speaks about commas.")
+    assert read._around(passage, "She follows them both and sees where they go.") == passage[45:passage.index(" Another")]
+    seen = []
+    monkeypatch.setattr(read, "embed_sync", lambda texts, kind="document": seen.extend(texts) or [[1.0, 0.0] for _ in texts])
+    card = {"name": "Let contradictions stand", "problem": "The writer smooths over whatever seems inconsistent.", "category": "authenticity", "evidence": "She follows them both and sees where they go.",
+            "guidance": "Write down where your sides contradict each other and keep exploring instead of explaining it away."}
+    read._vectors.clear()
+    assert read.check_card(card, passage) == ("live", "") and any("two sides that quarrel" in t for t in seen)
+    read._vectors.clear()
+    monkeypatch.setattr(read.get_settings(), "embedding_model", "bge-m3")
+    assert read._alike() == read.ALIKE["bge-m3"] != read.ALIKE["nomic"]
+    # words that only look like spelling rules; and proofreading in rounds is a way of working
+    ok = {**card, "category": "opening", "name": "Begin with an open question"}
+    assert read.check_card({**ok, "guidance": "Don't spell out where the essay goes. Capitalize on a question that a single word can open."}, passage)[0] == "live"
+    assert read.check_card({**ok, "guidance": "Capitalize the first word and check the spelling of the name."}, passage)[0] == "drop"
+    rounds = {**ok, "category": "process", "guidance": "Read the draft once only for its order and once only for spelling and commas."}
+    assert read.check_card({**rounds, "name": "Read in separate rounds"}, passage)[0] == "live"
+    assert read.check_card({**rounds, "name": "Fix the commas last"}, passage)[0] == "drop"
     read._vectors.clear()
 
 

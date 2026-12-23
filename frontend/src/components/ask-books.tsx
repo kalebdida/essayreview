@@ -5,13 +5,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, X } from "lucide-react";
 import * as React from "react";
 import { useAi } from "@/components/ai";
-import { useFetch } from "@/components/auth";
 import { Button, ErrorNote, useStay } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export const INKS = ["#ffe14d", "#ff6fae", "#5fe8b5", "#7cc4ff", "#ffa34d", "#b9a6ff"];
 const DARK = "#0e1433", COVER = 10.4, TURN = 48;
-type Book = { id: number; title: string; author: string; pages: number | null };
+export type Book = { id: number; title: string; author: string; pages: number | null };
 type Place = { chunk_id: number; source_id: number; title: string; author: string; section: string; page_start: number | null; page_end: number | null; text: string };
 type Answer = { question: string; found: "yes" | "partly" | "no" | "unchecked"; points: { text: string; from: number[] }[]; places: Place[] };
 
@@ -23,7 +22,7 @@ const LEAD = { yes: "", partly: "The books answer a part of this.", no: "The boo
 const CARE = /\b(kill(?:ing)? myself|end(?:ing)? my life|suicid\w*|want to die|(?:hurt|harm|cut)(?:ting|ing)? myself|self[- ]harm\w*)\b/i;
 
 const page = (p: Place) => (p.page_start ? `p.\u00a0${p.page_start}${p.page_end && p.page_end !== p.page_start ? `–${p.page_end}` : ""}` : "");
-const short = (title: string) => title.split(/[:(]|, \d+\w+ edition/)[0].trim();
+export const short = (title: string) => title.split(/[:(]|, \d+\w+ edition/)[0].trim();
 
 /** Sizes are in em: the shelf's own letters are bigger on a wide screen, and the books with them. */
 function OnShelf({ b, i, of, chosen, out, dim, searching, onClick }: { b: Book; i: number; of: number; chosen: boolean; out: boolean; dim: boolean; searching: boolean; onClick: () => void }) {
@@ -82,9 +81,10 @@ function Said({ a, onPoint }: { a: Answer; onPoint: (ids: number[] | null) => vo
     </motion.div>);
 }
 
-export function AskBooks() {
-  const { data: books } = useFetch<Book[]>("/knowledge/shelf"), ai = useAi();
-  const [q, setQ] = React.useState(""), [only, setOnly] = React.useState<number[]>([]);
+/** `only`: the books somebody has tapped. They are asked alone, and the index below shows what they teach. */
+export function AskBooks({ books, only, setOnly }: { books: Book[] | null; only: number[]; setOnly: React.Dispatch<React.SetStateAction<number[]>> }) {
+  const ai = useAi();
+  const [q, setQ] = React.useState("");
   const [answers, setAnswers] = React.useState<Answer[]>([]), [shown, setShown] = React.useState(0), [hot, setHot] = React.useState<number[] | null>(null);
   const [busy, setBusy] = React.useState(""), [err, setErr] = React.useState<string | null>(null);
   const shelf = React.useRef<HTMLDivElement>(null), stay = useStay(!!busy), a = busy ? undefined : answers[shown];

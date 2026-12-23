@@ -27,7 +27,7 @@ def lessons(client):
         db.query(PrincipleCard).filter(PrincipleCard.name.not_in(names), PrincipleCard.status == "approved").update({"status": "archived"})
         db.commit()
         yield lambda text, category, mode="comprehensive": [c["name"] for c in principles_for(
-            db, signals(text, category) + [ESSAY_TOPICS[category], MODES[mode]["query"]], MODES[mode]["dims"], 5, "" if category == "why_college" else "institutional_fit")]
+            db, signals(text, category) + [ESSAY_TOPICS[category], MODES[mode]["query"]], MODES[mode]["dims"], 5, () if category == "why_college" else ("institutional_fit",))]
 
 
 def test_a_draft_gets_lessons_about_its_own_problems(lessons):
@@ -96,3 +96,23 @@ def test_the_review_page_gets_the_first_look_at_once(client, monkeypatch):
     r = client.post(f"/api/essays/{e['id']}/reviews", json={"mode": "comprehensive"}, headers=h).json()
     assert len(client.get(f"/api/reviews/{r['id']}", headers=h).json()["glance"]["paragraphs"]) == 2
     client.post(f"/api/reviews/{r['id']}/cancel", headers=h)
+
+
+def test_ways_of_working_are_for_the_library_not_for_a_review(client):
+    from app.knowledge.retrieve import make_review_retriever
+    with SessionLocal() as db:
+        ids = [c.id for c in (PrincipleCard(name="Sleep on the opening and the ending", category="process", description="opening ending reflection voice", guidance="Wait a day.", status="approved"),
+                              PrincipleCard(name="Weigh the opening and the ending", category="structure", description="opening ending reflection voice", guidance="Compare them.", status="approved"))
+               if db.add(c) or db.commit() or True]
+        look_up = make_review_retriever().__closure__[0].cell_contents
+        names = [c["name"] for c in look_up("comprehensive", "personal_statement", BORROWED)[1]]
+        assert "Weigh the opening and the ending" in names and "Sleep on the opening and the ending" not in names
+        db.query(PrincipleCard).filter(PrincipleCard.id.in_(ids)).delete()
+        db.commit()
+
+
+def test_a_long_lesson_ends_with_a_whole_sentence():
+    from app.analysis.prompts import _whole
+    assert _whole("One two. Three four? Five six seven", 22) == "One two. Three four?"
+    assert _whole("One two. Three four?", 400) == "One two. Three four?"
+    assert _whole("no end anywhere here", 6) == "no end"

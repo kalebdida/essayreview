@@ -62,7 +62,8 @@ export default function Workspace() {
     if (!editor) return false;
     const r = findRange(editor, text);
     if (!r) return false;
-    editor.chain().focus().setTextSelection(r).scrollIntoView().run();
+    // Not Tiptap's focus(): on phones it selects once more a frame later, over a cursor that was moved meanwhile, and the next word would replace the passage.
+    editor.view.focus(); editor.chain().setTextSelection(r).scrollIntoView().run();
     return true;
   };
   /** Show the text as it is on the server now. */

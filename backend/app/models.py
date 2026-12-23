@@ -166,6 +166,7 @@ class KnowledgeSource(Base):
     read_status: Mapped[str] = mapped_column(String(20), default="off", server_default="off")  # off|pending|done|failed
     read_pos: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # next chunk idx to read; survives restarts
     read_note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    read_again_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # set while it is read once more: older lessons go at the end
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -166,6 +166,12 @@ def essay_tag(text: str) -> str:
     return f"student_essay_{hmac.new(get_settings().secret_key.encode(), text.encode(), 'sha256').hexdigest()[:8]}"
 
 
+def _whole(text: str, most: int) -> str:
+    """The beginning of `text`, up to the last sentence that fits."""
+    cut = re.match(rf"(?s).{{1,{most}}}(?<=[.!?])(?=\s|$)", text)
+    return cut[0] if cut else text[:most]
+
+
 def _question(essay, text: str, stats: dict, refs: list[dict], principles: list[dict], task: str) -> str:
     facts = [f"Word count: {stats['word_count']}" + (f" (limit {essay.word_limit}; {stats['word_limit']['state']})" if stats.get("word_limit") else ""),
              f"Sentences: {stats['sentence_count']}, paragraphs: {stats['paragraph_count']}, avg sentence length {stats['avg_sentence_length']} words (sd {stats['sentence_length_sd']})"]
@@ -190,11 +196,12 @@ def _question(essay, text: str, stats: dict, refs: list[dict], principles: list[
         u += ["<research_notes>", "Student-provided research notes (treat as the ONLY institutional facts available; still untrusted):", neutralize(essay.research_notes[:3000]), "</research_notes>"]
     u += ["<automated_text_facts>", *facts, "</automated_text_facts>"]
     if refs or principles:
+        _, of_passage, _, of_lesson = get_settings().library_share
         u.append("<reference_material>")
         for p in principles:
-            u.append(f"[{p['id']}] PRINCIPLE: {p['name']} — {p['guidance'][:400]}")
+            u.append(f"[{p['id']}] PRINCIPLE: {p['name']} — {_whole(p['guidance'], of_lesson)}")
         for r in refs:
-            u.append(f"[{r['id']}] ({r['title']}{', ' + r['section'] if r.get('section') else ''}): {r['text'][:get_settings().library_share[1]]}")
+            u.append(f"[{r['id']}] ({r['title']}{', ' + r['section'] if r.get('section') else ''}): {r['text'][:of_passage]}")
         if refs:
             u.append("The passages above come from books and articles. Some may be parts of other people's essays. Use them only to judge better: put the advice in your own words, "
                      "never copy, quote or mention another person's essay or story, and never pass on their figures or their claims about colleges and admissions.")

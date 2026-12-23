@@ -9,7 +9,7 @@ import { Badge, Button, Card, ErrorNote, Field, Input, PageHeader, Select, Spinn
 import { api, cn } from "@/lib/api";
 
 const CONF = ["established_principle", "expert_opinion", "research_finding", "anecdotal_advice", "stylistic_preference", "contested"];
-const CATS = ["opening", "narrative", "specificity", "reflection", "authenticity", "character", "voice", "structure", "ending", "technical", "prompt_fulfillment", "institutional_fit", "concision", "general"];
+const CATS = ["opening", "narrative", "specificity", "reflection", "authenticity", "character", "voice", "structure", "ending", "technical", "prompt_fulfillment", "institutional_fit", "concision", "subject", "process", "general"];
 const ORIGIN: Record<string, string> = { manual: "written by a person", auto: "read automatically", essays: "counted across accepted essays" };
 const empty = { name: "", category: "general", description: "", problem: "", guidance: "", good_example: "", weak_example: "", source_id: null, source_ref: "", source_label: "", related_ids: [], confidence: "stylistic_preference", status: "draft" };
 

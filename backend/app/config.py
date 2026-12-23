@@ -198,10 +198,10 @@ class Settings(BaseSettings):
         return kind, self.hosted_embedding_model if kind == "hosted" else self.embedding_model
 
     @property
-    def library_share(self) -> tuple[int, int, int]:
-        """Passages, characters of each, and lessons given to the model with every essay."""
-        few = (2, 700, 5) if not self.hosted else (10, 2400, 12)
-        return self.review_passages or few[0], few[1], self.review_lessons or few[2]
+    def library_share(self) -> tuple[int, int, int, int]:
+        """Passages and characters of each, lessons and characters of each, given to the model with every essay."""
+        few = (2, 700, 5, 400) if not self.hosted else (10, 2400, 10, 700)
+        return self.review_passages or few[0], few[1], self.review_lessons or few[2], few[3]
 
     @property
     def storage_name(self) -> str:

@@ -20,7 +20,7 @@ from ..knowledge.extract import ALLOWED, IMAGES, MAX_UNPACKED, clean_blocks, ext
 from ..knowledge.ingest import sha256_bytes
 from ..knowledge.metadata import filename_title
 from ..knowledge.study import MIN_ESSAYS, guess_category, split_essays
-from ..models import ExampleEssay, KnowledgeChunk, KnowledgeSource, PrincipleCard, SourceFile, User
+from ..models import ExampleEssay, KnowledgeChunk, KnowledgeSource, PrincipleCard, SourceFile, User, now
 from ..services import library, worker
 
 router = APIRouter(prefix="/api/supply", tags=["supply"])
@@ -218,15 +218,15 @@ def inbox(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
 
 @router.post("/sources/{sid}/read")
 def read_again(sid: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Read (or re-read) a source from the start. Cards it already produced are kept; repeats are recognised and skipped."""
+    """Read a source, or go on where an error stopped it. One that was read before is read from the start, and its old lessons stay until the new ones are complete."""
     s = db.get(KnowledgeSource, sid)
     if not s:
         raise HTTPException(404, "Source not found")
     if s.status == "failed":
         s.status, s.progress, s.error = "pending", 0, ""
+    if s.read_status == "done":
+        s.read_pos, s.read_again_at = 0, now()
     s.read_status, s.read_note = "pending", ""
-    if s.read_pos >= s.chunk_count:
-        s.read_pos = 0
     db.commit()
     worker.wake()
     return {"ok": True}
